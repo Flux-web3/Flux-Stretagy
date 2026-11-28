@@ -9,7 +9,7 @@ A Pine Script v6 overlay indicator for multi-market analysis. It connects market
 ### Market structure
 - Internal and swing structure with configurable sensitivity; swing pivot length defaults to 3.
 - HH, HL, LH, LL, BOS and CHoCH.
-- Wick and close breaks are separate event types and annotations. When one confirmed candle wicks through both latest swing reference extremes, suppress both directional swing-wick classifications and emit a two-sided ambiguity event; mirror this for internal references. Such an ambiguous wick must not change the relevant directional bias or qualify BOS-dependent logic. Any confirmed close-break on the same candle is processed independently.
+- Wick and close breaks are separate event types and annotations, with dedicated alerts for swing/internal, bullish/bearish, wick/close BOS and CHoCH events. When one confirmed candle wicks through both latest swing reference extremes, suppress both directional swing-wick classifications and emit a two-sided ambiguity event; mirror this for internal references. Such an ambiguous wick must not change the relevant directional bias or qualify BOS-dependent logic. Any confirmed close-break on the same candle is processed independently.
 - Confirmed and developing events are visually distinct. Confirmed signals must not repaint; provisional signals must be labelled as such.
 - Hiding any annotation family must not disable the underlying detection or its alerts.
 
@@ -68,7 +68,7 @@ Provide transparent configurable component weights and score breakdown. Distingu
 - Pine Script cannot receive a per-object click callback or convert a script drawing into a native user-owned drawing on click. Use an honest manual preservation workflow; do not promise literal click-to-clone.
 
 ### Sessions and alerts
-Standard timezone-aware sessions enabled by default, custom settings and a reset-to-default control. Provide individually configurable alerts for structure, sweeps, zone interactions, block qualification/break/retest, failed breaker reversal, mitigation, invalidation, expiry and score thresholds.
+Standard timezone-aware sessions enabled by default, custom settings and a reset-to-default control. Provide individually configurable alerts for swing/internal BOS and CHoCH by direction and wick/close mode, sweeps, zone interactions, block qualification/break/retest, failed breaker reversal, mitigation, invalidation, expiry and score thresholds.
 
 ## Non-functional requirements
 - Pine Script v6; indicator only, no live execution.
