@@ -10,9 +10,9 @@ bool showInternal = input.bool(true, "Show internal structure", group=G1)
 int pivotLength = input.int(3, "Swing pivot length", minval=1, maxval=20, group=G1)
 bool showPivotLabels = input.bool(true, "Show swing HH / HL / LH / LL", group=G1)
 bool showInternalPivotLabels = input.bool(true, "Show internal HH / HL / LH / LL", group=G1)
-bool showWickBreaks = input.bool(true, "Show wick BOS", group=G1)
-bool showCloseBreaks = input.bool(true, "Show close BOS", group=G1)
-bool showChoch = input.bool(true, "Classify CHoCH", group=G1)
+bool showWickBreaks = input.bool(true, "Show wick structure-break labels", group=G1)
+bool showCloseBreaks = input.bool(true, "Show close structure-break labels", group=G1)
+bool showChoch = input.bool(true, "Show CHoCH labels", group=G1)
 
 string G2 = "02 · Style"
 color bullColor = input.color(color.lime, "Bullish", group=G2)
@@ -70,6 +70,7 @@ f_store_breaker(array<box> boxes, array<float> tops, array<float> bottoms, array
 
 // Scan only the first leg of a qualified double-leg pattern. Historical gaps that
 // already reached 50% mitigation before confirmation are not drawn as active zones.
+// Hidden zones retain transparent box handles so mitigation state and alerts continue.
 f_scan_first_leg(int firstBar, int lastBar, array<box> zones, array<float> mids, array<int> directions, int maxZones, int maxScanBars, int maxAgeBars, bool drawZones) =>
     int created = 0
     int scanStart = math.max(math.max(firstBar + 2, lastBar - maxScanBars + 1), bar_index - 4997)
@@ -89,15 +90,16 @@ f_scan_first_leg(int firstBar, int lastBar, array<box> zones, array<float> mids,
                             alreadyMitigated := true
                 if not alreadyMitigated
                     created += 1
-                    if drawZones
-                        box zone = box.new(left=candleBar - 2, top=bullTop, right=bar_index, bottom=bullBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=color.new(bullColor, 86), border_color=color.new(bullColor, 35))
-                        array.push(zones, zone)
-                        array.push(mids, midpoint)
-                        array.push(directions, 1)
-                        while array.size(zones) > maxZones
-                            box.delete(array.shift(zones))
-                            array.shift(mids)
-                            array.shift(directions)
+                    color bullFill = drawZones ? color.new(bullColor, 86) : color.new(bullColor, 100)
+                    color bullBorder = drawZones ? color.new(bullColor, 35) : color.new(bullColor, 100)
+                    box zone = box.new(left=candleBar - 2, top=bullTop, right=bar_index, bottom=bullBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=bullFill, border_color=bullBorder)
+                    array.push(zones, zone)
+                    array.push(mids, midpoint)
+                    array.push(directions, 1)
+                    while array.size(zones) > maxZones
+                        box.delete(array.shift(zones))
+                        array.shift(mids)
+                        array.shift(directions)
             float bearTop = low[offset + 2]
             float bearBottom = high[offset]
             bool bearGap = bearTop > bearBottom
@@ -110,15 +112,16 @@ f_scan_first_leg(int firstBar, int lastBar, array<box> zones, array<float> mids,
                             alreadyMitigated := true
                 if not alreadyMitigated
                     created += 1
-                    if drawZones
-                        box zone = box.new(left=candleBar - 2, top=bearTop, right=bar_index, bottom=bearBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=color.new(bearColor, 86), border_color=color.new(bearColor, 35))
-                        array.push(zones, zone)
-                        array.push(mids, midpoint)
-                        array.push(directions, -1)
-                        while array.size(zones) > maxZones
-                            box.delete(array.shift(zones))
-                            array.shift(mids)
-                            array.shift(directions)
+                    color bearFill = drawZones ? color.new(bearColor, 86) : color.new(bearColor, 100)
+                    color bearBorder = drawZones ? color.new(bearColor, 35) : color.new(bearColor, 100)
+                    box zone = box.new(left=candleBar - 2, top=bearTop, right=bar_index, bottom=bearBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=bearFill, border_color=bearBorder)
+                    array.push(zones, zone)
+                    array.push(mids, midpoint)
+                    array.push(directions, -1)
+                    while array.size(zones) > maxZones
+                        box.delete(array.shift(zones))
+                        array.shift(mids)
+                        array.shift(directions)
     created
 
 // Swing pivots and classifications.
@@ -169,8 +172,8 @@ if swWickUp
     if array.size(bullBreakBars) > maxBreakMemory
         array.shift(bullBreakBars)
     highWickDone := true
-    if showSwing and showWickBreaks
-        string eventText = biasBeforeCurrentBreaks == -1 and showChoch ? "Wick CHoCH ↑" : "Wick BOS ↑"
+    if showSwing and showWickBreaks and (showChoch or biasBeforeCurrentBreaks != -1)
+        string eventText = biasBeforeCurrentBreaks == -1 ? "Wick CHoCH ↑" : "Wick BOS ↑"
         f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swCloseUp
@@ -178,8 +181,8 @@ if swCloseUp
     if array.size(bullBreakBars) > maxBreakMemory
         array.shift(bullBreakBars)
     highCloseDone := true
-    if showSwing and showCloseBreaks
-        string eventText = biasBeforeCurrentBreaks == -1 and showChoch ? "Close CHoCH ↑" : "Close BOS ↑"
+    if showSwing and showCloseBreaks and (showChoch or biasBeforeCurrentBreaks != -1)
+        string eventText = biasBeforeCurrentBreaks == -1 ? "Close CHoCH ↑" : "Close BOS ↑"
         f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swWickDown
@@ -187,8 +190,8 @@ if swWickDown
     if array.size(bearBreakBars) > maxBreakMemory
         array.shift(bearBreakBars)
     lowWickDone := true
-    if showSwing and showWickBreaks
-        string eventText = biasBeforeCurrentBreaks == 1 and showChoch ? "Wick CHoCH ↓" : "Wick BOS ↓"
+    if showSwing and showWickBreaks and (showChoch or biasBeforeCurrentBreaks != 1)
+        string eventText = biasBeforeCurrentBreaks == 1 ? "Wick CHoCH ↓" : "Wick BOS ↓"
         f_add_label(bar_index, low, eventText, false, false)
     swingBias := -1
 if swCloseDown
@@ -196,8 +199,8 @@ if swCloseDown
     if array.size(bearBreakBars) > maxBreakMemory
         array.shift(bearBreakBars)
     lowCloseDone := true
-    if showSwing and showCloseBreaks
-        string eventText = biasBeforeCurrentBreaks == 1 and showChoch ? "Close CHoCH ↓" : "Close BOS ↓"
+    if showSwing and showCloseBreaks and (showChoch or biasBeforeCurrentBreaks != 1)
+        string eventText = biasBeforeCurrentBreaks == 1 ? "Close CHoCH ↓" : "Close BOS ↓"
         f_add_label(bar_index, low, eventText, false, false)
     swingBias := -1
 
@@ -244,8 +247,8 @@ if inWickUp
     if array.size(internalBullBreakBars) > maxBreakMemory
         array.shift(internalBullBreakBars)
     iHighWickDone := true
-    if showInternal and showWickBreaks
-        string internalEventText = internalBiasBeforeCurrentBreaks == -1 and showChoch ? "Internal wick CHoCH ↑" : "Internal wick BOS ↑"
+    if showInternal and showWickBreaks and (showChoch or internalBiasBeforeCurrentBreaks != -1)
+        string internalEventText = internalBiasBeforeCurrentBreaks == -1 ? "Internal wick CHoCH ↑" : "Internal wick BOS ↑"
         f_add_label(bar_index, high, internalEventText, true, false)
     internalBias := 1
 if inCloseUp
@@ -253,8 +256,8 @@ if inCloseUp
     if array.size(internalBullBreakBars) > maxBreakMemory
         array.shift(internalBullBreakBars)
     iHighCloseDone := true
-    if showInternal and showCloseBreaks
-        string internalEventText = internalBiasBeforeCurrentBreaks == -1 and showChoch ? "Internal close CHoCH ↑" : "Internal close BOS ↑"
+    if showInternal and showCloseBreaks and (showChoch or internalBiasBeforeCurrentBreaks != -1)
+        string internalEventText = internalBiasBeforeCurrentBreaks == -1 ? "Internal close CHoCH ↑" : "Internal close BOS ↑"
         f_add_label(bar_index, high, internalEventText, true, false)
     internalBias := 1
 if inWickDown
@@ -262,8 +265,8 @@ if inWickDown
     if array.size(internalBearBreakBars) > maxBreakMemory
         array.shift(internalBearBreakBars)
     iLowWickDone := true
-    if showInternal and showWickBreaks
-        string internalEventText = internalBiasBeforeCurrentBreaks == 1 and showChoch ? "Internal wick CHoCH ↓" : "Internal wick BOS ↓"
+    if showInternal and showWickBreaks and (showChoch or internalBiasBeforeCurrentBreaks != 1)
+        string internalEventText = internalBiasBeforeCurrentBreaks == 1 ? "Internal wick CHoCH ↓" : "Internal wick BOS ↓"
         f_add_label(bar_index, low, internalEventText, false, false)
     internalBias := -1
 if inCloseDown
@@ -271,8 +274,8 @@ if inCloseDown
     if array.size(internalBearBreakBars) > maxBreakMemory
         array.shift(internalBearBreakBars)
     iLowCloseDone := true
-    if showInternal and showCloseBreaks
-        string internalEventText = internalBiasBeforeCurrentBreaks == 1 and showChoch ? "Internal close CHoCH ↓" : "Internal close BOS ↓"
+    if showInternal and showCloseBreaks and (showChoch or internalBiasBeforeCurrentBreaks != 1)
+        string internalEventText = internalBiasBeforeCurrentBreaks == 1 ? "Internal close CHoCH ↓" : "Internal close BOS ↓"
         f_add_label(bar_index, low, internalEventText, false, false)
     internalBias := -1
 
@@ -320,6 +323,7 @@ bool breakerFailedReversal = false
 bool breakerRejectedOversize = false
 bool breakerInvalidated = false
 bool breakerExpired = false
+bool breakerOriginUnavailable = false
 
 // Save the actual pivot candle bar, not the later confirmation bar.
 if barstate.isconfirmed and not na(pHigh)
@@ -330,7 +334,14 @@ if barstate.isconfirmed and not na(pLow)
     bullBlockCreatedForHigh := false
 
 // One block per latest confirmed swing-origin level. Swing or internal structure breaks qualify; wick and close events on one bar create once.
-if barstate.isconfirmed and (swWickUp or swCloseUp or inWickUp or inCloseUp) and not bullBlockCreatedForHigh and not na(lastLowBar) and lastLowBar < bar_index
+// max_bars_back is 5000; keep source-candle history offsets within a conservative 4997-bar window.
+bool bullishBreakerTrigger = barstate.isconfirmed and (swWickUp or swCloseUp or inWickUp or inCloseUp) and not bullBlockCreatedForHigh and not na(lastLowBar) and lastLowBar < bar_index
+if bullishBreakerTrigger and bar_index - lastLowBar > 4997
+    breakerOriginUnavailable := true
+    bullBlockCreatedForHigh := true
+    if showBlockLifecycleLabels
+        f_add_label(bar_index, low, "Breaker origin unavailable · outside history buffer", true, false)
+if bullishBreakerTrigger and bar_index - lastLowBar <= 4997
     int originOffset = bar_index - lastLowBar
     float fullTop = high[originOffset]
     float fullBottom = low[originOffset]
@@ -361,7 +372,13 @@ if barstate.isconfirmed and (swWickUp or swCloseUp or inWickUp or inCloseUp) and
     bullBlockCreatedForHigh := true
 
 
-if barstate.isconfirmed and (swWickDown or swCloseDown or inWickDown or inCloseDown) and not bearBlockCreatedForLow and not na(lastHighBar) and lastHighBar < bar_index
+bool bearishBreakerTrigger = barstate.isconfirmed and (swWickDown or swCloseDown or inWickDown or inCloseDown) and not bearBlockCreatedForLow and not na(lastHighBar) and lastHighBar < bar_index
+if bearishBreakerTrigger and bar_index - lastHighBar > 4997
+    breakerOriginUnavailable := true
+    bearBlockCreatedForLow := true
+    if showBlockLifecycleLabels
+        f_add_label(bar_index, high, "Breaker origin unavailable · outside history buffer", false, false)
+if bearishBreakerTrigger and bar_index - lastHighBar <= 4997
     int originOffset = bar_index - lastHighBar
     float fullTop = high[originOffset]
     float fullBottom = low[originOffset]
@@ -486,6 +503,7 @@ alertcondition(bearishBreakerCreated, "Bearish breaker origin created", "Bearish
 alertcondition(breakerInvalidated, "Breaker invalidated", "Price reclaimed the far boundary and invalidated the breaker setup: {{ticker}} {{interval}}")
 alertcondition(breakerExpired, "Breaker expired", "Breaker setup expired before a qualifying resolution: {{ticker}} {{interval}}")
 alertcondition(breakerRejectedOversize, "Breaker origin rejected", "No eligible opposing-candle origin was found within the scan limit, or automatic mode rejected an oversized full-range origin: {{ticker}} {{interval}}")
+alertcondition(breakerOriginUnavailable, "Breaker origin unavailable", "The confirmed swing-origin candle is outside the script history buffer and was not indexed: {{ticker}} {{interval}}")
 alertcondition(breakerBoundaryBroken, "Breaker boundary broken", "Breaker origin boundary broken: {{ticker}} {{interval}}")
 alertcondition(breakerRetested, "Breaker retest", "Price returned to mitigate the flipped breaker block: {{ticker}} {{interval}}")
 alertcondition(breakerContinuation, "Breaker continuation BOS", "Structure broke in the flipped direction after breaker retest: {{ticker}} {{interval}}")
