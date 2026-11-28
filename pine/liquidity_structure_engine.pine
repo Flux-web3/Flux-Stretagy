@@ -40,7 +40,7 @@ f_add_label(int x, float y, string txt, bool isBull, bool isPivot) =>
 
 // Scan only the first leg of a qualified double-leg pattern. Historical gaps that
 // already reached 50% mitigation before confirmation are not drawn as active zones.
-f_scan_first_leg(int firstBar, int lastBar, array<box> zones, array<float> mids, array<int> directions, int maxZones, int maxScanBars, int maxAgeBars) =>
+f_scan_first_leg(int firstBar, int lastBar, array<box> zones, array<float> mids, array<int> directions, int maxZones, int maxScanBars, int maxAgeBars, bool drawZones) =>
     int created = 0
     int scanStart = math.max(math.max(firstBar + 2, lastBar - maxScanBars + 1), bar_index - 4997)
     if scanStart <= lastBar
@@ -58,15 +58,16 @@ f_scan_first_leg(int firstBar, int lastBar, array<box> zones, array<float> mids,
                         if low[checkOffset] <= midpoint
                             alreadyMitigated := true
                 if not alreadyMitigated
-                    box zone = box.new(left=candleBar - 2, top=bullTop, right=bar_index, bottom=bullBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=color.new(bullColor, 86), border_color=color.new(bullColor, 35))
-                    array.push(zones, zone)
-                    array.push(mids, midpoint)
-                    array.push(directions, 1)
                     created += 1
-                    while array.size(zones) > maxZones
-                        box.delete(array.shift(zones))
-                        array.shift(mids)
-                        array.shift(directions)
+                    if drawZones
+                        box zone = box.new(left=candleBar - 2, top=bullTop, right=bar_index, bottom=bullBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=color.new(bullColor, 86), border_color=color.new(bullColor, 35))
+                        array.push(zones, zone)
+                        array.push(mids, midpoint)
+                        array.push(directions, 1)
+                        while array.size(zones) > maxZones
+                            box.delete(array.shift(zones))
+                            array.shift(mids)
+                            array.shift(directions)
             float bearTop = low[offset + 2]
             float bearBottom = high[offset]
             bool bearGap = bearTop > bearBottom
@@ -78,15 +79,16 @@ f_scan_first_leg(int firstBar, int lastBar, array<box> zones, array<float> mids,
                         if high[checkOffset] >= midpoint
                             alreadyMitigated := true
                 if not alreadyMitigated
-                    box zone = box.new(left=candleBar - 2, top=bearTop, right=bar_index, bottom=bearBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=color.new(bearColor, 86), border_color=color.new(bearColor, 35))
-                    array.push(zones, zone)
-                    array.push(mids, midpoint)
-                    array.push(directions, -1)
                     created += 1
-                    while array.size(zones) > maxZones
-                        box.delete(array.shift(zones))
-                        array.shift(mids)
-                        array.shift(directions)
+                    if drawZones
+                        box zone = box.new(left=candleBar - 2, top=bearTop, right=bar_index, bottom=bearBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=color.new(bearColor, 86), border_color=color.new(bearColor, 35))
+                        array.push(zones, zone)
+                        array.push(mids, midpoint)
+                        array.push(directions, -1)
+                        while array.size(zones) > maxZones
+                            box.delete(array.shift(zones))
+                            array.shift(mids)
+                            array.shift(directions)
     created
 
 // Swing pivots and classifications.
@@ -297,23 +299,24 @@ if oneNewPivot
                     bearBreakInEitherLeg := true
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
         // A break can occur during either leg; this is intentionally not restricted to leg two.
-        if showDoubleLegs and bullishSequence and bullBreakInEitherLeg and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
+        if bullishSequence and bullBreakInEitherLeg and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
             lastBullPatternEnd := b3
             float firstLegRange = v1 - v0
             float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
             float retracePrice = v1 - firstLegRange * retracementRatio
-            f_add_label(b3, v3, "Bull double-leg · BOS in leg 1 or 2", true, false)
-            if showFirstLegFvgs
-                int createdFvgs = f_scan_first_leg(b0, b1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars)
+            if showDoubleLegs
+                f_add_label(b3, v3, "Bull double-leg · BOS in leg 1 or 2", true, false)
+            int createdFvgs = f_scan_first_leg(b0, b1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
                 firstLegBullFvgCreated := createdFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
-        if showDoubleLegs and bearishSequence and bearBreakInEitherLeg and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
+        if bearishSequence and bearBreakInEitherLeg and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
             lastBearPatternEnd := b3
             float firstLegRange = v0 - v1
             float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
             float retracePrice = v1 + firstLegRange * retracementRatio
-            f_add_label(b3, v3, "Bear double-leg · BOS in leg 1 or 2", false, false)
+            if showDoubleLegs
+                f_add_label(b3, v3, "Bear double-leg · BOS in leg 1 or 2", false, false)
             if showFirstLegFvgs
                 int createdFvgs = f_scan_first_leg(b0, b1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars)
                 firstLegBearFvgCreated := createdFvgs > 0
@@ -335,8 +338,8 @@ if array.size(firstLegFvgBoxes) > 0
 
 alertcondition(firstLegBullFvgCreated, "Bullish first-leg FVG created", "Bullish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(firstLegBearFvgCreated, "Bearish first-leg FVG created", "Bearish first-leg FVG detected: {{ticker}} {{interval}}")
-alertcondition(showDoubleLegs and not na(lastBullPatternEnd) and bar_index == lastBullPatternEnd + pivotLength, "Bullish double-leg confirmed", "Bullish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
-alertcondition(showDoubleLegs and not na(lastBearPatternEnd) and bar_index == lastBearPatternEnd + pivotLength, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
+alertcondition(not na(lastBullPatternEnd) and bar_index == lastBullPatternEnd + pivotLength, "Bullish double-leg confirmed", "Bullish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
+alertcondition(not na(lastBearPatternEnd) and bar_index == lastBearPatternEnd + pivotLength, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 
 alertcondition(swWickUp, "Swing bullish wick break", "Swing bullish wick break: {{ticker}} {{interval}}")
 alertcondition(swCloseUp, "Swing bullish close break", "Swing bullish close break: {{ticker}} {{interval}}")
