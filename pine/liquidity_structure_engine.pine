@@ -532,6 +532,48 @@ int maxSweepFollowThroughBars = input.int(20, "Maximum bars for sweep displaceme
 float displacementAtrMultiple = input.float(1.0, "Displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G7)
 float displacementBodyShare = input.float(0.65, "Minimum candle body / range", minval=0.1, maxval=1.0, step=0.05, group=G7)
 
+string G8 = "08 · Lower-timeframe entry confirmation"
+string entryLowerTimeframe = input.timeframe("5", "Entry confirmation timeframe", group=G8, tooltip="Select a timeframe lower than or equal to the chart timeframe. Every available intrabar is processed; history depends on TradingView plan limits.")
+int entryTimeframePivotLength = input.int(2, "Short-term pivot length", minval=1, maxval=10, group=G8)
+int maxEntryTimeframeSweepAgeBars = input.int(200, "Maximum short-term liquidity sweep age", minval=10, maxval=2000, group=G8)
+int maxEntryTimeframePatternBars = input.int(1200, "Maximum lower-timeframe bars per parent setup", minval=100, maxval=5000, group=G8)
+bool showEntryTimeframeLabels = input.bool(true, "Show lower-timeframe confirmation labels", group=G8)
+float entryTimeframeDisplacementAtrMultiple = input.float(1.0, "Lower-timeframe displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G8)
+float entryTimeframeDisplacementBodyShare = input.float(0.65, "Lower-timeframe minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=G8)
+
+bool entryTimeframeValid = not na(timeframe.in_seconds(entryLowerTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe) <= timeframe.in_seconds(timeframe.period)
+[entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr] = request.security_lower_tf(syminfo.tickerid, entryLowerTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+
+var int armedEntryDirection = 0
+var int armedEntrySweepId = na
+var int armedEntryAfterChartBar = na
+var bool entryLtfPatternTriggered = false
+var bool entryLtfPatternReady = false
+var int entryLtfReadyDirection = 0
+var int entryLtfReadySweepId = na
+var int entryLtfSequence = 0
+var int entryLtfLastProcessedTime = na
+var int entryLtfLastBullSweepSequence = na
+var int entryLtfLastBearSweepSequence = na
+var float entryLtfLastPivotHigh = na
+var float entryLtfLastPivotLow = na
+var bool entryLtfLastPivotHighBroken = false
+var bool entryLtfLastPivotLowBroken = false
+var int entryLtfBias = 0
+var array<float> entryLtfPivotWindowHighs = array.new<float>()
+var array<float> entryLtfPivotWindowLows = array.new<float>()
+var array<int> entryLtfPivotWindowSequences = array.new<int>()
+var array<float> entryLtfRecentHighs = array.new<float>()
+var array<float> entryLtfRecentLows = array.new<float>()
+var array<int> entryLtfPivotTypes = array.new<int>()
+var array<float> entryLtfPivotPrices = array.new<float>()
+var array<int> entryLtfPivotSequences = array.new<int>()
+var array<int> entryLtfBullBosSequences = array.new<int>()
+var array<int> entryLtfBearBosSequences = array.new<int>()
+var array<int> entryLtfBullMomentumSequences = array.new<int>()
+var array<int> entryLtfBearMomentumSequences = array.new<int>()
+var int entryLtfProcessedBars = 0
+
 float intermediateLiquidityHigh = ta.pivothigh(high, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
 float intermediateLiquidityLow = ta.pivotlow(low, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
 float longTermLiquidityHigh = ta.pivothigh(high, longTermLiquidityPivotLength, longTermLiquidityPivotLength)
