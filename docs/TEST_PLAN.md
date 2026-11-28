@@ -47,7 +47,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - D-19: The FVG creation alert occurs on fourth-pivot pattern confirmation, although the box is anchored to the historical gap candles.
 - D-20: Parent-leg IDs are attached to first-leg zones. **Pending implementation.**
 - D-21: Broader imbalance/displacement classification is distinguished from three-candle FVG detection. **Pending implementation.**
-- D-22: User-selected lower-timeframe projection and zone interaction work without presenting an interaction as a confirmed entry. **Pending implementation.**
+- D-22: Project parent-leg momentum zones to multiple user-selected lower timeframes without presenting interaction as a confirmed entry. **Pending implementation.** A single LTF entry-confirmation pass is covered separately by T-05 onward.
 - D-23: A CHoCH-only event in either leg does not qualify a double-leg pattern when no BOS occurs.
 - D-24: An internal BOS qualifies a pattern in either directional leg without requiring a swing BOS; mirror bullish and bearish cases.
 - D-25: Bullish third pivot is strictly above the first low and below the first high; otherwise the bullish pattern is rejected.
@@ -131,11 +131,19 @@ The cases below are planned validation scenarios, not completed TradingView test
 - L-07: Session timezone and daylight-saving transitions are handled correctly.
 - L-08: Reset restores the standard session defaults.
 
-## MTF and annotation controls — pending implementation
+## LTF entry confirmation implemented first pass; general MTF projection and annotation controls pending
 - T-01: Users can select multiple timeframes.
 - T-02: Confirmed HTF events appear only after the source HTF bar confirms.
 - T-03: No lookahead leakage or historical/realtime mismatch is introduced.
 - T-04: Per-timeframe visibility controls are independent.
+- T-05: The configured LTF timeframe must be lower than or equal to the chart timeframe; invalid input is rejected and visibly reported.
+- T-06: Available `request.security_lower_tf()` intrabars are processed in timestamp order, and each timestamp is processed only once across host-bar updates.
+- T-07: LTF scanning arms only after the selected parent entry OB is reached; it stops when that parent OB is invalidated, expires or disappears from bounded storage.
+- T-08: LTF confirmation requires a fresh short-term liquidity sweep, a valid four-pivot two-leg sequence, first-leg LTF momentum and a matching swing/internal BOS in either LTF directional leg; BOS only in the intervening pullback is insufficient.
+- T-09: Select the matching LTF FVG boundary when its stop distance is non-negative and within the configured LTF ATR threshold; otherwise use the parent OB boundary when that boundary meets the same threshold.
+- T-10: If neither LTF FVG nor parent OB boundary meets the stop-distance threshold, report the sequence but do not display an entry price.
+- T-11: LTF scan expires after the configured maximum number of processed intrabars and reports expiration.
+- T-12: Multiple parent OBs do not cause the same LTF timestamp or same already-confirmed parent OB to trigger duplicate confirmation.
 - A-01: Annotation families have independent visibility controls.
 - A-02: Supported text/style inputs update drawings without changing detection.
 - A-03: Cleanup removes resolved automatic annotations.
