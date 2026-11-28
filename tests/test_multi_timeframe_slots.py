@@ -181,6 +181,43 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         self.assertIn("ltfProjectedFvgTimeframes", source)
         self.assertIn("slot + source confirmation time + parent setup ID", source.lower())
 
+    def test_disabled_or_invalid_slots_use_safe_chart_timeframe_fallbacks(self):
+        source = self._source()
+        for slot in range(1, 6):
+            self.assertIn(
+                f"entryTimeframeValid{slot} ? entryLowerTimeframe{slot} : timeframe.period",
+                source,
+            )
+            self.assertIn(
+                f"trackLtf{slot}Projection and ltf{slot}ProjectionValid ? ltf{slot}ProjectionTimeframe : timeframe.period",
+                source,
+            )
+            self.assertIn(
+                f"htf{slot}ContextEnabled and htf{slot}IsHigher ? htf{slot}Timeframe : timeframe.period",
+                source,
+            )
+            self.assertIn(
+                f"enableHtfRegimeFilter and enableHtfBias{slot} and htfBias{slot}Higher",
+                source,
+            )
+
+    def test_dynamic_entry_alerts_report_their_own_slot_and_timeframe(self):
+        source = self._source()
+        for slot in range(1, 6):
+            self.assertIn(
+                f'entry scanner slot {slot} timeframe " + entryLowerTimeframe{slot}',
+                source,
+            )
+        self.assertEqual(source.count("string ltfAlertMessage ="), 5)
+
+    def test_five_slot_request_budget_and_tuple_structure_are_explicit(self):
+        source = self._source()
+        self.assertEqual(source.count("HtfContext htf"), 5)
+        self.assertEqual(source.count("request.security_lower_tf(syminfo.tickerid, entrySlot"), 5)
+        self.assertEqual(source.count("request.security_lower_tf(syminfo.tickerid, ltf"), 5)
+        self.assertIn("HtfBiasResult.new", source)
+        self.assertIn("HtfContext.new", source)
+
     @staticmethod
     def _source() -> str:
         path = Path(__file__).resolve().parents[1] / "pine" / "liquidity_structure_engine.pine"
