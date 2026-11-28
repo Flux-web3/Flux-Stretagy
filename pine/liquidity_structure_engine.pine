@@ -1750,6 +1750,7 @@ if array.size(htfBiasDirections) > 0
             htfBiasConsensusConflict := true
 int htfStrongDirection = htfBiasConfigurationValid and array.size(htfBiasDirections) > 0 and htfBiasConsensusInitialized and not htfBiasConsensusConflict and not htfBiasHasNeutralSlot ? htfBiasConsensusDirection : 0
 bool htfBiasIsHigher = htfBiasConfigurationValid
+string htfBiasTimeframesLabel = (enableHtfBias1 ? "slot 1 " + htfBiasTimeframe1 : "") + (enableHtfBias2 ? (enableHtfBias1 ? ", " : "") + "slot 2 " + htfBiasTimeframe2 : "") + (enableHtfBias3 ? ((enableHtfBias1 or enableHtfBias2) ? ", " : "") + "slot 3 " + htfBiasTimeframe3 : "") + (enableHtfBias4 ? ((enableHtfBias1 or enableHtfBias2 or enableHtfBias3) ? ", " : "") + "slot 4 " + htfBiasTimeframe4 : "") + (enableHtfBias5 ? ((enableHtfBias1 or enableHtfBias2 or enableHtfBias3 or enableHtfBias4) ? ", " : "") + "slot 5 " + htfBiasTimeframe5 : "")
 
 bool htf1IsHigher = not na(timeframe.in_seconds(htf1Timeframe)) and timeframe.in_seconds(htf1Timeframe) > timeframe.in_seconds(timeframe.period)
 bool htf2IsHigher = not na(timeframe.in_seconds(htf2Timeframe)) and timeframe.in_seconds(htf2Timeframe) > timeframe.in_seconds(timeframe.period)
@@ -3259,10 +3260,10 @@ if oneNewPivot
         bool bearSetupQualified = bearSetupQualifiedRaw and htfBiasConfigurationValid and bearHtfAllowed
         // Annotate otherwise-qualified parent patterns rejected by the separate HTF regime gate.
         if enableHtfRegimeFilter and showHtfRegimeDiagnostics and bullSetupQualifiedRaw and not bullHtfAllowed
-            string bullHtfRejectReason = not htfBiasIsHigher ? "invalid HTF bias timeframe" : not allowCountertrendScalps ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
+            string bullHtfRejectReason = not htfBiasIsHigher ? "invalid HTF bias slot configuration" : not allowCountertrendScalps ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
             f_add_label(b3, v3, "BULLISH OPTION " + (bullOptionBQualified ? "B" : "A") + " REJECTED · " + bullHtfRejectReason + " · strong HTF bias " + (htfStrongDirection == -1 ? "bearish" : "unavailable/invalid"), true, false)
         if enableHtfRegimeFilter and showHtfRegimeDiagnostics and bearSetupQualifiedRaw and not bearHtfAllowed
-            string bearHtfRejectReason = not htfBiasIsHigher ? "invalid HTF bias timeframe" : not allowCountertrendScalps ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
+            string bearHtfRejectReason = not htfBiasIsHigher ? "invalid HTF bias slot configuration" : not allowCountertrendScalps ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
             f_add_label(b3, v3, "BEARISH OPTION " + (bearOptionBQualified ? "B" : "A") + " REJECTED · " + bearHtfRejectReason + " · strong HTF bias " + (htfStrongDirection == 1 ? "bullish" : "unavailable/invalid"), false, false)
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
         // A BOS must occur inside leg one or leg two, not only during the intervening retracement.
@@ -3287,7 +3288,7 @@ if oneNewPivot
             string bullSupportLevelKind = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidateKind : ""
             lastBullPatternEnd := b3
             if bullCountertrendScalp
-                alert("Bullish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias " + htfBiasTimeframe + " | parent setup #" + str.tostring(bullParentSetupId) + " | Option " + (bullOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bullishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
+                alert("Bullish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + htfBiasTimeframesLabel + " | parent setup #" + str.tostring(bullParentSetupId) + " | Option " + (bullOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bullishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
             lastBullPatternSweepId := bullishAnchorSweepId
             bullishLiquidityAnchoredPattern := true
             bullishFirstLegMomentumQualified := not bullUseOptionB
@@ -3406,7 +3407,7 @@ if oneNewPivot
             string bearSupportLevelKind = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidateKind : ""
             lastBearPatternEnd := b3
             if bearCountertrendScalp
-                alert("Bearish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias " + htfBiasTimeframe + " | parent setup #" + str.tostring(bearParentSetupId) + " | Option " + (bearOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bearishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
+                alert("Bearish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + htfBiasTimeframesLabel + " | parent setup #" + str.tostring(bearParentSetupId) + " | Option " + (bearOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bearishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
             lastBearPatternSweepId := bearishAnchorSweepId
             bearishLiquidityAnchoredPattern := true
             bearishFirstLegMomentumQualified := not bearUseOptionB
@@ -5661,7 +5662,7 @@ if barstate.isconfirmed and entryTimeframeValid5 and array.size(entryLtf5Times) 
                     armedEntry5ParentSetupId := na
                     armedEntry5ObId := na
 if barstate.isfirst and enableHtfRegimeFilter and not htfBiasIsHigher
-    f_add_label(bar_index, close, "Invalid HTF bias timeframe · select a timeframe strictly higher than the chart timeframe", false, false)
+    f_add_label(bar_index, close, "Invalid HTF bias configuration · enable at least one slot; every enabled timeframe must be unique and strictly higher than the chart timeframe", false, false)
 
 if barstate.isfirst and enableEntryLtf1 and not entryTimeframeValid1 and showEntryTimeframeLabels
     f_add_label(bar_index, close, "Invalid LTF entry slot 1 · choose a unique timeframe strictly lower than the chart timeframe", false, false)
@@ -5768,7 +5769,7 @@ if barstate.isconfirmed and array.size(secondLegFvgBoxes) > 0
             array.remove(secondLegFvgMidpoints, secondZoneIndex)
             array.remove(secondLegFvgDirections, secondZoneIndex)
 
-alertcondition(enableHtfRegimeFilter and not htfBiasIsHigher, "Invalid HTF bias timeframe", "HTF bias timeframe must be strictly higher than the chart timeframe: {{ticker}} {{interval}}")
+alertcondition(enableHtfRegimeFilter and not htfBiasIsHigher, "Invalid HTF bias slot configuration", "At least one HTF bias slot is disabled, duplicated or not strictly higher than the chart timeframe: {{ticker}} {{interval}}")
 alertcondition(firstLegBullFvgCreated, "Bullish first-leg FVG created", "Bullish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(firstLegBearFvgCreated, "Bearish first-leg FVG created", "Bearish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(secondLegBullFvgCreated, "Bullish Option B second-leg FVG created", "Bullish Option B second-leg FVG detected in the BOS leg: {{ticker}} {{interval}}")
