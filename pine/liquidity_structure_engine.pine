@@ -239,6 +239,74 @@ f_render_htf_event_mask(int eventMask, float sourceHigh, float sourceLow, string
         alertMessages += slotName + " " + sourceTimeframe + " " + structureName + " two-sided wick ambiguity; "
     alertMessages
 
+// Process one independent LTF FVG source stream. Source candles are consumed once,
+// in timestamp order. Candidate records survive beyond the host bar so a parent
+// setup confirmed later can still associate the source FVG with its actual leg.
+f_process_ltf_fvg_candidates(array<int> sourceTimes, array<int> sourceCloseTimes, array<float> sourceHighs, array<float> sourceLows, array<int> lastProcessedTime, array<int> priorTimes, array<int> priorCloseTimes, array<float> priorHighs, array<float> priorLows, array<int> candidateDirections, array<float> candidateTops, array<float> candidateBottoms, array<float> candidateMidpoints, array<int> candidateStartTimes, array<int> candidateConfirmedTimes, array<bool> candidateMitigated, array<int> candidateMitigatedTimes, int maxCandidates) =>
+    int processedCount = 0
+    int lastTime = array.get(lastProcessedTime, 0)
+    int priorCount = array.size(priorTimes)
+    int currentCount = array.size(sourceTimes)
+    if currentCount > 0
+        for sourceIndex = 0 to currentCount - 1
+            int sourceTime = array.get(sourceTimes, sourceIndex)
+            int sourceCloseTime = array.get(sourceCloseTimes, sourceIndex)
+            float sourceHigh = array.get(sourceHighs, sourceIndex)
+            float sourceLow = array.get(sourceLows, sourceIndex)
+            bool unseen = not na(sourceTime) and (na(lastTime) or sourceTime > lastTime)
+            if unseen and not na(sourceCloseTime)
+                // A candidate can only be mitigated by a later source candle.
+                if array.size(candidateDirections) > 0
+                    for candidateIndex = 0 to array.size(candidateDirections) - 1
+                        if not array.get(candidateMitigated, candidateIndex) and sourceTime >= array.get(candidateConfirmedTimes, candidateIndex)
+                            int candidateDirection = array.get(candidateDirections, candidateIndex)
+                            float candidateMidpoint = array.get(candidateMidpoints, candidateIndex)
+                            bool midpointReached = candidateDirection == 1 ? sourceLow <= candidateMidpoint : sourceHigh >= candidateMidpoint
+                            if midpointReached
+                                array.set(candidateMitigated, candidateIndex, true)
+                                array.set(candidateMitigatedTimes, candidateIndex, sourceTime)
+                if priorCount >= 2
+                    int firstCandleTime = array.get(priorTimes, priorCount - 2)
+                    float firstCandleHigh = array.get(priorHighs, priorCount - 2)
+                    float firstCandleLow = array.get(priorLows, priorCount - 2)
+                    bool bullishGap = sourceLow > firstCandleHigh
+                    bool bearishGap = firstCandleLow > sourceHigh
+                    if bullishGap or bearishGap
+                        int candidateDirection = bullishGap ? 1 : -1
+                        float candidateTop = bullishGap ? sourceLow : firstCandleLow
+                        float candidateBottom = bullishGap ? firstCandleHigh : sourceHigh
+                        array.push(candidateDirections, candidateDirection)
+                        array.push(candidateTops, candidateTop)
+                        array.push(candidateBottoms, candidateBottom)
+                        array.push(candidateMidpoints, (candidateTop + candidateBottom) / 2.0)
+                        array.push(candidateStartTimes, firstCandleTime)
+                        array.push(candidateConfirmedTimes, sourceCloseTime)
+                        array.push(candidateMitigated, false)
+                        array.push(candidateMitigatedTimes, na)
+                        while array.size(candidateDirections) > maxCandidates
+                            array.shift(candidateDirections)
+                            array.shift(candidateTops)
+                            array.shift(candidateBottoms)
+                            array.shift(candidateMidpoints)
+                            array.shift(candidateStartTimes)
+                            array.shift(candidateConfirmedTimes)
+                            array.shift(candidateMitigated)
+                            array.shift(candidateMitigatedTimes)
+                array.push(priorTimes, sourceTime)
+                array.push(priorCloseTimes, sourceCloseTime)
+                array.push(priorHighs, sourceHigh)
+                array.push(priorLows, sourceLow)
+                while array.size(priorTimes) > 2
+                    array.shift(priorTimes)
+                    array.shift(priorCloseTimes)
+                    array.shift(priorHighs)
+                    array.shift(priorLows)
+                priorCount := array.size(priorTimes)
+                lastTime := sourceTime
+                processedCount += 1
+    array.set(lastProcessedTime, 0, lastTime)
+    processedCount
+
 f_store_htf_fvg(array<box> boxes, array<int> ids, array<int> slots, array<int> directions, array<float> tops, array<float> bottoms, array<float> mids, array<int> createdBars, array<int> sourceCreatedTimes, int zoneId, int slot, int direction, float top, float bottom, int leftTime, int sourceCreatedTime, int hostTime, bool visible, int maxCount) =>
     color baseColor = direction == 1 ? bullColor : bearColor
     box newZone = box.new(left=leftTime, top=top, right=hostTime, bottom=bottom, xloc=xloc.bar_time, extend=extend.right, bgcolor=visible ? color.new(baseColor, 87) : color.new(baseColor, 100), border_color=visible ? color.new(baseColor, 28) : color.new(baseColor, 100))
@@ -842,8 +910,69 @@ bool showHtfFvgLabels = input.bool(true, "Show FVG lifecycle labels", group=G11)
 bool enableHtfFvgAlerts = input.bool(true, "Enable confirmed HTF FVG alert() events", group=G11, tooltip="Uses Any alert() function call. FVG creation and midpoint mitigation are reported only after the host chart bar confirms.")
 int maxActiveHtfFvgZones = input.int(30, "Maximum active HTF FVG zones (all slots)", minval=5, maxval=60, group=G11, tooltip="One combined cap across all three HTF slots. Oldest active HTF FVG is evicted first.")
 
+string G12 = "12 · Lower-timeframe parent-leg FVG projection"
+bool trackLtf1Projection = input.bool(true, "Track LTF projection slot 1", group=G12, inline="lp1")
+string ltf1ProjectionTimeframe = input.timeframe("1", "Timeframe 1", group=G12, inline="lp1")
+bool showLtf1Projection = input.bool(true, "Show slot 1", group=G12)
+bool trackLtf2Projection = input.bool(true, "Track LTF projection slot 2", group=G12, inline="lp2")
+string ltf2ProjectionTimeframe = input.timeframe("3", "Timeframe 2", group=G12, inline="lp2")
+bool showLtf2Projection = input.bool(true, "Show slot 2", group=G12)
+bool trackLtf3Projection = input.bool(false, "Track LTF projection slot 3", group=G12, inline="lp3")
+string ltf3ProjectionTimeframe = input.timeframe("5", "Timeframe 3", group=G12, inline="lp3")
+bool showLtf3Projection = input.bool(true, "Show slot 3", group=G12)
+int maxLtfFvgCandidatesPerSlot = input.int(100, "Maximum retained source FVG candidates per slot", minval=20, maxval=300, group=G12, tooltip="Bounded pre-association source ledger. Oldest candidates are evicted first; the ledger does not imply unlimited lower-timeframe history.")
+
 bool entryTimeframeValid = not na(timeframe.in_seconds(entryLowerTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe) <= timeframe.in_seconds(timeframe.period)
 [entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr] = request.security_lower_tf(syminfo.tickerid, entryLowerTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+
+bool ltf1ProjectionValid = not na(timeframe.in_seconds(ltf1ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf1ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
+bool ltf2ProjectionValid = not na(timeframe.in_seconds(ltf2ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf2ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
+bool ltf3ProjectionValid = not na(timeframe.in_seconds(ltf3ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf3ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
+[ltf1ProjectionTimes, ltf1ProjectionCloseTimes, ltf1ProjectionOpens, ltf1ProjectionHighs, ltf1ProjectionLows, ltf1ProjectionCloses, ltf1ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf1ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionOpens, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionCloses, ltf2ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf2ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionOpens, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionCloses, ltf3ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf3ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+
+var array<int> ltf1ProjectionLastProcessed = array.new<int>(1, na)
+var array<int> ltf1ProjectionPriorTimes = array.new<int>()
+var array<int> ltf1ProjectionPriorCloseTimes = array.new<int>()
+var array<float> ltf1ProjectionPriorHighs = array.new<float>()
+var array<float> ltf1ProjectionPriorLows = array.new<float>()
+var array<int> ltf1CandidateDirections = array.new<int>()
+var array<float> ltf1CandidateTops = array.new<float>()
+var array<float> ltf1CandidateBottoms = array.new<float>()
+var array<float> ltf1CandidateMidpoints = array.new<float>()
+var array<int> ltf1CandidateStartTimes = array.new<int>()
+var array<int> ltf1CandidateConfirmedTimes = array.new<int>()
+var array<bool> ltf1CandidateMitigated = array.new<bool>()
+var array<int> ltf1CandidateMitigatedTimes = array.new<int>()
+
+var array<int> ltf2ProjectionLastProcessed = array.new<int>(1, na)
+var array<int> ltf2ProjectionPriorTimes = array.new<int>()
+var array<int> ltf2ProjectionPriorCloseTimes = array.new<int>()
+var array<float> ltf2ProjectionPriorHighs = array.new<float>()
+var array<float> ltf2ProjectionPriorLows = array.new<float>()
+var array<int> ltf2CandidateDirections = array.new<int>()
+var array<float> ltf2CandidateTops = array.new<float>()
+var array<float> ltf2CandidateBottoms = array.new<float>()
+var array<float> ltf2CandidateMidpoints = array.new<float>()
+var array<int> ltf2CandidateStartTimes = array.new<int>()
+var array<int> ltf2CandidateConfirmedTimes = array.new<int>()
+var array<bool> ltf2CandidateMitigated = array.new<bool>()
+var array<int> ltf2CandidateMitigatedTimes = array.new<int>()
+
+var array<int> ltf3ProjectionLastProcessed = array.new<int>(1, na)
+var array<int> ltf3ProjectionPriorTimes = array.new<int>()
+var array<int> ltf3ProjectionPriorCloseTimes = array.new<int>()
+var array<float> ltf3ProjectionPriorHighs = array.new<float>()
+var array<float> ltf3ProjectionPriorLows = array.new<float>()
+var array<int> ltf3CandidateDirections = array.new<int>()
+var array<float> ltf3CandidateTops = array.new<float>()
+var array<float> ltf3CandidateBottoms = array.new<float>()
+var array<float> ltf3CandidateMidpoints = array.new<float>()
+var array<int> ltf3CandidateStartTimes = array.new<int>()
+var array<int> ltf3CandidateConfirmedTimes = array.new<int>()
+var array<bool> ltf3CandidateMitigated = array.new<bool>()
+var array<int> ltf3CandidateMitigatedTimes = array.new<int>()
 
 var int armedEntryDirection = 0
 var int armedEntrySweepId = na
@@ -2821,6 +2950,24 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                     armedEntryObId := na
 if barstate.isfirst and not entryTimeframeValid and showEntryTimeframeLabels
     f_add_label(bar_index, close, "Invalid LTF input · choose a timeframe no greater than the chart timeframe", false, false)
+
+// Projection source ledgers are processed only on confirmed host bars. This avoids
+// committing provisional intrabar state during realtime rollback; feed revisions
+// across reloads remain possible and are documented separately.
+if barstate.isconfirmed and trackLtf1Projection and ltf1ProjectionValid
+    f_process_ltf_fvg_candidates(ltf1ProjectionTimes, ltf1ProjectionCloseTimes, ltf1ProjectionHighs, ltf1ProjectionLows, ltf1ProjectionLastProcessed, ltf1ProjectionPriorTimes, ltf1ProjectionPriorCloseTimes, ltf1ProjectionPriorHighs, ltf1ProjectionPriorLows, ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, ltf1CandidateMitigatedTimes, maxLtfFvgCandidatesPerSlot)
+if barstate.isconfirmed and trackLtf2Projection and ltf2ProjectionValid
+    f_process_ltf_fvg_candidates(ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionLastProcessed, ltf2ProjectionPriorTimes, ltf2ProjectionPriorCloseTimes, ltf2ProjectionPriorHighs, ltf2ProjectionPriorLows, ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, ltf2CandidateMitigatedTimes, maxLtfFvgCandidatesPerSlot)
+if barstate.isconfirmed and trackLtf3Projection and ltf3ProjectionValid
+    f_process_ltf_fvg_candidates(ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionLastProcessed, ltf3ProjectionPriorTimes, ltf3ProjectionPriorCloseTimes, ltf3ProjectionPriorHighs, ltf3ProjectionPriorLows, ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, ltf3CandidateMitigatedTimes, maxLtfFvgCandidatesPerSlot)
+
+if barstate.isfirst
+    if trackLtf1Projection and not ltf1ProjectionValid
+        f_add_label(bar_index, close, "LTF projection slot 1 must be strictly lower than chart timeframe", false, false)
+    if trackLtf2Projection and not ltf2ProjectionValid
+        f_add_label(bar_index, close, "LTF projection slot 2 must be strictly lower than chart timeframe", false, false)
+    if trackLtf3Projection and not ltf3ProjectionValid
+        f_add_label(bar_index, close, "LTF projection slot 3 must be strictly lower than chart timeframe", false, false)
 
 bool firstLegFvgMitigated = false
 // Active first-leg FVG zones remain visible until 50% mitigation. Delete in reverse
