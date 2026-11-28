@@ -158,3 +158,17 @@ The selected LTF FVG/parent-OB entry candidate and buffered p2 stop define initi
 **Consequences:** This plan applies only when the parent setup has been accepted as countertrend scalp-only. HTF-aligned continuation and neutral setups retain their existing LTF entry rules. The 3R level and final liquidity level are analytical annotations/alert fields; the indicator does not execute orders, partially close, set broker stops, trail positions, or enforce holding duration.
 
 **Validation:** tests/test_countertrend_scalp_targets.py exercises Forex pip conventions, outward tick rounding, mirrored bullish/bearish p2 stops, positive risk, exact 3R calculation, active opposing liquidity filtering, target ordering, nearest target selection and fail-closed behaviour when no final liquidity target exists. The suite is a reference model and source-presence guard, not Pine execution.
+
+## ADR-036 — Shared LTF risk cap and continuation liquidity exits
+
+**Status:** Implemented in the LTF entry scanner and documented with independent Python reference coverage. TradingView compilation and chart-runtime validation remain outstanding.
+
+**Decision:** Apply a configurable maximum entry-to-stop price distance to every LTF entry plan. The default is 8 Forex pips; non-Forex instruments interpret the same setting in minimum ticks. This hard cap is combined with the existing maximum LTF-ATR stop-distance filter. The countertrend plan retains its immediate-p2 stop plus configurable 1.5-pip/tick buffer. Other LTF setups retain the parent-protected stop reference stored with the selected entry OB.
+
+Both classes calculate TP1 at exactly 3R from selected entry and accepted stop. Countertrend final exit remains the nearest active, unconsumed opposing liquidity reference beyond TP1. For non-countertrend setups, the final exit must be an active opposing liquidity reference producing a configurable reward/risk multiple in the 10R–20R band by default. Search all active opposing references; ignore those below the minimum or above the maximum, and select the nearest qualifying level. No eligible final liquidity reference means the sequence remains structurally reportable but no entry price is accepted.
+
+Valid plans may draw four retained horizontal levels (entry, stop, TP1, final liquidity). The bounded store retains at most 15 plans (60 lines); combined with up to 200 liquidity-reference lines, the planned line budget is 260/300. All four handles are deleted together during oldest-plan eviction.
+
+**Consequences:** The plan is analytical and does not submit orders or enforce partial close, stop execution, trailing, time-based exits or guaranteed fill. The stated pip/tick cap constrains chart-price distance, not account-currency loss; spread, commissions, slippage and gaps may increase realized loss. TradingView's documented base-unit helper is used for FX pip and non-FX tick sizing; symbol/provider conventions should be verified for unusual feeds.
+
+**Validation:** tests/test_countertrend_scalp_targets.py covers countertrend p2 stops, outward tick rounding, Forex pip/tick sizing, configurable 8-pip risk cap for both entry classes, common 3R TP1, continuation 10R–20R liquidity selection, countertrend liquidity targeting beyond TP1, no-target rejection, and line-budget source guards. It is a Python reference model/source guard, not Pine execution.
