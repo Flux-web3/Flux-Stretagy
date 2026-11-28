@@ -553,6 +553,32 @@ string customLondonTimezone = input.string("Europe/London", "Custom London IANA 
 string customNewYorkSession = input.session("0800-1700", "Custom New York hours", group=G7)
 string customNewYorkTimezone = input.string("America/New_York", "Custom New York IANA time zone", group=G7)
 int maxActiveLiquidityLevels = input.int(150, "Maximum tracked liquidity references", minval=20, maxval=200, group=G7)
+bool trackEqualHighLowPools = input.bool(true, "Detect equal-high / equal-low pools", group=G7)
+string equalLiquidityClass = input.string("Context only", "Equal-pool term classification", options=["Context only", "Intermediate", "Long-term"], group=G7, tooltip="By default equal pools are contextual. Promote them only when their timeframe and importance justify using them as parent setup anchors.")
+string equalLiquidityToleranceMode = input.string("ATR fraction", "Equal-pool price tolerance", options=["ATR fraction", "Ticks"], group=G7)
+float equalLiquidityAtrFraction = input.float(0.10, "Equal-pool ATR tolerance", minval=0.01, maxval=1.0, step=0.01, group=G7)
+int equalLiquidityTicks = input.int(10, "Equal-pool tick tolerance", minval=1, maxval=10000, group=G7)
+int equalLiquidityLookbackBars = input.int(500, "Equal-pool pivot lookback bars", minval=20, maxval=5000, group=G7)
+bool enableCustomLiquidity1 = input.bool(false, "Enable custom reference 1", group=G7, inline="c1")
+float customLiquidityPrice1 = input.price(0.0, "Price 1", group=G7, inline="c1")
+string customLiquidityDirection1 = input.string("Low", "Custom 1 direction", options=["High", "Low", "Open"], group=G7)
+string customLiquidityClass1 = input.string("Context only", "Custom 1 term class", options=["Context only", "Intermediate", "Long-term"], group=G7)
+string customLiquidityName1 = input.string("Custom 1", "Custom 1 label", group=G7)
+bool enableCustomLiquidity2 = input.bool(false, "Enable custom reference 2", group=G7, inline="c2")
+float customLiquidityPrice2 = input.price(0.0, "Price 2", group=G7, inline="c2")
+string customLiquidityDirection2 = input.string("High", "Custom 2 direction", options=["High", "Low", "Open"], group=G7)
+string customLiquidityClass2 = input.string("Context only", "Custom 2 term class", options=["Context only", "Intermediate", "Long-term"], group=G7)
+string customLiquidityName2 = input.string("Custom 2", "Custom 2 label", group=G7)
+bool enableCustomLiquidity3 = input.bool(false, "Enable custom reference 3", group=G7, inline="c3")
+float customLiquidityPrice3 = input.price(0.0, "Price 3", group=G7, inline="c3")
+string customLiquidityDirection3 = input.string("Low", "Custom 3 direction", options=["High", "Low", "Open"], group=G7)
+string customLiquidityClass3 = input.string("Context only", "Custom 3 term class", options=["Context only", "Intermediate", "Long-term"], group=G7)
+string customLiquidityName3 = input.string("Custom 3", "Custom 3 label", group=G7)
+bool enableCustomLiquidity4 = input.bool(false, "Enable custom reference 4", group=G7, inline="c4")
+float customLiquidityPrice4 = input.price(0.0, "Price 4", group=G7, inline="c4")
+string customLiquidityDirection4 = input.string("High", "Custom 4 direction", options=["High", "Low", "Open"], group=G7)
+string customLiquidityClass4 = input.string("Context only", "Custom 4 term class", options=["Context only", "Intermediate", "Long-term"], group=G7)
+string customLiquidityName4 = input.string("Custom 4", "Custom 4 label", group=G7)
 int maxActiveSweepZones = input.int(50, "Maximum active actionable sweep zones", minval=5, maxval=50, group=G7)
 int maxSweepZoneLifeBars = input.int(300, "Expire actionable sweep zones after bars", minval=20, maxval=5000, group=G7)
 int maxSweepFollowThroughBars = input.int(20, "Maximum bars for sweep displacement / BOS follow-through", minval=1, maxval=200, group=G7)
@@ -675,6 +701,7 @@ bool actionableSweepInvalidated = false
 bool actionableSweepExpired = false
 bool actionableSweepOverflow = false
 bool liquidityLevelOverflow = false
+bool equalLiquidityPoolCreated = false
 
 // Completed higher-timeframe references use the prior confirmed source period.
 // The [1] offset with lookahead_on avoids leaking the still-forming D/W/M candle.
