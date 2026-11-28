@@ -783,6 +783,44 @@ if oneMitigationSourcePivot
         array.shift(mitigationPivotTops)
         array.shift(mitigationPivotBottoms)
 
+    // Equal pools are derived only from confirmed pivots. Tolerance and the
+    // term-classification chosen by the user determine whether they are contextual
+    // or eligible intermediate/long-term parent liquidity.
+    float equalPivotTolerance = equalLiquidityToleranceMode == "ATR fraction" ? engineAtr14[pivotLength] * equalLiquidityAtrFraction : syminfo.mintick * equalLiquidityTicks
+    int currentPivotBar = bar_index - pivotLength
+    float currentPivotPrice = sourcePivotType == 1 ? pHigh : pLow
+    int matchingPriorPivotIndex = -1
+    if trackEqualHighLowPools and array.size(mitigationPivotTypes) > 1 and not na(equalPivotTolerance)
+        for priorPivotIndex = array.size(mitigationPivotTypes) - 2 to 0 by -1
+            if matchingPriorPivotIndex == -1
+                int priorPivotType = array.get(mitigationPivotTypes, priorPivotIndex)
+                int priorPivotBar = array.get(mitigationPivotBars, priorPivotIndex)
+                float priorPivotPrice = priorPivotType == 1 ? array.get(mitigationPivotTops, priorPivotIndex) : array.get(mitigationPivotBottoms, priorPivotIndex)
+                bool priorPivotInLookback = currentPivotBar > priorPivotBar and currentPivotBar - priorPivotBar <= equalLiquidityLookbackBars
+                bool sameSidePivot = priorPivotType == sourcePivotType
+                bool withinEqualTolerance = math.abs(currentPivotPrice - priorPivotPrice) <= equalPivotTolerance
+                if sameSidePivot and priorPivotInLookback and withinEqualTolerance
+                    matchingPriorPivotIndex := priorPivotIndex
+    if matchingPriorPivotIndex >= 0
+        float matchingPriorPrice = sourcePivotType == 1 ? array.get(mitigationPivotTops, matchingPriorPivotIndex) : array.get(mitigationPivotBottoms, matchingPriorPivotIndex)
+        float equalPoolPrice = (currentPivotPrice + matchingPriorPrice) / 2.0
+        string equalClassPrefix = equalLiquidityClass == "Context only" ? "" : equalLiquidityClass + " "
+        string equalPoolKind = equalClassPrefix + (sourcePivotType == 1 ? "Equal High" : "Equal Low")
+        bool equalPoolAlreadyTracked = false
+        if array.size(liquidityLevelIds) > 0
+            for existingLevelIndex = 0 to array.size(liquidityLevelIds) - 1
+                string existingLevelKind = array.get(liquidityLevelKinds, existingLevelIndex)
+                bool samePoolType = existingLevelKind == equalPoolKind
+                bool existingActive = array.get(liquidityLevelStates, existingLevelIndex) == 0
+                bool samePoolPrice = math.abs(array.get(liquidityLevelPrices, existingLevelIndex) - equalPoolPrice) <= equalPivotTolerance
+                if samePoolType and existingActive and samePoolPrice
+                    equalPoolAlreadyTracked := true
+        if not equalPoolAlreadyTracked
+            color equalPoolColor = sourcePivotType == 1 ? bearColor : bullColor
+            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index - pivotLength, equalPoolPrice, sourcePivotType, equalPoolKind, equalPoolColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+            nextLiquidityLevelId += 1
+            equalLiquidityPoolCreated := true
+
 // User-defined reference levels are registered once per script run.
 // Their term class is explicit; Context-only custom references cannot anchor a parent setup.
 if barstate.isfirst
