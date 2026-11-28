@@ -51,6 +51,8 @@ var bool lowCloseDone = false
 var int swingBias = 0
 var int lastBullBreakBar = na
 var int lastBearBreakBar = na
+var array<int> bullBreakBars = array.new<int>()
+var array<int> bearBreakBars = array.new<int>()
 
 if not na(pHigh)
     priorHigh := lastHigh
@@ -79,24 +81,36 @@ int biasBeforeCurrentBreaks = swingBias
 
 if swWickUp
     lastBullBreakBar := bar_index
+    array.push(bullBreakBars, bar_index)
+    if array.size(bullBreakBars) > maxBreakMemory
+        array.shift(bullBreakBars)
     highWickDone := true
     string eventText = biasBeforeCurrentBreaks == -1 and showChoch ? "Wick CHoCH ↑" : "Wick BOS ↑"
     f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swCloseUp
     lastBullBreakBar := bar_index
+    array.push(bullBreakBars, bar_index)
+    if array.size(bullBreakBars) > maxBreakMemory
+        array.shift(bullBreakBars)
     highCloseDone := true
     string eventText = biasBeforeCurrentBreaks == -1 and showChoch ? "Close CHoCH ↑" : "Close BOS ↑"
     f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swWickDown
     lastBearBreakBar := bar_index
+    array.push(bearBreakBars, bar_index)
+    if array.size(bearBreakBars) > maxBreakMemory
+        array.shift(bearBreakBars)
     lowWickDone := true
     string eventText = biasBeforeCurrentBreaks == 1 and showChoch ? "Wick CHoCH ↓" : "Wick BOS ↓"
     f_add_label(bar_index, low, eventText, false, false)
     swingBias := -1
 if swCloseDown
     lastBearBreakBar := bar_index
+    array.push(bearBreakBars, bar_index)
+    if array.size(bearBreakBars) > maxBreakMemory
+        array.shift(bearBreakBars)
     lowCloseDone := true
     string eventText = biasBeforeCurrentBreaks == 1 and showChoch ? "Close CHoCH ↓" : "Close BOS ↓"
     f_add_label(bar_index, low, eventText, false, false)
@@ -154,6 +168,7 @@ bool showDoubleLegs = input.bool(true, "Show confirmed double-leg patterns", gro
 bool showFirstLegRetracement = input.bool(true, "Show first-leg retracement", group=G4)
 float retracementRatio = input.float(0.50, "First-leg retracement ratio", minval=0.10, maxval=0.90, step=0.05, group=G4)
 int maxPivotMemory = input.int(12, "Stored confirmed pivots", minval=4, maxval=40, group=G4)
+int maxBreakMemory = input.int(100, "Stored swing break events", minval=20, maxval=300, group=G4)
 
 var array<int> dlTypes = array.new<int>()
 var array<float> dlPrices = array.new<float>()
@@ -188,8 +203,18 @@ if oneNewPivot
         int b3 = array.get(dlBars, n - 1)
         bool bullishSequence = t0 == -1 and t1 == 1 and t2 == -1 and t3 == 1 and v2 > v0 and v3 > v1
         bool bearishSequence = t0 == 1 and t1 == -1 and t2 == 1 and t3 == -1 and v2 < v0 and v3 < v1
-        bool bullBreakInEitherLeg = not na(lastBullBreakBar) and lastBullBreakBar >= b0 and lastBullBreakBar <= bar_index
-        bool bearBreakInEitherLeg = not na(lastBearBreakBar) and lastBearBreakBar >= b0 and lastBearBreakBar <= bar_index
+        bool bullBreakInEitherLeg = false
+        bool bearBreakInEitherLeg = false
+        if array.size(bullBreakBars) > 0
+            for breakIndex = 0 to array.size(bullBreakBars) - 1
+                int breakBar = array.get(bullBreakBars, breakIndex)
+                if breakBar >= b0 and breakBar <= b3
+                    bullBreakInEitherLeg := true
+        if array.size(bearBreakBars) > 0
+            for breakIndex = 0 to array.size(bearBreakBars) - 1
+                int breakBar = array.get(bearBreakBars, breakIndex)
+                if breakBar >= b0 and breakBar <= b3
+                    bearBreakInEitherLeg := true
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
         // A break can occur during either leg; this is intentionally not restricted to leg two.
         if showDoubleLegs and bullishSequence and bullBreakInEitherLeg and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
