@@ -386,3 +386,23 @@ P-66–P-73 are encoded as independent reference-contract tests in `tests/test_l
 - P-84: Overlapping source bars are rejected instead of being silently reordered or processed as independent candles.
 
 P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using deterministic synthetic OHLC fixtures. This adds chronological lifecycle coverage, but it is not a full historical market-data backtester and does not establish equivalence with the Pine implementation.
+
+
+## HTF directional regime reference cases
+
+- P-85: Strong bullish HTF structure requires HH+HL, bullish swing bias, recent bullish BOS and recent bullish displacement.
+- P-86: Strong bearish HTF structure requires LL+LH, bearish swing bias, recent bearish BOS and recent bearish displacement.
+- P-87: An LTF setup aligned with strong HTF bias is classified as continuation without changing its Option A/B path.
+- P-88: Neutral or ambiguous HTF bias does not impose a countertrend directional gate.
+- P-89: A countertrend setup is rejected when the opposing HTF liquidity sweep/reclaim is absent.
+- P-90: A countertrend setup is rejected when the subsequent opposing BOS/CHoCH is absent.
+- P-91: A countertrend setup is rejected when subsequent qualifying displacement is absent.
+- P-92: Countertrend evidence must occur strictly in sweep → opposing BOS/CHoCH → displacement order and within the configured HTF-bar window.
+- P-93: A countertrend setup passing all evidence is classified and alerted scalp-only.
+- P-94: An enabled regime filter with a timeframe equal to or below the chart timeframe fails closed and displays a diagnostic.
+- P-95: Disabling the regime filter preserves the base Option A/B qualification behaviour.
+- P-96: HTF regime evidence cannot supply missing parent liquidity sweep, Option A/B momentum/BOS or protected second-leg extreme.
+- P-97: HTF regime classification does not change Option A first-leg or Option B second-leg entry-OB selection.
+- P-98: Scalp-only is an annotation/alert classification; it does not claim to enforce trade targets, stops, duration or exits.
+
+P-85–P-98 are covered by tests/test_htf_regime_contract.py, an independent Python reference model. It does not execute Pine. The production helper and gate still require TradingView Pine Editor compilation and chart-runtime inspection.
