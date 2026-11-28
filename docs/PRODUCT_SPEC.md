@@ -91,3 +91,6 @@ A feature is complete only with a qualification rule, lifecycle/invalidation rul
 - Display-only controls for swing/internal structure, double-leg labels and first-leg FVG boxes do not disable the underlying detection or applicable alerts.
 
 - First-leg FVG creation and 50% mitigation have separate alert conditions.
+
+- The current scaffold emits pivot, BOS/CHoCH, double-leg and FVG lifecycle events only on confirmed chart bars. A developing/provisional visual layer is still pending; current output should not be described as showing developing signals.
+- Separate swing and internal CHoCH alert conditions are available in addition to wick/close break alerts.
