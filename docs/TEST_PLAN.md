@@ -222,6 +222,9 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-52: A disabled or invalid LTF projection slot uses the safe chart-timeframe request fallback and does not process chart-timeframe data as an LTF projection.
 - T-53: A disabled or invalid LTF entry scanner uses the safe chart-timeframe request fallback and does not arm, process or emit LTF confirmations.
 - T-54: Every scanner's dynamic alert uses its own matching slot number/timeframe and its own parent setup/OB/sweep identifiers.
+- T-55: Enabled LTF entry slots are compared by normalized timeframe duration, so aliases representing the same number of seconds (for example, 60 minutes and 1 hour) cannot create duplicate scanners.
+- T-56: Enabled HTF bias slots are compared by normalized timeframe duration; equivalent aliases cannot create duplicate bias requests.
+- T-57: An enabled, otherwise-valid HTF bias slot whose confirmed result is unavailable (`na`) is treated as neutral/ambiguous and cannot establish or poison a directional consensus.
 ## Five-slot multi-timeframe configuration — source implementation, TradingView validation pending
 
 - T-41: Each of five LTF entry-scanner slots has an independent enable switch, timeframe setting, lower-timeframe validation, source cursor, pivot/sweep/BOS/momentum/FVG histories and parent-OB confirmation identity.
