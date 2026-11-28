@@ -783,6 +783,38 @@ if oneMitigationSourcePivot
         array.shift(mitigationPivotTops)
         array.shift(mitigationPivotBottoms)
 
+// User-defined reference levels are registered once per script run.
+// Their term class is explicit; Context-only custom references cannot anchor a parent setup.
+if barstate.isfirst
+    if enableCustomLiquidity1
+        int customDirection1 = customLiquidityDirection1 == "High" ? 1 : customLiquidityDirection1 == "Low" ? -1 : 0
+        string customClassPrefix1 = customLiquidityClass1 == "Context only" ? "" : customLiquidityClass1 + " "
+        string customKind1 = customClassPrefix1 + "Custom " + customLiquidityDirection1 + " · " + customLiquidityName1
+        color customColor1 = customDirection1 == 1 ? bearColor : customDirection1 == -1 ? bullColor : pivotColor
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, customLiquidityPrice1, customDirection1, customKind1, customColor1, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+    if enableCustomLiquidity2
+        int customDirection2 = customLiquidityDirection2 == "High" ? 1 : customLiquidityDirection2 == "Low" ? -1 : 0
+        string customClassPrefix2 = customLiquidityClass2 == "Context only" ? "" : customLiquidityClass2 + " "
+        string customKind2 = customClassPrefix2 + "Custom " + customLiquidityDirection2 + " · " + customLiquidityName2
+        color customColor2 = customDirection2 == 1 ? bearColor : customDirection2 == -1 ? bullColor : pivotColor
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, customLiquidityPrice2, customDirection2, customKind2, customColor2, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+    if enableCustomLiquidity3
+        int customDirection3 = customLiquidityDirection3 == "High" ? 1 : customLiquidityDirection3 == "Low" ? -1 : 0
+        string customClassPrefix3 = customLiquidityClass3 == "Context only" ? "" : customLiquidityClass3 + " "
+        string customKind3 = customClassPrefix3 + "Custom " + customLiquidityDirection3 + " · " + customLiquidityName3
+        color customColor3 = customDirection3 == 1 ? bearColor : customDirection3 == -1 ? bullColor : pivotColor
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, customLiquidityPrice3, customDirection3, customKind3, customColor3, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+    if enableCustomLiquidity4
+        int customDirection4 = customLiquidityDirection4 == "High" ? 1 : customLiquidityDirection4 == "Low" ? -1 : 0
+        string customClassPrefix4 = customLiquidityClass4 == "Context only" ? "" : customLiquidityClass4 + " "
+        string customKind4 = customClassPrefix4 + "Custom " + customLiquidityDirection4 + " · " + customLiquidityName4
+        color customColor4 = customDirection4 == 1 ? bearColor : customDirection4 == -1 ? bullColor : pivotColor
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, customLiquidityPrice4, customDirection4, customKind4, customColor4, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+
 // Confirmed intermediate- and long-term swing extremes are independent liquidity pools.
 if barstate.isconfirmed and trackIntermediateTermLiquidity
     if not na(intermediateLiquidityHigh)
