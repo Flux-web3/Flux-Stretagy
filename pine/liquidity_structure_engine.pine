@@ -1274,6 +1274,20 @@ var array<int> actionableSweepStates = array.new<int>() // 0 active, 1 mitigated
 var array<bool> actionableSweepFollowThroughDone = array.new<bool>()
 var int nextActionableSweepId = 1
 
+// Parent-anchor history is independent of the 50-box actionable-sweep drawing cap.
+// One latest qualifying sweep per direction is retained per host bar, with its
+// lifecycle state, until it can no longer anchor a future first pivot.
+var array<int> bullishParentAnchorSweepIds = array.new<int>()
+var array<int> bullishParentAnchorSweepBars = array.new<int>()
+var array<float> bullishParentAnchorSweepTops = array.new<float>()
+var array<float> bullishParentAnchorSweepBottoms = array.new<float>()
+var array<int> bullishParentAnchorSweepStates = array.new<int>() // 0 active, 1 mitigated, 2 invalidated, 3 expired
+var array<int> bearishParentAnchorSweepIds = array.new<int>()
+var array<int> bearishParentAnchorSweepBars = array.new<int>()
+var array<float> bearishParentAnchorSweepTops = array.new<float>()
+var array<float> bearishParentAnchorSweepBottoms = array.new<float>()
+var array<int> bearishParentAnchorSweepStates = array.new<int>()
+
 bool liquidityWickSweep = false
 bool liquidityWickBreakHold = false
 bool liquidityCloseBreakout = false
@@ -1864,6 +1878,33 @@ if barstate.isconfirmed and array.size(liquidityLevelIds) > 0
                 float sweepBottom = sweptAbove ? levelPrice : low
                 int sweepId = nextActionableSweepId
                 nextActionableSweepId += 1
+                // Only promoted Intermediate/Long-term sweeps can anchor a parent
+                // setup. Keep this evidence independently of drawing-box eviction.
+                if levelClass == "Intermediate" or levelClass == "Long-term"
+                    if sweepDirection == 1
+                        int lastBullAnchorIndex = array.size(bullishParentAnchorSweepIds) - 1
+                        if lastBullAnchorIndex >= 0 and array.get(bullishParentAnchorSweepBars, lastBullAnchorIndex) == bar_index
+                            array.set(bullishParentAnchorSweepIds, lastBullAnchorIndex, sweepId)
+                            array.set(bullishParentAnchorSweepTops, lastBullAnchorIndex, sweepTop)
+                            array.set(bullishParentAnchorSweepBottoms, lastBullAnchorIndex, sweepBottom)
+                        else
+                            array.push(bullishParentAnchorSweepIds, sweepId)
+                            array.push(bullishParentAnchorSweepBars, bar_index)
+                            array.push(bullishParentAnchorSweepTops, sweepTop)
+                            array.push(bullishParentAnchorSweepBottoms, sweepBottom)
+                            array.push(bullishParentAnchorSweepStates, 0)
+                    else
+                        int lastBearAnchorIndex = array.size(bearishParentAnchorSweepIds) - 1
+                        if lastBearAnchorIndex >= 0 and array.get(bearishParentAnchorSweepBars, lastBearAnchorIndex) == bar_index
+                            array.set(bearishParentAnchorSweepIds, lastBearAnchorIndex, sweepId)
+                            array.set(bearishParentAnchorSweepTops, lastBearAnchorIndex, sweepTop)
+                            array.set(bearishParentAnchorSweepBottoms, lastBearAnchorIndex, sweepBottom)
+                        else
+                            array.push(bearishParentAnchorSweepIds, sweepId)
+                            array.push(bearishParentAnchorSweepBars, bar_index)
+                            array.push(bearishParentAnchorSweepTops, sweepTop)
+                            array.push(bearishParentAnchorSweepBottoms, sweepBottom)
+                            array.push(bearishParentAnchorSweepStates, 0)
                 box newSweepBox = na
                 if showActionableSweepZones
                     color sweepColor = sweepDirection == 1 ? bullColor : bearColor
@@ -1970,6 +2011,85 @@ if barstate.isconfirmed and array.size(actionableSweepBoxes) > 0
                 mitigationPendingOverflow := mitigationPendingOverflow or sweepQueueOverflow
                 if showLiquidityLabels
                     f_add_label(bar_index, sweepMitigationPrice, "Sweep zone #" + str.tostring(sweepId) + " · mitigated · source " + sourceLevelKind + " #" + str.tostring(sourceLevelId), sweepDirection == 1, false)
+
+// Parent-anchor evidence has its own bounded-by-age ledger. It mirrors actionable
+// sweep-zone state even when the visible zone is evicted by the drawing cap. Pivot
+// records retain the chosen ID and are marked terminal if that sweep later invalidates
+// or expires before the parent pattern confirms.
+if barstate.isconfirmed
+    if array.size(bullishParentAnchorSweepIds) > 0
+        for anchorIndex = array.size(bullishParentAnchorSweepIds) - 1 to 0 by -1
+            int anchorId = array.get(bullishParentAnchorSweepIds, anchorIndex)
+            int anchorBar = array.get(bullishParentAnchorSweepBars, anchorIndex)
+            float anchorTop = array.get(bullishParentAnchorSweepTops, anchorIndex)
+            float anchorBottom = array.get(bullishParentAnchorSweepBottoms, anchorIndex)
+            int anchorState = array.get(bullishParentAnchorSweepStates, anchorIndex)
+            int anchorAge = bar_index - anchorBar
+            if anchorState == 0 and bar_index > anchorBar
+                bool anchorInvalidated = low < anchorBottom
+                bool anchorExpired = anchorAge > maxSweepZoneLifeBars
+                float anchorMitigationLevel = anchorTop - (anchorTop - anchorBottom) * sweepMitigationRatio
+                bool anchorMitigated = low <= anchorMitigationLevel
+                if anchorInvalidated
+                    array.set(bullishParentAnchorSweepStates, anchorIndex, 2)
+                    if array.size(dlBullAnchorSweepIds) > 0
+                        for pivotIndex = 0 to array.size(dlBullAnchorSweepIds) - 1
+                            if array.get(dlBullAnchorSweepIds, pivotIndex) == anchorId
+                                array.set(dlBullAnchorSweepStates, pivotIndex, 2)
+                else if anchorExpired
+                    array.set(bullishParentAnchorSweepStates, anchorIndex, 3)
+                    if array.size(dlBullAnchorSweepIds) > 0
+                        for pivotIndex = 0 to array.size(dlBullAnchorSweepIds) - 1
+                            if array.get(dlBullAnchorSweepIds, pivotIndex) == anchorId
+                                array.set(dlBullAnchorSweepStates, pivotIndex, 3)
+                else if anchorMitigated
+                    array.set(bullishParentAnchorSweepStates, anchorIndex, 1)
+            int updatedBullState = array.get(bullishParentAnchorSweepStates, anchorIndex)
+            bool bullAnchorNoLongerSelectable = anchorAge > maxAnchorSweepAgeBars and updatedBullState != 0
+            bool bullAnchorTerminal = updatedBullState == 2 or updatedBullState == 3
+            if bullAnchorNoLongerSelectable or bullAnchorTerminal
+                array.remove(bullishParentAnchorSweepIds, anchorIndex)
+                array.remove(bullishParentAnchorSweepBars, anchorIndex)
+                array.remove(bullishParentAnchorSweepTops, anchorIndex)
+                array.remove(bullishParentAnchorSweepBottoms, anchorIndex)
+                array.remove(bullishParentAnchorSweepStates, anchorIndex)
+
+    if array.size(bearishParentAnchorSweepIds) > 0
+        for anchorIndex = array.size(bearishParentAnchorSweepIds) - 1 to 0 by -1
+            int anchorId = array.get(bearishParentAnchorSweepIds, anchorIndex)
+            int anchorBar = array.get(bearishParentAnchorSweepBars, anchorIndex)
+            float anchorTop = array.get(bearishParentAnchorSweepTops, anchorIndex)
+            float anchorBottom = array.get(bearishParentAnchorSweepBottoms, anchorIndex)
+            int anchorState = array.get(bearishParentAnchorSweepStates, anchorIndex)
+            int anchorAge = bar_index - anchorBar
+            if anchorState == 0 and bar_index > anchorBar
+                bool anchorInvalidated = high > anchorTop
+                bool anchorExpired = anchorAge > maxSweepZoneLifeBars
+                float anchorMitigationLevel = anchorBottom + (anchorTop - anchorBottom) * sweepMitigationRatio
+                bool anchorMitigated = high >= anchorMitigationLevel
+                if anchorInvalidated
+                    array.set(bearishParentAnchorSweepStates, anchorIndex, 2)
+                    if array.size(dlBearAnchorSweepIds) > 0
+                        for pivotIndex = 0 to array.size(dlBearAnchorSweepIds) - 1
+                            if array.get(dlBearAnchorSweepIds, pivotIndex) == anchorId
+                                array.set(dlBearAnchorSweepStates, pivotIndex, 2)
+                else if anchorExpired
+                    array.set(bearishParentAnchorSweepStates, anchorIndex, 3)
+                    if array.size(dlBearAnchorSweepIds) > 0
+                        for pivotIndex = 0 to array.size(dlBearAnchorSweepIds) - 1
+                            if array.get(dlBearAnchorSweepIds, pivotIndex) == anchorId
+                                array.set(dlBearAnchorSweepStates, pivotIndex, 3)
+                else if anchorMitigated
+                    array.set(bearishParentAnchorSweepStates, anchorIndex, 1)
+            int updatedBearState = array.get(bearishParentAnchorSweepStates, anchorIndex)
+            bool bearAnchorNoLongerSelectable = anchorAge > maxAnchorSweepAgeBars and updatedBearState != 0
+            bool bearAnchorTerminal = updatedBearState == 2 or updatedBearState == 3
+            if bearAnchorNoLongerSelectable or bearAnchorTerminal
+                array.remove(bearishParentAnchorSweepIds, anchorIndex)
+                array.remove(bearishParentAnchorSweepBars, anchorIndex)
+                array.remove(bearishParentAnchorSweepTops, anchorIndex)
+                array.remove(bearishParentAnchorSweepBottoms, anchorIndex)
+                array.remove(bearishParentAnchorSweepStates, anchorIndex)
 
 // One block per latest confirmed swing-origin level. Swing or internal structure breaks qualify; wick and close events on one bar create once.
 // max_bars_back is 5000; keep source-candle history offsets within a conservative 4997-bar window.
@@ -2363,6 +2483,10 @@ bool watchOptionBSupportLiquidity = input.bool(true, "Track liquidity below / ab
 var array<int> dlTypes = array.new<int>()
 var array<float> dlPrices = array.new<float>()
 var array<int> dlBars = array.new<int>()
+var array<int> dlBullAnchorSweepIds = array.new<int>()
+var array<int> dlBullAnchorSweepStates = array.new<int>()
+var array<int> dlBearAnchorSweepIds = array.new<int>()
+var array<int> dlBearAnchorSweepStates = array.new<int>()
 var int lastBullPatternEnd = na
 var int lastBearPatternEnd = na
 var int lastBullPatternSweepId = na
@@ -2451,13 +2575,47 @@ if oneNewPivot
     int newType = not na(pHigh) ? 1 : -1
     float newPrice = not na(pHigh) ? pHigh : pLow
     int newBar = bar_index - pivotLength
+    int newBullParentAnchorId = na
+    int newBearParentAnchorId = na
+    int newBullParentAnchorState = na
+    int newBearParentAnchorState = na
+    if newType == -1 and array.size(bullishParentAnchorSweepIds) > 0
+        for anchorIndex = array.size(bullishParentAnchorSweepIds) - 1 to 0 by -1
+            int candidateBar = array.get(bullishParentAnchorSweepBars, anchorIndex)
+            if na(newBullParentAnchorId) and candidateBar <= newBar
+                int candidateAgeAtPivot = newBar - candidateBar
+                int candidateState = array.get(bullishParentAnchorSweepStates, anchorIndex)
+                if candidateAgeAtPivot <= maxAnchorSweepAgeBars and (candidateState == 0 or candidateState == 1)
+                    newBullParentAnchorId := array.get(bullishParentAnchorSweepIds, anchorIndex)
+                    newBullParentAnchorState := candidateState
+                else if candidateAgeAtPivot > maxAnchorSweepAgeBars
+                    break
+    if newType == 1 and array.size(bearishParentAnchorSweepIds) > 0
+        for anchorIndex = array.size(bearishParentAnchorSweepIds) - 1 to 0 by -1
+            int candidateBar = array.get(bearishParentAnchorSweepBars, anchorIndex)
+            if na(newBearParentAnchorId) and candidateBar <= newBar
+                int candidateAgeAtPivot = newBar - candidateBar
+                int candidateState = array.get(bearishParentAnchorSweepStates, anchorIndex)
+                if candidateAgeAtPivot <= maxAnchorSweepAgeBars and (candidateState == 0 or candidateState == 1)
+                    newBearParentAnchorId := array.get(bearishParentAnchorSweepIds, anchorIndex)
+                    newBearParentAnchorState := candidateState
+                else if candidateAgeAtPivot > maxAnchorSweepAgeBars
+                    break
     array.push(dlTypes, newType)
     array.push(dlPrices, newPrice)
     array.push(dlBars, newBar)
+    array.push(dlBullAnchorSweepIds, newBullParentAnchorId)
+    array.push(dlBullAnchorSweepStates, newBullParentAnchorState)
+    array.push(dlBearAnchorSweepIds, newBearParentAnchorId)
+    array.push(dlBearAnchorSweepStates, newBearParentAnchorState)
     while array.size(dlTypes) > maxPivotMemory
         array.shift(dlTypes)
         array.shift(dlPrices)
         array.shift(dlBars)
+        array.shift(dlBullAnchorSweepIds)
+        array.shift(dlBullAnchorSweepStates)
+        array.shift(dlBearAnchorSweepIds)
+        array.shift(dlBearAnchorSweepStates)
 
     int n = array.size(dlTypes)
     if n >= 4
@@ -2479,26 +2637,15 @@ if oneNewPivot
         // The parent pattern must begin at/after a sweep of intermediate- or
         // long-term sell-side liquidity for bullish setups, or buy-side liquidity
         // for bearish setups. Newest eligible raid is used; array indices are not stored.
-        int bullishAnchorSweepId = na
-        int bearishAnchorSweepId = na
-        if array.size(actionableSweepIds) > 0
-            for sweepIndex = array.size(actionableSweepIds) - 1 to 0 by -1
-                int candidateSweepId = array.get(actionableSweepIds, sweepIndex)
-                string candidateSweepKind = array.get(actionableSweepSourceKinds, sweepIndex)
-                int candidateSweepDirection = array.get(actionableSweepDirections, sweepIndex)
-                int candidateSweepBar = array.get(actionableSweepCreatedBars, sweepIndex)
-                int candidateSweepState = array.get(actionableSweepStates, sweepIndex)
-                bool candidateSweepFresh = b0 >= candidateSweepBar and b0 - candidateSweepBar <= maxAnchorSweepAgeBars and candidateSweepState != 2 and candidateSweepState != 3
-                bool bullishIntermediateLow = candidateSweepKind == "PDL" or (str.contains(candidateSweepKind, "Intermediate") and (str.contains(candidateSweepKind, "Low") or str.contains(candidateSweepKind, "Open")))
-                bool bearishIntermediateHigh = candidateSweepKind == "PDH" or (str.contains(candidateSweepKind, "Intermediate") and (str.contains(candidateSweepKind, "High") or str.contains(candidateSweepKind, "Open")))
-                bool bullishLongTermLow = candidateSweepKind == "PWL" or candidateSweepKind == "PML" or candidateSweepKind == "52WL" or (str.contains(candidateSweepKind, "Long-term") and (str.contains(candidateSweepKind, "Low") or str.contains(candidateSweepKind, "Open")))
-                bool bearishLongTermHigh = candidateSweepKind == "PWH" or candidateSweepKind == "PMH" or candidateSweepKind == "52WH" or (str.contains(candidateSweepKind, "Long-term") and (str.contains(candidateSweepKind, "High") or str.contains(candidateSweepKind, "Open")))
-                bool bullishTermLow = bullishIntermediateLow or bullishLongTermLow
-                bool bearishTermHigh = bearishIntermediateHigh or bearishLongTermHigh
-                if na(bullishAnchorSweepId) and bullishTermLow and candidateSweepDirection == 1 and candidateSweepFresh
-                    bullishAnchorSweepId := candidateSweepId
-                if na(bearishAnchorSweepId) and bearishTermHigh and candidateSweepDirection == -1 and candidateSweepFresh
-                    bearishAnchorSweepId := candidateSweepId
+        // Each first pivot stores the latest qualifying sweep that existed at
+        // the pivot's actual bar, not at the later fourth-pivot confirmation.
+        // The event ledger is independent of the capped drawing-zone store.
+        int bullishAnchorSweepId = array.get(dlBullAnchorSweepIds, n - 4)
+        int bearishAnchorSweepId = array.get(dlBearAnchorSweepIds, n - 4)
+        int bullishAnchorSweepState = array.get(dlBullAnchorSweepStates, n - 4)
+        int bearishAnchorSweepState = array.get(dlBearAnchorSweepStates, n - 4)
+        bool bullishAnchorSweepValid = not na(bullishAnchorSweepId) and bullishAnchorSweepState != 2 and bullishAnchorSweepState != 3
+        bool bearishAnchorSweepValid = not na(bearishAnchorSweepId) and bearishAnchorSweepState != 2 and bearishAnchorSweepState != 3
 
         [bullFirstLegHasFvg, bullFirstLegHasDisplacement] = f_first_leg_momentum(b0, b1, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
         [bearFirstLegHasFvg, bearFirstLegHasDisplacement] = f_first_leg_momentum(b0, b1, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
@@ -2566,10 +2713,10 @@ if oneNewPivot
 
         bool optionAEnabled = setupQualificationPath != "Option B only"
         bool optionBEnabled = setupQualificationPath != "Option A only"
-        bool bullOptionAQualified = optionAEnabled and bullishSequence and not na(bullishAnchorSweepId) and bullFirstLegMomentumOk and not na(bullEntryObOriginBar) and bullBreakInEitherLeg
-        bool bearOptionAQualified = optionAEnabled and bearishSequence and not na(bearishAnchorSweepId) and bearFirstLegMomentumOk and not na(bearEntryObOriginBar) and bearBreakInEitherLeg
-        bool bullOptionBQualified = optionBEnabled and bullishSequence and not na(bullishAnchorSweepId) and not bullFirstLegMomentumOk and not bullBreakInFirstLeg and bullBreakInSecondLeg and bullSecondLegMomentumOk and not na(bullSecondObOriginBar) and bullSecondLegProtected
-        bool bearOptionBQualified = optionBEnabled and bearishSequence and not na(bearishAnchorSweepId) and not bearFirstLegMomentumOk and not bearBreakInFirstLeg and bearBreakInSecondLeg and bearSecondLegMomentumOk and not na(bearSecondObOriginBar) and bearSecondLegProtected
+        bool bullOptionAQualified = optionAEnabled and bullishSequence and bullishAnchorSweepValid and bullFirstLegMomentumOk and not na(bullEntryObOriginBar) and bullBreakInEitherLeg
+        bool bearOptionAQualified = optionAEnabled and bearishSequence and bearishAnchorSweepValid and bearFirstLegMomentumOk and not na(bearEntryObOriginBar) and bearBreakInEitherLeg
+        bool bullOptionBQualified = optionBEnabled and bullishSequence and bullishAnchorSweepValid and not bullFirstLegMomentumOk and not bullBreakInFirstLeg and bullBreakInSecondLeg and bullSecondLegMomentumOk and not na(bullSecondObOriginBar) and bullSecondLegProtected
+        bool bearOptionBQualified = optionBEnabled and bearishSequence and bearishAnchorSweepValid and not bearFirstLegMomentumOk and not bearBreakInFirstLeg and bearBreakInSecondLeg and bearSecondLegMomentumOk and not na(bearSecondObOriginBar) and bearSecondLegProtected
         bool bullSetupQualifiedRaw = bullOptionAQualified or bullOptionBQualified
         bool bearSetupQualifiedRaw = bearOptionAQualified or bearOptionBQualified
         bool htfBiasConfigurationValid = not enableHtfRegimeFilter or htfBiasIsHigher
