@@ -62,6 +62,17 @@ f_liquidity_level_class(string kind) =>
     bool intermediateTerm = str.contains(kind, "Intermediate") or kind == "PDH" or kind == "PDL"
     longTerm ? "Long-term" : intermediateTerm ? "Intermediate" : "Context"
 
+// Runs in the requested HTF context. The [1] offsets return only the most
+// recently confirmed source-timeframe pivot and its original pivot timestamp.
+f_confirmed_htf_pivots(int length) =>
+    float pivotHigh = ta.pivothigh(high, length, length)
+    float pivotLow = ta.pivotlow(low, length, length)
+    float latestHigh = ta.valuewhen(not na(pivotHigh), pivotHigh, 0)
+    float latestLow = ta.valuewhen(not na(pivotLow), pivotLow, 0)
+    int latestHighTime = ta.valuewhen(not na(pivotHigh), time[length], 0)
+    int latestLowTime = ta.valuewhen(not na(pivotLow), time[length], 0)
+    [latestHigh[1], latestLow[1], latestHighTime[1], latestLowTime[1]]
+
 f_store_liquidity_level(array<line> lines, array<int> ids, array<float> prices, array<int> directions, array<string> kinds, array<string> classes, array<int> states, array<int> createdBars, int levelId, int leftBar, float price, int direction, string kind, color lineColor, bool visible, bool showLabel, int maxCount) =>
     line newLine = na
     if visible
@@ -594,6 +605,21 @@ bool showEntryTimeframeLabels = input.bool(true, "Show lower-timeframe confirmat
 float entryTimeframeDisplacementAtrMultiple = input.float(1.0, "Lower-timeframe displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G8)
 float entryTimeframeDisplacementBodyShare = input.float(0.65, "Lower-timeframe minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=G8)
 float maxEntryStopDistanceAtr = input.float(2.0, "Maximum preferred entry stop distance (LTF ATR)", minval=0.25, maxval=10.0, step=0.25, group=G8)
+
+string G9 = "09 · Higher-timeframe liquidity projection"
+int htfLiquidityPivotLength = input.int(3, "HTF pivot length", minval=1, maxval=20, group=G9)
+bool trackHtf1Liquidity = input.bool(true, "Track HTF 1", group=G9, inline="htf1")
+string htf1Timeframe = input.timeframe("240", "Timeframe 1", group=G9, inline="htf1")
+bool showHtf1Liquidity = input.bool(true, "Show HTF 1 lines", group=G9)
+string htf1LiquidityClass = input.string("Context only", "HTF 1 term class", options=["Context only", "Intermediate", "Long-term"], group=G9)
+bool trackHtf2Liquidity = input.bool(true, "Track HTF 2", group=G9, inline="htf2")
+string htf2Timeframe = input.timeframe("D", "Timeframe 2", group=G9, inline="htf2")
+bool showHtf2Liquidity = input.bool(true, "Show HTF 2 lines", group=G9)
+string htf2LiquidityClass = input.string("Context only", "HTF 2 term class", options=["Context only", "Intermediate", "Long-term"], group=G9)
+bool trackHtf3Liquidity = input.bool(false, "Track HTF 3", group=G9, inline="htf3")
+string htf3Timeframe = input.timeframe("W", "Timeframe 3", group=G9, inline="htf3")
+bool showHtf3Liquidity = input.bool(true, "Show HTF 3 lines", group=G9)
+string htf3LiquidityClass = input.string("Context only", "HTF 3 term class", options=["Context only", "Intermediate", "Long-term"], group=G9)
 
 bool entryTimeframeValid = not na(timeframe.in_seconds(entryLowerTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe) <= timeframe.in_seconds(timeframe.period)
 [entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr] = request.security_lower_tf(syminfo.tickerid, entryLowerTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
