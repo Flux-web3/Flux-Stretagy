@@ -15,7 +15,10 @@ A Pine Script v6 overlay indicator for multi-market analysis. It connects market
 
 ### Double-legged moves
 - Bullish low → high → higher low → higher high; bearish inverse. The third pivot must be inside the first-leg range: bullish higher low above the first low and below the first high; bearish lower high below the first high and above the first low.
-- A qualifying internal or swing BOS may occur in either directional leg. A CHoCH alone does not satisfy the BOS requirement. A break confined to the intervening pullback does not qualify.
+- The parent two-leg sequence must be anchored to a qualifying intermediate- or long-term liquidity sweep in the opposite direction.
+- **Option A — first-leg momentum:** the first directional leg must contain qualifying momentum (currently a directional three-candle FVG or configured displacement candle). At least one matching internal or swing BOS must occur in either the first leg or the second leg; BOS in both legs is not required. A CHoCH alone does not satisfy the BOS requirement, and a break confined to the intervening pullback does not qualify. The entry order block is selected from the first leg.
+- **Option B — second-leg momentum:** the first leg must contain neither qualifying momentum nor a matching BOS. The second leg must contain both qualifying momentum and a matching internal or swing BOS. The second-leg higher low (bullish) or lower high (bearish) must remain unbroken through confirmation and during the active entry-block lifecycle. The entry order block is selected from the second leg. A break in the first leg disqualifies Option B even if the second leg also breaks structure.
+- The two qualification paths are independently selectable; the default enables both. Option A and Option B are mirrored for bullish and bearish setups.
 - Measure only the first-leg retracement; default 50%, configurable.
 - Scan the first leg for FVGs, broader imbalances, displacement and momentum zones.
 - Project first-leg zones to user-selected lower timeframes as context, never as guaranteed entries.
@@ -92,6 +95,7 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 ## Implementation status — 2026-11-28
 
 ### Implemented in source (not TradingView-validated)
+- Parent setup qualification has distinct Option A and Option B rules: Option A requires first-leg momentum plus a BOS in either leg; Option B requires no first-leg momentum/BOS, then second-leg momentum plus second-leg BOS and an intact protected second-leg extreme. Entry OB origin is selected from leg one for A and leg two for B.
 - Confirmed chart-timeframe swing pivots and derived internal pivots. Internal pivot length is `max(1, floor(swingPivotLength / 2))`; it is 1 when the swing default is 3.
 - Separate swing/internal HH/HL/LH/LL classification and independent directional state for BOS/CHoCH.
 - Wick and close break conditions are independently recorded. Two-sided swing/internal wick breaches are held as ambiguous, separately alerted, and excluded from bias changes and BOS-dependent logic; close-break events on the same candle remain independently eligible. Hiding swing/internal annotations does not stop detection or alerts. The CHoCH label toggle now hides CHoCH labels only; it does not relabel CHoCH events as BOS or suppress their alert conditions.
