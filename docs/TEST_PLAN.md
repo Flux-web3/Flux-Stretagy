@@ -58,8 +58,8 @@ The cases below are planned validation scenarios, not completed TradingView test
 - B-05: Retest plus new-direction BOS is separately classified.
 - B-06: Retest, no new-direction BOS, then breach of the newly created opposing extreme flags a potential resumption in the original direction.
 - B-07: Automatic mode selects the full swing-pivot candle range when within the configured width.
-- B-08: Automatic mode falls back to the last opposing candle when the full range is too wide.
-- B-09: Automatic mode with no eligible opposing candle rejects the oversized origin and creates no fallback block.
+- B-08: Automatic mode falls back to the nearest eligible opposing candle strictly after the swing pivot and before the structural break when the full range is too wide.
+- B-09: Automatic mode with no distinct eligible opposing impulse candle rejects the oversized origin and creates no fallback block.
 - B-10: Full-range-only mode retains the full range even when wider than the automatic threshold.
 - B-11: Last-opposing-only mode finds the directionally opposing candle within the scan limit or reports failure.
 - B-12: Both mode tracks full-range and last-opposing candidates independently, deduplicating a same-candle origin.
@@ -82,6 +82,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - B-29: When far-boundary reclaim coincides with a continuation BOS, invalidation takes precedence and the continuation state is not emitted.
 - B-30: Every stored breaker receives a unique monotonically assigned ID, including full-range and last-opposing candidates created on the same bar.
 - B-31: Breaker IDs remain aligned with all parallel state arrays through oldest-record eviction; IDs for surviving records do not change.
+- B-32: Automatic fallback never reuses the wide swing-origin candle; when the only opposing candle is the pivot candle, the oversized origin is rejected.
 
 ## Mitigation blocks — pending implementation
 - M-01: Identify the target block being mitigated.
