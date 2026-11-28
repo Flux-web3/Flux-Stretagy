@@ -35,6 +35,13 @@ Tests are chart-scenario based. Reproduce in TradingView Bar Replay and, where p
 - B-13: Percent width is measured against the originating candle close; tick width uses the symbol minimum tick.
 - B-14: Internal structure break can qualify a breaker origin; same-bar swing/internal and wick/close events do not duplicate the same origin level.
 - B-15: The active-block cap removes the oldest block and keeps all parallel state arrays aligned.
+- B-16: An unbroken origin expires only after its configured age limit.
+- B-17: A boundary-broken block expires if no opposite-side retest occurs within the retest window.
+- B-18: A retested setup expires if neither continuation BOS nor failed-retest reversal occurs within the post-retest window.
+- B-19: Optional far-boundary reclaim invalidates a broken/retested setup and emits a separate invalidation event.
+- B-20: Invalidation is not misclassified as expiry or failed-retest reversal.
+- B-21: Terminal blocks stop extending and are not processed again.
+- B-22: Expiry and invalidation alerts fire once per block state transition; multiple simultaneous blocks may produce one chart-bar alert condition.
 - M-01: Identify target block being mitigated.
 - M-02: Identify causal move and its origin block.
 - M-03: Qualify mitigation block only when causal relationship is established.
