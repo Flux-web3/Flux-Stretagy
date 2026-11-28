@@ -1398,6 +1398,15 @@ var array<int> firstLegFvgCreatedBars = array.new<int>()
 var array<float> firstLegFvgMidpoints = array.new<float>()
 var array<int> firstLegFvgDirections = array.new<int>()
 
+var array<box> secondLegFvgBoxes = array.new<box>()
+var array<int> secondLegFvgIds = array.new<int>()
+var array<int> secondLegFvgCreatedBars = array.new<int>()
+var array<float> secondLegFvgMidpoints = array.new<float>()
+var array<int> secondLegFvgDirections = array.new<int>()
+bool secondLegBullFvgCreated = false
+bool secondLegBearFvgCreated = false
+bool secondLegFvgMitigated = false
+
 var array<box> firstLegEntryObBoxes = array.new<box>()
 var array<int> firstLegEntryObIds = array.new<int>()
 var array<int> firstLegEntryObParentSweepIds = array.new<int>()
@@ -1630,6 +1639,9 @@ if oneNewPivot
                 f_add_label(b3, v3, bullUseOptionB ? "Bull Option B · second-leg momentum + BOS" : "Bull Option A · first-leg momentum + BOS", true, false)
             int createdBullFvgs = f_scan_first_leg(b0, b1, b3, 1, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBullFvgCreated := createdBullFvgs > 0
+            if bullUseOptionB
+                int createdBullSecondFvgs = f_scan_first_leg(b2, b3, b3, 1, secondLegFvgBoxes, secondLegFvgIds, secondLegFvgCreatedBars, secondLegFvgMidpoints, secondLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+                secondLegBullFvgCreated := createdBullSecondFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
         if bearSetupQualified and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
@@ -1716,6 +1728,9 @@ if oneNewPivot
                 f_add_label(b3, v3, bearUseOptionB ? "Bear Option B · second-leg momentum + BOS" : "Bear Option A · first-leg momentum + BOS", false, false)
             int createdBearFvgs = f_scan_first_leg(b0, b1, b3, -1, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBearFvgCreated := createdBearFvgs > 0
+            if bearUseOptionB
+                int createdBearSecondFvgs = f_scan_first_leg(b2, b3, b3, -1, secondLegFvgBoxes, secondLegFvgIds, secondLegFvgCreatedBars, secondLegFvgMidpoints, secondLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+                secondLegBearFvgCreated := createdBearSecondFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · LH retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", false, true)
 
@@ -1805,8 +1820,30 @@ if barstate.isconfirmed and array.size(firstLegFvgBoxes) > 0
             array.remove(firstLegFvgMidpoints, zoneIndex)
             array.remove(firstLegFvgDirections, zoneIndex)
 
+// Option B second-leg FVGs use independent IDs and lifecycle arrays.
+if barstate.isconfirmed and array.size(secondLegFvgBoxes) > 0
+    for secondZoneIndex = array.size(secondLegFvgBoxes) - 1 to 0 by -1
+        float secondMidpoint = array.get(secondLegFvgMidpoints, secondZoneIndex)
+        int secondDirection = array.get(secondLegFvgDirections, secondZoneIndex)
+        int secondZoneId = array.get(secondLegFvgIds, secondZoneIndex)
+        int secondZoneCreatedBar = array.get(secondLegFvgCreatedBars, secondZoneIndex)
+        bool secondZoneMitigated = secondDirection == 1 ? low <= secondMidpoint : high >= secondMidpoint
+        if secondZoneMitigated and bar_index > secondZoneCreatedBar
+            secondLegFvgMitigated := true
+            bool secondFvgQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, secondZoneId, "Second-leg FVG", secondZoneCreatedBar, bar_index, -secondDirection, maxPendingMitigationTargets)
+            mitigationPendingOverflow := mitigationPendingOverflow or secondFvgQueueOverflow
+            box.delete(array.get(secondLegFvgBoxes, secondZoneIndex))
+            array.remove(secondLegFvgBoxes, secondZoneIndex)
+            array.remove(secondLegFvgIds, secondZoneIndex)
+            array.remove(secondLegFvgCreatedBars, secondZoneIndex)
+            array.remove(secondLegFvgMidpoints, secondZoneIndex)
+            array.remove(secondLegFvgDirections, secondZoneIndex)
+
 alertcondition(firstLegBullFvgCreated, "Bullish first-leg FVG created", "Bullish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(firstLegBearFvgCreated, "Bearish first-leg FVG created", "Bearish first-leg FVG detected: {{ticker}} {{interval}}")
+alertcondition(secondLegBullFvgCreated, "Bullish Option B second-leg FVG created", "Bullish Option B second-leg FVG detected in the BOS leg: {{ticker}} {{interval}}")
+alertcondition(secondLegBearFvgCreated, "Bearish Option B second-leg FVG created", "Bearish Option B second-leg FVG detected in the BOS leg: {{ticker}} {{interval}}")
+alertcondition(secondLegFvgMitigated, "Option B second-leg FVG mitigated", "Price reached the midpoint of an Option B second-leg FVG: {{ticker}} {{interval}}")
 alertcondition(firstLegEntryObCreated, "Qualified entry order block created", "A liquidity-anchored two-leg setup created its selected entry order block: {{ticker}} {{interval}}")
 alertcondition(optionBProtectedExtremeBroken, "Option B protected second-leg extreme broken", "Option B invalidated because price broke its protected second-leg higher low / lower high: {{ticker}} {{interval}}")
 alertcondition(optionBSupportLiquidityTaken, "Option B watched liquidity reference taken", "The tracked liquidity reference on the protected side of an Option B second leg was consumed or broken: {{ticker}} {{interval}}")
