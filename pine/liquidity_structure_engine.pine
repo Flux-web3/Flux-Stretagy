@@ -209,9 +209,14 @@ f_confirmed_htf_bias(int length, float atrMultiple, float minBodyShare, int evid
     bool downWick = not na(latestLow) and not lowWickDone and low < latestLow
     bool downClose = not na(latestLow) and not lowCloseDone and close < latestLow
     bool twoSided = upWick and downWick
+    // A wick that is reclaimed on the same confirmed HTF candle is a liquidity
+    // sweep, not a directional structure break. Classify it before BOS/CHoCH
+    // so the sweep cannot flip bias or refresh the trend's BOS evidence.
+    bool bullishSweep = not na(latestLow) and downWick and not twoSided and close > latestLow
+    bool bearishSweep = not na(latestHigh) and upWick and not twoSided and close < latestHigh
     int biasBefore = bias
-    bool bullishEvent = (upWick and not twoSided) or upClose
-    bool bearishEvent = (downWick and not twoSided) or downClose
+    bool bullishEvent = (upWick and not twoSided and not bearishSweep) or upClose
+    bool bearishEvent = (downWick and not twoSided and not bullishSweep) or downClose
     bool bullishBos = bullishEvent and biasBefore != -1
     bool bearishBos = bearishEvent and biasBefore != 1
     bool bullishChoch = bullishEvent and biasBefore == -1
@@ -228,8 +233,6 @@ f_confirmed_htf_bias(int length, float atrMultiple, float minBodyShare, int evid
         bias := 1
     if bearishEvent and not bullishEvent
         bias := -1
-    bool bullishSweep = not na(latestLow) and downWick and not twoSided and not lowCloseDone and close > latestLow
-    bool bearishSweep = not na(latestHigh) and upWick and not twoSided and not highCloseDone and close < latestHigh
     float candleBody = math.abs(close - open)
     float candleRange = math.max(high - low, syminfo.mintick)
     float atr = ta.atr(14)
