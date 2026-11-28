@@ -404,5 +404,8 @@ P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using determini
 - P-96: HTF regime evidence cannot supply missing parent liquidity sweep, Option A/B momentum/BOS or protected second-leg extreme.
 - P-97: HTF regime classification does not change Option A first-leg or Option B second-leg entry-OB selection.
 - P-98: Scalp-only is an annotation/alert classification; it does not claim to enforce trade targets, stops, duration or exits.
+- P-99: An opposing CHoCH alone does not erase a previously established strong HTF regime while its original swing structure, BOS and displacement evidence remain within the configured lookback.
+- P-100: The previous strong HTF regime becomes neutral when its supporting structure or recent BOS/displacement evidence expires, unless a new opposite strong regime is established.
+- P-101: A newly established opposite strong regime replaces the previous regime only when the new direction independently satisfies structure, swing-bias, BOS and displacement requirements.
 
 P-85–P-98 are covered by tests/test_htf_regime_contract.py, an independent Python reference model. It does not execute Pine. The production helper and gate still require TradingView Pine Editor compilation and chart-runtime inspection.
