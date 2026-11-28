@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Conservative structural checks for the repository's Pine v6 source.
+"""Conservative source-integrity and resource guards for the Pine v6 indicator.
 
-This is not a Pine parser or compiler. It catches selected source-integrity and
-resource-budget regressions; TradingView remains the authoritative compiler.
+This is deliberately not a Pine parser or compiler. TradingView's Pine Editor
+remains the authoritative compiler and runtime.
 """
 from __future__ import annotations
 
@@ -11,15 +11,15 @@ import sys
 from pathlib import Path
 
 SOURCE = Path("pine/liquidity_structure_engine.pine")
-MAX_REQUEST_CALLS = 40
-MAX_ALERTCONDITION_CALLS = 64
-MIN_CONFIGURED_BOXES = 390
-MAX_DRAWING_BOXES = 500
+MAX_REQUEST_CALL_SITES = 40  # Conservative upper bound; Pine limits unique requests.
+MAX_PLOT_COUNTS = 64
+MAX_DRAWING_OBJECTS = 500
+MIN_CONFIGURED_BOXES = 390  # Must cover the documented worst-case feature budget.
 
 
 def mask_comments_and_strings(source: str) -> tuple[str, list[str]]:
     """Mask // comments and double-quoted strings while preserving newlines."""
-    out = list(source)
+    output = list(source)
     errors: list[str] = []
     state = "code"
     escaped = False
@@ -30,14 +30,14 @@ def mask_comments_and_strings(source: str) -> tuple[str, list[str]]:
             if char == "\n":
                 state = "code"
             else:
-                out[index] = " "
+                output[index] = " "
         elif state == "string":
             if char == "\n":
                 errors.append(f"newline inside string at line {line}")
                 state = "code"
                 escaped = False
             else:
-                out[index] = " "
+                output[index] = " "
                 if escaped:
                     escaped = False
                 elif char == "\\":
@@ -46,17 +46,17 @@ def mask_comments_and_strings(source: str) -> tuple[str, list[str]]:
                     state = "code"
         else:
             if char == '"':
-                out[index] = " "
+                output[index] = " "
                 state = "string"
             elif char == "/" and index + 1 < len(source) and source[index + 1] == "/":
-                out[index] = " "
+                output[index] = " "
                 state = "comment"
         if char == "\n":
             line += 1
 
     if state == "string":
         errors.append("unterminated double-quoted string at end of file")
-    return "".join(out), errors
+    return "".join(output), errors
 
 
 def check_delimiters(masked: str) -> list[str]:
@@ -64,6 +64,7 @@ def check_delimiters(masked: str) -> list[str]:
     stack: list[tuple[str, int]] = []
     errors: list[str] = []
     line = 1
+
     for char in masked:
         if char in "([{":
             stack.append((char, line))
@@ -74,8 +75,13 @@ def check_delimiters(masked: str) -> list[str]:
                 stack.pop()
         if char == "\n":
             line += 1
+
     errors.extend(f"unclosed {char!r} from line {start}" for char, start in stack)
     return errors
+
+
+def count_calls(masked: str, pattern: str) -> int:
+    return len(re.findall(pattern, masked))
 
 
 def main() -> int:
@@ -85,50 +91,66 @@ def main() -> int:
 
     source = SOURCE.read_text(encoding="utf-8")
     errors: list[str] = []
-    if not re.search(r"^\s*//@version=6\s*$", source, re.MULTILINE):
+    if not re.search(r"^\\s*//@version=6\\s*$", source, re.MULTILINE):
         errors.append("Pine v6 version directive not found")
 
     masked, lexical_errors = mask_comments_and_strings(source)
     errors.extend(lexical_errors)
     errors.extend(check_delimiters(masked))
 
-    security = len(re.findall(r"\brequest\.security\s*\(", masked))
-    lower_tf = len(re.findall(r"\brequest\.security_lower_tf\s*\(", masked))
-    alertconditions = len(re.findall(r"\balertcondition\s*\(", masked))
-    declaration = re.search(r"\bindicator\s*\((.*?)\)", masked, re.DOTALL)
-    boxes_match = re.search(r"\bmax_boxes_count\s*=\s*(\d+)", declaration.group(1)) if declaration else None
+    security = count_calls(masked, r"\\brequest\\.security\\s*\\(")
+    lower_tf = count_calls(masked, r"\\brequest\\.security_lower_tf\\s*\\(")
+    request_sites = security + lower_tf
+    alertconditions = count_calls(masked, r"\\balertcondition\\s*\\(")
+    plot_calls = count_calls(
+        masked,
+        r"\\b(?:plot|plotshape|plotchar|plotarrow|plotcandle|plotbar|bgcolor|barcolor|fill|hline)\\s*\\(",
+    )
+    plot_count_upper_bound = alertconditions + plot_calls
 
-    if security + lower_tf > MAX_REQUEST_CALLS:
-        errors.append(
-            f"request call sites ({security + lower_tf}) exceed conservative "
-            f"{MAX_REQUEST_CALLS}-call guard"
+    declaration = re.search(r"\\bindicator\\s*\\((.*?)\\)", masked, re.DOTALL)
+    object_limits: dict[str, int] = {}
+    for object_type in ("boxes", "lines", "labels"):
+        match = (
+            re.search(rf"\\bmax_{object_type}_count\\s*=\\s*(\\d+)", declaration.group(1))
+            if declaration
+            else None
         )
-    if alertconditions > MAX_ALERTCONDITION_CALLS:
-        errors.append(
-            f"alertcondition call sites ({alertconditions}) exceed "
-            f"{MAX_ALERTCONDITION_CALLS}-call guard"
-        )
-    if not boxes_match:
-        errors.append("indicator declaration or max_boxes_count not found")
-        boxes = None
-    else:
-        boxes = int(boxes_match.group(1))
-        if boxes < MIN_CONFIGURED_BOXES:
-            errors.append(
-                f"max_boxes_count ({boxes}) is below the documented {MIN_CONFIGURED_BOXES}-box budget"
-            )
-        if boxes > MAX_DRAWING_BOXES:
-            errors.append(
-                f"max_boxes_count ({boxes}) exceeds {MAX_DRAWING_BOXES}"
-            )
+        if not match:
+            errors.append(f"indicator declaration or max_{object_type}_count not found")
+        else:
+            object_limits[object_type] = int(match.group(1))
+            if object_limits[object_type] > MAX_DRAWING_OBJECTS:
+                errors.append(
+                    f"max_{object_type}_count ({object_limits[object_type]}) "
+                    f"exceeds {MAX_DRAWING_OBJECTS}"
+                )
 
-    print("Pine source static audit (not a compiler)")
+    if request_sites > MAX_REQUEST_CALL_SITES:
+        errors.append(
+            f"request call sites ({request_sites}) exceed conservative "
+            f"{MAX_REQUEST_CALL_SITES}-call-site guard"
+        )
+    if plot_count_upper_bound > MAX_PLOT_COUNTS:
+        errors.append(
+            f"plot-count upper bound ({plot_count_upper_bound}) exceeds "
+            f"the {MAX_PLOT_COUNTS}-plot ceiling"
+        )
+    if object_limits.get("boxes", 0) < MIN_CONFIGURED_BOXES:
+        errors.append(
+            f"max_boxes_count ({object_limits.get('boxes', 'missing')}) is below "
+            f"the documented {MIN_CONFIGURED_BOXES}-box budget"
+        )
+
+    print("Pine source static audit (not a parser or compiler)")
     print(f"  Source lines: {len(source.splitlines())}")
     print(f"  request.security call sites: {security}")
     print(f"  request.security_lower_tf call sites: {lower_tf}")
-    print(f"  Combined request call sites: {security + lower_tf}")
+    print(f"  Combined request call sites: {request_sites}")
     print(f"  alertcondition call sites: {alertconditions}")
-    print(f"  max_boxes_count: {boxes if boxes is not None else 'not detected'}")
+    print(f"  Other plot-producing call sites: {plot_calls}")
+    print(f"  Conservative plot-count upper bound: {plot_count_upper_bound}/{MAX_PLOT_COUNTS}")
+    print(f"  Drawing object declarations: {object_limits or 'not detected'}")
 
     if errors:
         for error in errors:
