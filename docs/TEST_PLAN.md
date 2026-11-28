@@ -52,6 +52,15 @@ The cases below are planned validation scenarios, not completed TradingView test
 - D-24: An internal BOS qualifies a pattern in either directional leg without requiring a swing BOS; mirror bullish and bearish cases.
 - D-25: Bullish third pivot is strictly above the first low and below the first high; otherwise the bullish pattern is rejected.
 - D-26: Bearish third pivot is strictly below the first high and above the first low; otherwise the bearish pattern is rejected.
+- D-27: Bullish Option A qualifies when first-leg momentum is present and a matching BOS occurs only in leg one; no BOS in leg two is required.
+- D-28: Bullish Option A qualifies when first-leg momentum is present and a matching BOS occurs only in leg two; no BOS in leg one is required.
+- D-29: Mirror D-27 and D-28 for bearish Option A.
+- D-30: Bullish Option B qualifies only when leg one has neither momentum nor BOS, leg two has both momentum and BOS, and the second-leg higher low remains protected.
+- D-31: Bearish Option B qualifies only when leg one has neither momentum nor BOS, leg two has both momentum and BOS, and the second-leg lower high remains protected.
+- D-32: Option B is rejected if the first leg contains BOS, even when the second leg also contains BOS and momentum.
+- D-33: Option B is rejected if the second leg lacks BOS or lacks qualifying momentum.
+- D-34: Option A entry OB is sourced from leg one; Option B entry OB is sourced from leg two. Labels and already-resolved lifecycle annotations must preserve that distinction.
+- D-35: Option A and Option B can be independently enabled/disabled; disabling one path does not change the qualification rules of the other.
 
 ## Breaker lifecycle — implemented first pass, not replay-tested
 - B-01: A breaker origin is not created until a qualifying structural break occurs.
