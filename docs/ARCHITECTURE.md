@@ -7,8 +7,8 @@
 4. Zones are managed through deterministic lifecycles.
 5. Visibility settings must not change detection, state transitions or alert generation.
 6. When one confirmed candle wicks through both current reference extremes in one structure family, OHLC does not reveal intrabar order; do not invent a directional sequence or bias.
-6. Arrays, history offsets and drawing objects must be bounded.
-7. No silent repaint or misleading historical signal timing.
+7. Arrays, history offsets and drawing objects must be bounded.
+8. No silent repaint or misleading historical signal timing.
 
 ## Target components
 - **Structure engine:** internal/swing pivots, HH/HL/LH/LL, BOS/CHoCH and separate wick/close events.
@@ -40,6 +40,7 @@ These are target data contracts. The present Pine scaffold uses parallel arrays 
 `Origin detected/qualified → Active → Boundary broken → Awaiting opposite-side retest → Retested → Continuation BOS / Failed-retest reversal / Invalidated / Expired`.
 
 - Current source stores a state code, origin direction, block bounds, creation bar, last state-transition bar, break bar and post-break extremes.
+- Automatic origin fallback excludes the swing-pivot candle that supplied the full-range candidate. It searches only the bounded impulse candles strictly after that pivot and before the structural break; if no distinct opposing candle exists, the oversized origin is rejected.
 - Expiry windows independently govern active origins, retest waiting and post-retest resolution. They count chart bars, not elapsed clock time or exchange sessions.
 - Far-boundary reclaim invalidation is a separate terminal outcome and takes priority over other post-retest outcomes if conditions coincide on one chart bar.
 - A retest without BOS emits its own event. Post-retest continuation requires a new-direction BOS, not a CHoCH. When no invalidation or BOS occurs, the failed-retest extreme break is evaluated.
@@ -92,7 +93,7 @@ These references inform the architecture and static guardrails; they do not subs
 - Confirmed alternating-pivot double-leg detector; the third pivot must retrace inside the first-leg range; either directional leg may contain a matching swing/internal BOS; CHoCH-only events and pullback-only breaks are excluded.
 - First-leg retracement and bounded direction-matched three-candle FVG scan (bullish gaps for bullish patterns; bearish gaps for bearish patterns).
 - FVGs already midpoint-mitigated before pattern confirmation are filtered. Active FVGs are tracked to midpoint mitigation even when drawings are hidden.
-- Breaker origin selection and run-scoped unique block IDs, boundary break, retest, continuation BOS, failed-retest reversal, expiry and invalidation.
+- Breaker origin selection with distinct impulse-candle fallback and run-scoped unique block IDs, boundary break, retest, continuation BOS, failed-retest reversal, expiry and invalidation.
 - Conservative guard for breaker origins older than the configured history buffer.
 
 The implementation remains a first pass. It does not include provisional signals, MTF, broader imbalance/displacement zones, causal mitigation-block relationships, liquidity, confluence, stable IDs for non-breaker entities, preservation workflow or complete annotation controls. TradingView compilation and Bar Replay validation remain outstanding.
