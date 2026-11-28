@@ -64,24 +64,25 @@ class StaticAuditHelperTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(count_plot_call_sites(masked), 1)
 
-    def test_tuple_field_counter_counts_all_lower_tf_tuple_outputs(self):
+    def test_tuple_field_counter_counts_tuples_from_all_request_security_variants(self):
         source = (
-            "[a, b, c] = request.security_lower_tf(symbol, tf1, [time, open, close])\\n"
-            "[d, e] = request.security_lower_tf(symbol, tf2, [time, close])\\n"
+            "[a, b, c] = request.security_lower_tf(symbol, tf1, [time, open, close])\n"
+            "[d, e] = request.security(symbol, tf2, [time, close])\n"
         )
         masked, errors = mask_comments_and_strings(source)
         self.assertEqual(errors, [])
         self.assertEqual(count_tuple_fields(masked), 5)
 
-    def test_tuple_field_counter_ignores_comments_and_string_mentions(self):
+    def test_tuple_field_counter_ignores_comments_and_string_mentions_on_separate_lines(self):
         source = (
-            '[a, b] = request.security_lower_tf(symbol, tf, [time, close])\\n'
-            '// [x, y, z] = request.security_lower_tf(symbol, tf, [time, open, close])\\n'
-            'label.new(" [u, v] = request.security_lower_tf(...) ")\\n'
+            '[a, b] = request.security(symbol, tf, [time, close])\n'
+            '// [x, y, z] = request.security_lower_tf(symbol, tf, [time, open, close])\n'
+            'label.new(" [u, v] = request.security(...) ")\n'
+            '[c, d, e] = request.security_lower_tf(symbol, tf2, [time, high, low])\n'
         )
         masked, errors = mask_comments_and_strings(source)
         self.assertEqual(errors, [])
-        self.assertEqual(count_tuple_fields(masked), 2)
+        self.assertEqual(count_tuple_fields(masked), 5)
 
     def test_call_counter_ignores_comments_and_strings_after_masking(self):
         masked, errors = mask_comments_and_strings(
