@@ -102,24 +102,27 @@ The cases below are planned validation scenarios, not completed TradingView test
 - B-32: Automatic fallback never reuses the wide swing-origin candle; when the only opposing candle is the pivot candle, the oversized origin is rejected.
 
 ## Mitigation blocks — implemented first pass, not replay-tested
-- M-01: Queue a target only after a qualified breaker transitions from boundary-broken to opposite-side retested.
-- M-02: Retain the target breaker ID, boundary-break bar, retest bar and approach direction independently of breaker array indices.
-- M-03: An upward approach requires a confirmed swing-low pivot; a downward approach requires a confirmed swing-high pivot.
-- M-04: The selected source pivot candle must be strictly after the target boundary-break bar and strictly before its retest bar.
-- M-05: When multiple matching pivots qualify, select the most recent pivot candle before the target retest.
-- M-06: Delay source-block creation until the pivot right-side confirmation window has completed; do not use a provisional pivot.
-- M-07: Create the source block from the full OHLC range of the selected pivot candle and store a unique source ID plus target breaker ID.
-- M-08: If no confirmed eligible pivot exists in the causal interval, do not create a source block and emit the source-unavailable alert.
-- M-09: Simultaneous swing-high and swing-low confirmations are not used as source pivots.
-- M-10: The source block's ID and target ID remain linked even after the target breaker reaches a terminal state or is evicted from its active arrays.
-- M-11: A return into the source block's near boundary emits mitigation and ends its active extension.
-- M-12: A break beyond the source block's far boundary invalidates it; invalidation takes precedence over mitigation on the same bar.
-- M-13: An active source block expires after its configured chart-bar lifetime if neither mitigation nor invalidation occurs.
-- M-14: Source-block detection and alerts continue when source-block drawings are hidden.
-- M-15: Active source blocks are bounded by the configured cap; eviction removes the box and every parallel state entry together.
-- M-16: Pending target retests are bounded; overflow drops the oldest unresolved target and emits a dedicated overflow alert.
-- M-17: Source box is anchored to the source pivot candle, but creation/alert occurs only after the target retest's pivot-confirmation wait.
-- M-18: Every source-to-target label and record identifies both block IDs; links never depend on mutable array positions.
+- M-01: Queue a breaker target only after a qualified breaker transitions from boundary-broken to opposite-side retested.
+- M-02: Queue a first-leg FVG or Option B second-leg FVG target when price reaches its 50% midpoint mitigation.
+- M-03: Queue an actionable sweep-zone target when price reaches its configured mitigation depth; merely sweeping the reference level does not count as target-zone mitigation.
+- M-04: Retain target ID, target type, target start/creation/break bar, target interaction bar and approach direction independently of target array indices.
+- M-05: An upward approach requires a confirmed swing-low pivot; a downward approach requires a confirmed swing-high pivot.
+- M-06: The selected source pivot candle must be strictly after the target start/creation/break bar and strictly before target mitigation/retest.
+- M-07: When multiple matching pivots qualify, select the most recent pivot candle before target interaction.
+- M-08: Source pivot must have been departed in the approach direction and not revisited before price reaches the target zone.
+- M-09: Delay source-block creation until the pivot right-side confirmation window has completed; do not use a provisional pivot.
+- M-10: Create the source block from the full OHLC range of the selected pivot candle and store a unique source ID plus target ID/type.
+- M-11: If no confirmed eligible pivot exists in the causal interval, do not create a source block and emit the source-unavailable alert.
+- M-12: Simultaneous swing-high and swing-low confirmations are not used as source pivots.
+- M-13: The source block's ID and target ID/type remain linked even after the target reaches a terminal state or is evicted from its active arrays.
+- M-14: A return into the source block's near boundary emits mitigation and ends its active extension.
+- M-15: A break beyond the source block's far boundary invalidates it; invalidation takes precedence over mitigation on the same bar.
+- M-16: An active source block expires after its configured chart-bar lifetime if neither mitigation nor invalidation occurs.
+- M-17: Source-block detection and alerts continue when source-block drawings are hidden.
+- M-18: Active source blocks are bounded by the configured cap; eviction removes the box and every parallel state entry together.
+- M-19: Pending target interactions are bounded; overflow drops the oldest unresolved target and emits a dedicated overflow alert.
+- M-20: Source box is anchored to the source pivot candle, but creation/alert occurs only after the pivot-confirmation wait.
+- M-21: Every source-to-target label and record identifies both source ID and target type/ID; links never depend on mutable array positions.
 
 ## Liquidity — implemented first pass, not replay-tested; extensions remain pending
 - L-01: Confirmed intermediate- and long-term swing highs/lows are stored as eligible parent setup liquidity references.
