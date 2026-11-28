@@ -38,6 +38,34 @@ f_add_label(int x, float y, string txt, bool isBull, bool isPivot) =>
     while array.size(managedLabels) > maxLabels
         label.delete(array.shift(managedLabels))
 
+
+
+f_store_breaker(array<box> boxes, array<float> tops, array<float> bottoms, array<int> origins, array<int> states, array<int> createdBars, array<int> breakBars, array<float> postHighs, array<float> postLows, array<bool> fallbacks, int leftBar, float top, float bottom, int direction, bool fallback, bool visible, int maxCount) =>
+    color baseColor = direction == 1 ? bullColor : bearColor
+    box newBlock = box.new(left=leftBar, top=top, right=bar_index, bottom=bottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=visible ? color.new(baseColor, 87) : color.new(baseColor, 100), border_color=visible ? color.new(baseColor, 25) : color.new(baseColor, 100))
+    array.push(boxes, newBlock)
+    array.push(tops, top)
+    array.push(bottoms, bottom)
+    array.push(origins, direction)
+    array.push(states, 0)
+    array.push(createdBars, bar_index)
+    array.push(breakBars, na)
+    array.push(postHighs, na)
+    array.push(postLows, na)
+    array.push(fallbacks, fallback)
+    while array.size(boxes) > maxCount
+        box.delete(array.shift(boxes))
+        array.shift(tops)
+        array.shift(bottoms)
+        array.shift(origins)
+        array.shift(states)
+        array.shift(createdBars)
+        array.shift(breakBars)
+        array.shift(postHighs)
+        array.shift(postLows)
+        array.shift(fallbacks)
+    newBlock
+
 // Scan only the first leg of a qualified double-leg pattern. Historical gaps that
 // already reached 50% mitigation before confirmation are not drawn as active zones.
 f_scan_first_leg(int firstBar, int lastBar, array<box> zones, array<float> mids, array<int> directions, int maxZones, int maxScanBars, int maxAgeBars, bool drawZones) =>
@@ -254,6 +282,7 @@ if inCloseDown
 // the latest opposing candle between that pivot and the structural break.
 string G5 = "05 · Breaker Blocks"
 bool showBreakerBlocks = input.bool(true, "Show breaker blocks", group=G5)
+string blockOriginMode = input.string("Automatic (recommended)", "Origin selection", options=["Automatic (recommended)", "Full range only", "Last opposing candle only", "Both"], group=G5, tooltip="Automatic uses the full swing-origin candle unless its range exceeds the configured maximum, then falls back to the last opposing candle.")
 string blockRangeUnit = input.string("Percent", "Maximum origin range measured in", options=["Percent", "Ticks"], group=G5)
 float maxOriginRange = input.float(0.35, "Maximum origin range", minval=0.01, step=0.01, group=G5)
 int maxBlockScanBars = input.int(120, "Maximum impulse bars to search", minval=10, maxval=500, group=G5)
@@ -294,103 +323,64 @@ if barstate.isconfirmed and not na(pLow)
 // One block per broken swing level. Wick and close events can coincide; create once.
 if barstate.isconfirmed and (swWickUp or swCloseUp) and not bullBlockCreatedForHigh and not na(lastLowBar) and lastLowBar < bar_index
     int originOffset = bar_index - lastLowBar
-    float originTop = high[originOffset]
-    float originBottom = low[originOffset]
-    float originRange = originTop - originBottom
-    float measuredRange = blockRangeUnit == "Ticks" ? originRange / syminfo.mintick : originRange / close * 100.0
-    int selectedOffset = originOffset
-    bool usedFallback = false
-    if measuredRange > maxOriginRange
-        int searchLimit = math.min(originOffset, maxBlockScanBars)
-        int opposingOffset = na
-        if searchLimit >= 1
-            for scanOffset = 1 to searchLimit
-                if na(opposingOffset) and close[scanOffset] < open[scanOffset]
-                    opposingOffset := scanOffset
-        if not na(opposingOffset)
-            selectedOffset := opposingOffset
-            usedFallback := true
-        else
-            breakerRejectedOversize := true
-    if measuredRange <= maxOriginRange or usedFallback
-        float blockTop = high[selectedOffset]
-        float blockBottom = low[selectedOffset]
-        box newBlock = box.new(left=bar_index - selectedOffset, top=blockTop, right=bar_index, bottom=blockBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=showBreakerBlocks ? color.new(bullColor, 87) : color.new(bullColor, 100), border_color=showBreakerBlocks ? color.new(bullColor, 25) : color.new(bullColor, 100))
-        array.push(breakerBoxes, newBlock)
-        array.push(breakerTops, blockTop)
-        array.push(breakerBottoms, blockBottom)
-        array.push(breakerOrigins, 1)
-        array.push(breakerStates, 0)
-        array.push(breakerCreatedBars, bar_index)
-        array.push(breakerBreakBars, na)
-        array.push(breakerPostHighs, na)
-        array.push(breakerPostLows, na)
-        array.push(breakerFallbacks, usedFallback)
-        bullishBreakerCreated := true
-        bullBlockCreatedForHigh := true
+    float fullTop = high[originOffset]
+    float fullBottom = low[originOffset]
+    float fullRange = fullTop - fullBottom
+    float measuredRange = blockRangeUnit == "Ticks" ? fullRange / syminfo.mintick : fullRange / close * 100.0
+    int searchLimit = math.min(originOffset, maxBlockScanBars)
+    int opposingOffset = na
+    if searchLimit >= 1
+        for scanOffset = 1 to searchLimit
+            if na(opposingOffset) and close[scanOffset] < open[scanOffset]
+                opposingOffset := scanOffset
+    bool useFull = blockOriginMode == "Full range only" or blockOriginMode == "Both" or (blockOriginMode == "Automatic (recommended)" and measuredRange <= maxOriginRange)
+    bool useOpposing = blockOriginMode == "Last opposing candle only" or blockOriginMode == "Both" or (blockOriginMode == "Automatic (recommended)" and measuredRange > maxOriginRange and not na(opposingOffset))
+    if useFull
+        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, lastLowBar, fullTop, fullBottom, 1, false, showBreakerBlocks, maxActiveBlocks)
         if showBlockLifecycleLabels
-            f_add_label(bar_index - selectedOffset, blockBottom, usedFallback ? "Bull breaker origin · opposing candle fallback" : "Bull breaker origin · swing candle", true, false)
-        while array.size(breakerBoxes) > maxActiveBlocks
-            box.delete(array.shift(breakerBoxes))
-            array.shift(breakerTops)
-            array.shift(breakerBottoms)
-            array.shift(breakerOrigins)
-            array.shift(breakerStates)
-            array.shift(breakerCreatedBars)
-            array.shift(breakerBreakBars)
-            array.shift(breakerPostHighs)
-            array.shift(breakerPostLows)
-            array.shift(breakerFallbacks)
+            f_add_label(lastLowBar, fullBottom, "Bull breaker origin · full swing range", true, false)
+        bullishBreakerCreated := true
+    if useOpposing and not na(opposingOffset)
+        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], 1, true, showBreakerBlocks, maxActiveBlocks)
+        if showBlockLifecycleLabels
+            f_add_label(bar_index - opposingOffset, low[opposingOffset], "Bull breaker origin · last opposing candle", true, false)
+        bullishBreakerCreated := true
+    if blockOriginMode == "Both" and na(opposingOffset)
+        breakerRejectedOversize := true
+    if blockOriginMode == "Automatic (recommended)" and measuredRange > maxOriginRange and na(opposingOffset)
+        breakerRejectedOversize := true
+    bullBlockCreatedForHigh := true
+
 
 if barstate.isconfirmed and (swWickDown or swCloseDown) and not bearBlockCreatedForLow and not na(lastHighBar) and lastHighBar < bar_index
     int originOffset = bar_index - lastHighBar
-    float originTop = high[originOffset]
-    float originBottom = low[originOffset]
-    float originRange = originTop - originBottom
-    float measuredRange = blockRangeUnit == "Ticks" ? originRange / syminfo.mintick : originRange / close * 100.0
-    int selectedOffset = originOffset
-    bool usedFallback = false
-    if measuredRange > maxOriginRange
-        int searchLimit = math.min(originOffset, maxBlockScanBars)
-        int opposingOffset = na
-        if searchLimit >= 1
-            for scanOffset = 1 to searchLimit
-                if na(opposingOffset) and close[scanOffset] > open[scanOffset]
-                    opposingOffset := scanOffset
-        if not na(opposingOffset)
-            selectedOffset := opposingOffset
-            usedFallback := true
-        else
-            breakerRejectedOversize := true
-    if measuredRange <= maxOriginRange or usedFallback
-        float blockTop = high[selectedOffset]
-        float blockBottom = low[selectedOffset]
-        box newBlock = box.new(left=bar_index - selectedOffset, top=blockTop, right=bar_index, bottom=blockBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=showBreakerBlocks ? color.new(bearColor, 87) : color.new(bearColor, 100), border_color=showBreakerBlocks ? color.new(bearColor, 25) : color.new(bearColor, 100))
-        array.push(breakerBoxes, newBlock)
-        array.push(breakerTops, blockTop)
-        array.push(breakerBottoms, blockBottom)
-        array.push(breakerOrigins, -1)
-        array.push(breakerStates, 0)
-        array.push(breakerCreatedBars, bar_index)
-        array.push(breakerBreakBars, na)
-        array.push(breakerPostHighs, na)
-        array.push(breakerPostLows, na)
-        array.push(breakerFallbacks, usedFallback)
-        bearishBreakerCreated := true
-        bearBlockCreatedForLow := true
+    float fullTop = high[originOffset]
+    float fullBottom = low[originOffset]
+    float fullRange = fullTop - fullBottom
+    float measuredRange = blockRangeUnit == "Ticks" ? fullRange / syminfo.mintick : fullRange / close * 100.0
+    int searchLimit = math.min(originOffset, maxBlockScanBars)
+    int opposingOffset = na
+    if searchLimit >= 1
+        for scanOffset = 1 to searchLimit
+            if na(opposingOffset) and close[scanOffset] > open[scanOffset]
+                opposingOffset := scanOffset
+    bool useFull = blockOriginMode == "Full range only" or blockOriginMode == "Both" or (blockOriginMode == "Automatic (recommended)" and measuredRange <= maxOriginRange)
+    bool useOpposing = blockOriginMode == "Last opposing candle only" or blockOriginMode == "Both" or (blockOriginMode == "Automatic (recommended)" and measuredRange > maxOriginRange and not na(opposingOffset))
+    if useFull
+        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, lastHighBar, fullTop, fullBottom, -1, false, showBreakerBlocks, maxActiveBlocks)
         if showBlockLifecycleLabels
-            f_add_label(bar_index - selectedOffset, blockTop, usedFallback ? "Bear breaker origin · opposing candle fallback" : "Bear breaker origin · swing candle", false, false)
-        while array.size(breakerBoxes) > maxActiveBlocks
-            box.delete(array.shift(breakerBoxes))
-            array.shift(breakerTops)
-            array.shift(breakerBottoms)
-            array.shift(breakerOrigins)
-            array.shift(breakerStates)
-            array.shift(breakerCreatedBars)
-            array.shift(breakerBreakBars)
-            array.shift(breakerPostHighs)
-            array.shift(breakerPostLows)
-            array.shift(breakerFallbacks)
+            f_add_label(lastHighBar, fullTop, "Bear breaker origin · full swing range", false, false)
+        bearishBreakerCreated := true
+    if useOpposing and not na(opposingOffset)
+        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], -1, true, showBreakerBlocks, maxActiveBlocks)
+        if showBlockLifecycleLabels
+            f_add_label(bar_index - opposingOffset, high[opposingOffset], "Bear breaker origin · last opposing candle", false, false)
+        bearishBreakerCreated := true
+    if blockOriginMode == "Both" and na(opposingOffset)
+        breakerRejectedOversize := true
+    if blockOriginMode == "Automatic (recommended)" and measuredRange > maxOriginRange and na(opposingOffset)
+        breakerRejectedOversize := true
+    bearBlockCreatedForLow := true
 
 // Lifecycle: original boundary break -> opposite-side retest -> continuation BOS
 // or failed-breaker reversal through the new post-break extreme.
