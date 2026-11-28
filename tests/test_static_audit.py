@@ -6,7 +6,12 @@ from __future__ import annotations
 
 import unittest
 
-from scripts.static_audit import (\n    check_delimiters,\n    count_calls,\n    count_plot_count_upper_bound,\n    mask_comments_and_strings,\n)
+from scripts.static_audit import (
+    check_delimiters,
+    count_calls,
+    count_plot_count_upper_bound,
+    mask_comments_and_strings,
+)
 
 
 class StaticAuditHelperTests(unittest.TestCase):
@@ -46,7 +51,7 @@ class StaticAuditHelperTests(unittest.TestCase):
 
     def test_plot_count_upper_bound_includes_alertconditions_and_plot_calls(self):
         masked, errors = mask_comments_and_strings(
-            'alertcondition(flag, "Name", "Message")\\nplot(close)\\nbgcolor(color.new(color.red, 80))'
+            'alertcondition(flag, "Name", "Message")\nplot(close)\nbgcolor(color.new(color.red, 80))'
         )
         self.assertEqual(errors, [])
         self.assertEqual(count_plot_count_upper_bound(masked), 3)
