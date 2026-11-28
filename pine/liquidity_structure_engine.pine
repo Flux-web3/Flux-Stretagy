@@ -2210,8 +2210,8 @@ alertcondition(bearishOptionBSetupConfirmed, "Bearish Option B parent setup conf
 alertcondition(firstLegFvgMitigated, "First-leg FVG 50% mitigated", "A first-leg FVG reached 50% mitigation: {{ticker}} {{interval}}")
 alertcondition(not na(lastBullPatternEnd) and bar_index == lastBullPatternEnd + pivotLength, "Bullish double-leg confirmed", "Bullish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 alertcondition(not na(lastBearPatternEnd) and bar_index == lastBearPatternEnd + pivotLength, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
-alertcondition(bullishLiquidityAnchoredPattern, "Bullish liquidity-anchored two-leg setup", "An intermediate/long-term sell-side liquidity sweep, first-leg momentum and two-leg bullish BOS setup confirmed: {{ticker}} {{interval}}")
-alertcondition(bearishLiquidityAnchoredPattern, "Bearish liquidity-anchored two-leg setup", "An intermediate/long-term buy-side liquidity sweep, first-leg momentum and two-leg bearish BOS setup confirmed: {{ticker}} {{interval}}")
+alertcondition(bullishLiquidityAnchoredPattern, "Bullish liquidity-anchored two-leg setup", "Bullish liquidity-anchored Option A or Option B setup confirmed; see setup label for qualification path and entry leg: {{ticker}} {{interval}}")
+alertcondition(bearishLiquidityAnchoredPattern, "Bearish liquidity-anchored two-leg setup", "Bearish liquidity-anchored Option A or Option B setup confirmed; see setup label for qualification path and entry leg: {{ticker}} {{interval}}")
 
 
 alertcondition(swWickUpValid and biasBeforeCurrentBreaks != -1, "Swing bullish wick BOS", "Swing bullish wick BOS: {{ticker}} {{interval}}")
