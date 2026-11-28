@@ -181,15 +181,15 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-02: Confirmed HTF events appear only after the source HTF bar confirms.
 - T-03: No lookahead leakage or historical/realtime mismatch is introduced.
 - T-04: Per-timeframe visibility controls are independent.
-- T-05: The configured LTF timeframe must be lower than or equal to the chart timeframe; invalid input is rejected and visibly reported.
-- T-06: Available `request.security_lower_tf()` intrabars are processed in timestamp order, and each timestamp is processed only once across host-bar updates.
-- T-07: LTF scanning arms only after the selected parent entry OB is reached; it stops when that parent OB is invalidated, expires or disappears from bounded storage.
+- T-05: Each enabled LTF entry-scanner timeframe must be strictly lower than the chart timeframe; equal/higher input is rejected for that slot and visibly reported. Each enabled scanner timeframe must also be unique among enabled entry slots.
+- T-06: Each enabled LTF entry scanner processes its own available request.security_lower_tf() intrabars in timestamp order and uses an independent source-time cursor; no scanner consumes another slot's cursor or state.
+- T-07: Each LTF scanner arms only after the selected parent entry OB is reached; its scan stops when that parent OB is invalidated, expires or disappears from bounded storage.
 - T-08: LTF confirmation requires a fresh short-term pivot sweep before or on the first pivot of a valid four-pivot two-leg sequence, first-leg LTF momentum and a short-term pivot-structure BOS in either LTF directional leg; BOS only in the intervening pullback is insufficient. LTF uses its own short-term pivot stream; it is not a separate swing/internal structure engine.
 - T-09: Select the latest untouched matching LTF FVG boundary only when its stop distance is strictly positive and within both the LTF ATR threshold and hard stop cap; otherwise use the parent OB boundary when its stop distance is strictly positive and meets both limits.
 - T-10: If neither LTF FVG nor parent OB boundary meets the stop-distance threshold, report the sequence but do not display an entry price.
 - T-11: LTF scan expires after the configured maximum number of processed intrabars and reports expiration.
 - T-12: Multiple parent OBs do not cause the same LTF timestamp or same already-confirmed parent OB to trigger duplicate confirmation.
-- T-13: The LTF request is capped at 100,000 intrabars and all available returned intrabars are processed; reduced history on a plan-limited dataset is reported as a data-availability constraint, not interpreted as a failed market setup.
+- T-13: Each enabled LTF entry request is capped at 100,000 intrabars and all available intrabars are processed; reduced history on a plan-limited dataset is reported as a data-availability constraint, not interpreted as a failed market setup. Five entry streams and five projection streams must remain within request-context, tuple, history and execution-time limits.
 - T-14: Each of the five HTF context slots has its own source timeframe and independent liquidity, structure and FVG tracking/visibility controls; liquidity term classification remains slot-specific and defaults to Context only.
 - T-15: An HTF slot whose selected timeframe is equal to or lower than the chart timeframe is rejected with a visible diagnostic and creates no HTF liquidity, structure or FVG output.
 - T-16: Every HTF context output (liquidity pivot, structure pivot/event and FVG fields) uses a one-source-bar offset with `barmerge.lookahead_on`; no developing source bar or future value is exposed.
@@ -198,14 +198,14 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-19: HTF liquidity classification defaults to Context only; explicitly promoting a slot to Intermediate/Long-term allows eligible high/low sweeps to qualify as parent anchors.
 - T-20: Hiding an HTF slot's liquidity lines does not disable reference tracking, IDs or sweep detection; its separate structure/FVG visibility switches do not disable those modules' tracking, and changing another slot does not alter it.
 - T-21: Each of the five HTF context slots retrieves one confirmed HtfContext UDT object containing structure/liquidity/FVG fields; each bias slot retrieves one HtfBiasResult UDT. The five six-field entry tuples plus five seven-field projection tuples use 65 tuple elements; eight prior-period references remain scalar. All 28 maximum request call sites stay within TradingView's request-context and tuple limits.
-- T-22: Each confirmed LTF short-term pivot may generate at most one wick-sweep event; a pivot already close-broken or swept cannot be reused for another sweep event.
+- T-22: Within each LTF scanner independently, a confirmed short-term pivot may generate at most one wick-sweep event; a pivot already close-broken or swept cannot be reused for another sweep event.
 - T-23: For each candidate pattern, select the most recent eligible sweep at or before its first pivot and within the configured age; a later sweep after the first pivot cannot overwrite the valid earlier sweep.
 - T-24: Bullish and bearish sweep association is mirrored; no setup confirms without a direction-matched pre-leg sweep.
 - T-25: The selected LTF FVG must be direction-matched and inside the first directional leg; choose the latest eligible first-leg FVG, and do not let a later second-leg FVG overwrite the candidate.
 - T-26: If the selected first-leg FVG end boundary fails the stop-distance filter, use the parent entry-OB boundary only if it passes; if neither passes, show no entry price.
-- T-27: LTF sweep histories are capped at 200 per direction; FVG sequence/top/bottom arrays are capped at 200 per direction and remain index-aligned during oldest-record eviction and parent-OB reset.
+- T-27: Each LTF scanner's sweep histories are capped at 200 per direction; its FVG sequence/top/bottom arrays are capped at 200 per direction and remain index-aligned during oldest-record eviction and parent-OB reset.
 - T-28: LTF confirmation still accepts BOS in either directional leg, rejects pullback-only BOS, and mirrors the parent direction; the parent Option A/Option B BOS rules remain unchanged.
-- T-29: Every qualifying LTF sequence emits a dynamic alert containing direction, parent Option A/Option B path and entry-OB ID, parent sweep ID and entry-filter outcome. A failed stop-distance filter reports that no entry price was accepted; it must not be represented as a valid entry.
+- T-29: Every qualifying LTF sequence from any enabled scanner emits a dynamic alert containing scanner slot/timeframe, direction, parent Option A/Option B path and entry-OB ID, parent sweep ID and entry-filter outcome. A failed stop-distance filter reports that no entry price was accepted.
 - T-30: LTF alert is emitted only after the host chart bar confirms and available intrabars have been processed; it must not be documented as an intrabar real-time alert.
 - T-31: Two distinct LTF parent-OB confirmations processed inside one host chart bar are not silently collapsed; dynamic messages remain associated with their own parent setup, parent OB and sweep IDs.
 - T-32: The parent setup ID in the scan-armed label, confirmation label and dynamic alert matches the parent setup ID stored with the selected entry OB.
@@ -217,6 +217,11 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-38: Retiring a touched LTF FVG candidate removes its sequence, top and bottom entries at the same index; older untouched candidates retain order and remain eligible.
 - T-39: Pattern selection chooses the latest remaining untouched, direction-matched FVG inside the first LTF leg. A touched candidate cannot be reused after later confirmation.
 - T-40: When all first-leg FVG candidates have been touched or none qualifies, the parent entry-OB boundary remains the fallback; when neither boundary passes the stop-distance filter, no entry price is accepted.
+- T-50: Disabling the HTF regime filter disables its five bias request streams; enabled HTF bias slots alone contribute to validation and consensus.
+- T-51: A disabled HTF context slot or a slot with all three HTF submodules disabled uses the safe chart-timeframe request fallback and produces no HTF context records.
+- T-52: A disabled or invalid LTF projection slot uses the safe chart-timeframe request fallback and does not process chart-timeframe data as an LTF projection.
+- T-53: A disabled or invalid LTF entry scanner uses the safe chart-timeframe request fallback and does not arm, process or emit LTF confirmations.
+- T-54: Every scanner's dynamic alert uses its own matching slot number/timeframe and its own parent setup/OB/sweep identifiers.
 ## Five-slot multi-timeframe configuration — source implementation, TradingView validation pending
 
 - T-41: Each of five LTF entry-scanner slots has an independent enable switch, timeframe setting, lower-timeframe validation, source cursor, pivot/sweep/BOS/momentum/FVG histories and parent-OB confirmation identity.
