@@ -19,6 +19,7 @@ color bullColor = input.color(color.lime, "Bullish", group=G2)
 color bearColor = input.color(color.red, "Bearish", group=G2)
 color pivotColor = input.color(color.gray, "Pivot text", group=G2)
 string labelSizeChoice = input.string("Small", "Label size", options=["Tiny", "Small", "Normal", "Large"], group=G2)
+float engineAtr14 = ta.atr(14)
 
 string G3 = "03 · Resource Limits"
 int maxLabels = input.int(120, "Maximum managed labels", minval=20, maxval=280, group=G3)
@@ -188,7 +189,7 @@ f_first_leg_momentum(int firstBar, int lastBar, int direction, int maxScanBars, 
             int offset = bar_index - candleBar
             float candleBody = math.abs(close[offset] - open[offset])
             float candleRange = math.max(high[offset] - low[offset], syminfo.mintick)
-            float candleAtr = ta.atr(14)[offset]
+            float candleAtr = engineAtr14[offset]
             bool directionalCandle = direction == 1 ? close[offset] > open[offset] : close[offset] < open[offset]
             bool displacement = directionalCandle and not na(candleAtr) and candleBody >= candleAtr * atrMultiple and candleBody / candleRange >= minBodyShare
             if displacement
@@ -213,7 +214,7 @@ f_find_first_leg_origin_ob(int firstBar, int lastBar, int direction, int maxScan
             int offset = bar_index - candleBar
             float candleBody = math.abs(close[offset] - open[offset])
             float candleRange = math.max(high[offset] - low[offset], syminfo.mintick)
-            float candleAtr = ta.atr(14)[offset]
+            float candleAtr = engineAtr14[offset]
             bool directionalCandle = direction == 1 ? close[offset] > open[offset] : close[offset] < open[offset]
             bool displacement = directionalCandle and not na(candleAtr) and candleBody >= candleAtr * atrMultiple and candleBody / candleRange >= minBodyShare
             bool directionalGap = false
@@ -241,10 +242,6 @@ f_find_first_leg_origin_ob(int firstBar, int lastBar, int direction, int maxScan
 // Swing pivots and classifications.
 float pHigh = ta.pivothigh(high, pivotLength, pivotLength)
 float pLow = ta.pivotlow(low, pivotLength, pivotLength)
-float intermediateLiquidityHigh = ta.pivothigh(high, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
-float intermediateLiquidityLow = ta.pivotlow(low, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
-float longTermLiquidityHigh = ta.pivothigh(high, longTermLiquidityPivotLength, longTermLiquidityPivotLength)
-float longTermLiquidityLow = ta.pivotlow(low, longTermLiquidityPivotLength, longTermLiquidityPivotLength)
 
 var float lastHigh = na
 var float priorHigh = na
@@ -534,6 +531,11 @@ int maxSweepZoneLifeBars = input.int(300, "Expire actionable sweep zones after b
 int maxSweepFollowThroughBars = input.int(20, "Maximum bars for sweep displacement / BOS follow-through", minval=1, maxval=200, group=G7)
 float displacementAtrMultiple = input.float(1.0, "Displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G7)
 float displacementBodyShare = input.float(0.65, "Minimum candle body / range", minval=0.1, maxval=1.0, step=0.05, group=G7)
+
+float intermediateLiquidityHigh = ta.pivothigh(high, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
+float intermediateLiquidityLow = ta.pivotlow(low, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
+float longTermLiquidityHigh = ta.pivothigh(high, longTermLiquidityPivotLength, longTermLiquidityPivotLength)
+float longTermLiquidityLow = ta.pivotlow(low, longTermLiquidityPivotLength, longTermLiquidityPivotLength)
 
 string effectiveSessionDays = liquiditySessionProfile == "Standard (recommended)" ? "1234567" : customSessionDays
 string effectiveAsiaSession = liquiditySessionProfile == "Standard (recommended)" ? "0000-0900" : customAsiaSession
