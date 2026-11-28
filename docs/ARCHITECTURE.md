@@ -20,7 +20,7 @@
 - **Entry-context engine:** lower-timeframe interaction with the selected parent entry OB, its originating leg's momentum context, related liquidity and short-term structure.
 - **Confluence engine:** transparent configurable conditions and weighted score components.
 - **Annotation manager:** independent styles, visibility, logical identity, preservation workflow, object caps and cleanup.
-- **Alert engine:** `alertcondition()` provides 64 distinct selectable structure and lifecycle triggers. Six dynamic `alert()` call sites cover confirmed HTF structure/FVG context, LTF entry confirmation and projected LTF FVG creation/mitigation. The projection alerts include slot/timeframe, direction, projected zone ID, parent setup ID, bounds and source timestamps. Both appear under TradingView's **Any alert() function call** condition; HTF context and LTF messages are emitted on confirmed host-chart bars.
+- **Alert engine:** `alertcondition()` provides 64 distinct selectable structure and lifecycle triggers. Six dynamic `alert()` call sites cover confirmed HTF structure/FVG context, countertrend scalp-only parent confirmations, LTF entry confirmation and projected LTF FVG creation/mitigation. The projection alerts include slot/timeframe, direction, projected zone ID, parent setup ID, bounds and source timestamps. Both appear under TradingView's **Any alert() function call** condition; HTF context and LTF messages are emitted on confirmed host-chart bars.
 
 ## Target logical entities
 - `StructurePoint`: timeframe, side, price, pivot time, classification and confirmation state.
