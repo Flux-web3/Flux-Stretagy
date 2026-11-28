@@ -79,7 +79,7 @@ A feature is complete only with a qualification rule, lifecycle/invalidation rul
 
 ## Implementation status (2026-11-28)
 - Implemented in the Pine scaffold: confirmed swing/internal pivots, swing/internal wick and close break events, swing and internal HH/HL/LH/LL classification, independent swing/internal CHoCH classification, and a basic confirmed double-leg sequence detector.
-- The double-leg detector requires alternating confirmed swing pivots, recognizes bullish low-high-higher-low-higher-high and bearish inverse sequences, and associates a swing break occurring between the first and fourth pivot.
+- The double-leg detector requires alternating confirmed swing pivots, recognizes bullish low-high-higher-low-higher-high and bearish inverse sequences, and associates a swing break occurring inside either directional leg (first pivot to second pivot, or third pivot to fourth pivot); a break confined to the intervening retracement does not qualify.
 - First-leg retracement is calculated at the third pivot; the default reference is 50% and configurable.
 - Not implemented yet: first-leg imbalance/displacement classification beyond FVG detection, MTF projection, breaker/mitigation blocks, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
 - The script has not been compiled or replay-tested in TradingView. Static code review is not a substitute for platform validation.
