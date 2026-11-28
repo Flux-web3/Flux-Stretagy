@@ -1195,8 +1195,14 @@ bool showLtf2Projection = input.bool(true, "Show slot 2", group=G12)
 bool trackLtf3Projection = input.bool(false, "Track LTF projection slot 3", group=G12, inline="lp3")
 string ltf3ProjectionTimeframe = input.timeframe("5", "Timeframe 3", group=G12, inline="lp3")
 bool showLtf3Projection = input.bool(true, "Show slot 3", group=G12)
+bool trackLtf4Projection = input.bool(false, "Track LTF projection slot 4", group=G12, inline="lp4")
+string ltf4ProjectionTimeframe = input.timeframe("5", "Timeframe 4", group=G12, inline="lp4")
+bool showLtf4Projection = input.bool(true, "Show slot 4", group=G12)
+bool trackLtf5Projection = input.bool(false, "Track LTF projection slot 5", group=G12, inline="lp5")
+string ltf5ProjectionTimeframe = input.timeframe("15", "Timeframe 5", group=G12, inline="lp5")
+bool showLtf5Projection = input.bool(true, "Show slot 5", group=G12)
 int maxLtfFvgCandidatesPerSlot = input.int(100, "Maximum retained source FVG candidates per slot", minval=20, maxval=300, group=G12, tooltip="Bounded pre-association source ledger. Oldest candidates are evicted first. TradingView lower-timeframe intrabar availability is plan-limited; the 100,000-bar request setting is not a guarantee of complete history.")
-int maxActiveLtfProjectedFvgs = input.int(15, "Maximum active projected LTF FVG zones (all slots)", minval=5, maxval=30, group=G12, tooltip="One combined cap across all three projection slots. Oldest active projected zone is evicted first.")
+int maxActiveLtfProjectedFvgs = input.int(15, "Maximum active projected LTF FVG zones (all slots)", minval=5, maxval=30, group=G12, tooltip="One combined cap across all five projection slots. Oldest active projected zone is evicted first.")
 bool enableLtfProjectionAlerts = input.bool(true, "Enable projected LTF FVG alert() events", group=G12, tooltip="Uses Any alert() function call. Creation and midpoint mitigation are reported at confirmed host-chart bar close.")
 
 bool entrySlot1Lower = not na(timeframe.in_seconds(entryLowerTimeframe1)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe1) < timeframe.in_seconds(timeframe.period)
@@ -1228,9 +1234,13 @@ string entrySlot5RequestTimeframe = entryTimeframeValid5 ? entryLowerTimeframe5 
 bool ltf1ProjectionValid = not na(timeframe.in_seconds(ltf1ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf1ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
 bool ltf2ProjectionValid = not na(timeframe.in_seconds(ltf2ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf2ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
 bool ltf3ProjectionValid = not na(timeframe.in_seconds(ltf3ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf3ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
+bool ltf4ProjectionValid = not na(timeframe.in_seconds(ltf4ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf4ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
+bool ltf5ProjectionValid = not na(timeframe.in_seconds(ltf5ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf5ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
 [ltf1ProjectionTimes, ltf1ProjectionCloseTimes, ltf1ProjectionOpens, ltf1ProjectionHighs, ltf1ProjectionLows, ltf1ProjectionCloses, ltf1ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf1ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 [ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionOpens, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionCloses, ltf2ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf2ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 [ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionOpens, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionCloses, ltf3ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf3ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf4ProjectionTimes, ltf4ProjectionCloseTimes, ltf4ProjectionOpens, ltf4ProjectionHighs, ltf4ProjectionLows, ltf4ProjectionCloses, ltf4ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf4ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf5ProjectionTimes, ltf5ProjectionCloseTimes, ltf5ProjectionOpens, ltf5ProjectionHighs, ltf5ProjectionLows, ltf5ProjectionCloses, ltf5ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf5ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 
 var array<int> ltf1ProjectionLastProcessed = array.new<int>(1, na)
 var array<int> ltf1ProjectionPriorTimes = array.new<int>()
@@ -1270,6 +1280,34 @@ var array<float> ltf3CandidateMidpoints = array.new<float>()
 var array<int> ltf3CandidateStartTimes = array.new<int>()
 var array<int> ltf3CandidateConfirmedTimes = array.new<int>()
 var array<bool> ltf3CandidateMitigated = array.new<bool>()
+
+// Independent source ledger for LTF projection slot 4.
+var array<int> ltf3ProjectionLastProcessed = array.new<int>(1, na)
+var array<int> ltf3ProjectionPriorTimes = array.new<int>()
+var array<int> ltf3ProjectionPriorCloseTimes = array.new<int>()
+var array<float> ltf3ProjectionPriorHighs = array.new<float>()
+var array<float> ltf3ProjectionPriorLows = array.new<float>()
+var array<int> ltf3CandidateDirections = array.new<int>()
+var array<float> ltf3CandidateTops = array.new<float>()
+var array<float> ltf3CandidateBottoms = array.new<float>()
+var array<float> ltf3CandidateMidpoints = array.new<float>()
+var array<int> ltf3CandidateStartTimes = array.new<int>()
+var array<int> ltf3CandidateConfirmedTimes = array.new<int>()
+var array<bool> ltf4CandidateMitigated = array.new<bool>()
+
+// Independent source ledger for LTF projection slot 5.
+var array<int> ltf3ProjectionLastProcessed = array.new<int>(1, na)
+var array<int> ltf3ProjectionPriorTimes = array.new<int>()
+var array<int> ltf3ProjectionPriorCloseTimes = array.new<int>()
+var array<float> ltf3ProjectionPriorHighs = array.new<float>()
+var array<float> ltf3ProjectionPriorLows = array.new<float>()
+var array<int> ltf3CandidateDirections = array.new<int>()
+var array<float> ltf3CandidateTops = array.new<float>()
+var array<float> ltf3CandidateBottoms = array.new<float>()
+var array<float> ltf3CandidateMidpoints = array.new<float>()
+var array<int> ltf3CandidateStartTimes = array.new<int>()
+var array<int> ltf3CandidateConfirmedTimes = array.new<int>()
+var array<bool> ltf5CandidateMitigated = array.new<bool>()
 
 var int armedEntryDirection = 0
 var int armedEntrySweepId = na
@@ -3079,6 +3117,10 @@ if barstate.isconfirmed and trackLtf2Projection and ltf2ProjectionValid
     f_process_ltf_fvg_candidates(ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionLastProcessed, ltf2ProjectionPriorTimes, ltf2ProjectionPriorCloseTimes, ltf2ProjectionPriorHighs, ltf2ProjectionPriorLows, ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, maxLtfFvgCandidatesPerSlot)
 if barstate.isconfirmed and trackLtf3Projection and ltf3ProjectionValid
     f_process_ltf_fvg_candidates(ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionLastProcessed, ltf3ProjectionPriorTimes, ltf3ProjectionPriorCloseTimes, ltf3ProjectionPriorHighs, ltf3ProjectionPriorLows, ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, maxLtfFvgCandidatesPerSlot)
+if barstate.isconfirmed and trackLtf4Projection and ltf4ProjectionValid
+    f_process_ltf_fvg_candidates(ltf4ProjectionTimes, ltf4ProjectionCloseTimes, ltf4ProjectionHighs, ltf4ProjectionLows, ltf4ProjectionLastProcessed, ltf4ProjectionPriorTimes, ltf4ProjectionPriorCloseTimes, ltf4ProjectionPriorHighs, ltf4ProjectionPriorLows, ltf4CandidateDirections, ltf4CandidateTops, ltf4CandidateBottoms, ltf4CandidateMidpoints, ltf4CandidateStartTimes, ltf4CandidateConfirmedTimes, ltf4CandidateMitigated, maxLtfFvgCandidatesPerSlot)
+if barstate.isconfirmed and trackLtf5Projection and ltf5ProjectionValid
+    f_process_ltf_fvg_candidates(ltf5ProjectionTimes, ltf5ProjectionCloseTimes, ltf5ProjectionHighs, ltf5ProjectionLows, ltf5ProjectionLastProcessed, ltf5ProjectionPriorTimes, ltf5ProjectionPriorCloseTimes, ltf5ProjectionPriorHighs, ltf5ProjectionPriorLows, ltf5CandidateDirections, ltf5CandidateTops, ltf5CandidateBottoms, ltf5CandidateMidpoints, ltf5CandidateStartTimes, ltf5CandidateConfirmedTimes, ltf5CandidateMitigated, maxLtfFvgCandidatesPerSlot)
 
 
 bool oneNewPivot = barstate.isconfirmed and ((not na(pHigh) and na(pLow)) or (not na(pLow) and na(pHigh)))
@@ -5630,6 +5672,10 @@ if barstate.isfirst
         f_add_label(bar_index, close, "LTF projection slot 2 must be strictly lower than chart timeframe", false, false)
     if trackLtf3Projection and not ltf3ProjectionValid
         f_add_label(bar_index, close, "LTF projection slot 3 must be strictly lower than chart timeframe", false, false)
+    if trackLtf4Projection and not ltf4ProjectionValid
+        f_add_label(bar_index, close, "LTF projection slot 4 must be strictly lower than chart timeframe", false, false)
+    if trackLtf5Projection and not ltf5ProjectionValid
+        f_add_label(bar_index, close, "LTF projection slot 5 must be strictly lower than chart timeframe", false, false)
 
 // Projected LTF FVG zones are active only after their parent setup confirms.
 // Skip the creation host bar: its OHLC occurred before the host-bar-close parent
