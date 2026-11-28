@@ -121,15 +121,20 @@ The cases below are planned validation scenarios, not completed TradingView test
 - M-17: Source box is anchored to the source pivot candle, but creation/alert occurs only after the target retest's pivot-confirmation wait.
 - M-18: Every source-to-target label and record identifies both block IDs; links never depend on mutable array positions.
 
-## Liquidity — pending implementation
-- L-01: Prior daily high and low are tracked independently.
-- L-02: Taking PDH does not remove untouched PDL, and vice versa.
-- L-03: Wick sweep/reclaim is distinct from wick break/hold and close breakout.
-- L-04: Swept reference is marked consumed.
-- L-05: Actionable sweep zone remains visible after the reference is swept.
-- L-06: Sweep zone ends only on its configured resolution, invalidation or expiry.
-- L-07: Session timezone and daylight-saving transitions are handled correctly.
-- L-08: Reset restores the standard session defaults.
+## Liquidity — implemented first pass, not replay-tested; extensions remain pending
+- L-01: Confirmed intermediate- and long-term swing highs/lows are stored as eligible parent setup liquidity references.
+- L-02: Previous day, week, month and rolling 52-week highs/lows are tracked from completed source periods without exposing an unfinished higher-timeframe candle.
+- L-03: Taking PDH does not remove untouched PDL, and vice versa; each reference has independent state and ID.
+- L-04: Asia, London and New York session opens, completed session highs/lows and dynamic London–New York overlap references use their configured IANA time zones.
+- L-05: Wick sweep/reclaim is distinct from wick break/hold and close breakout; a two-sided sweep of an open reference is classified as directionally ambiguous.
+- L-06: A swept reference is marked consumed independently from the actionable sweep zone created by the event.
+- L-07: The actionable zone remains visible after the reference is swept and is not deleted merely because the reference is consumed.
+- L-08: The actionable zone resolves at its configured mitigation depth; a far-boundary break invalidates it, and chart-bar age can expire it.
+- L-09: Displacement or matching BOS inside the configured follow-through window emits a separate confirmation event.
+- L-10: Hiding liquidity reference lines or sweep-zone drawings does not disable event detection and lifecycle tracking.
+- L-11: Standard session profile restores standard hours/days/IANA zones; Custom uses user-provided hours, days and time zones.
+- L-12: Parent setup initiation accepts intermediate/long-term swing liquidity sweeps, not session opens/overlap references alone.
+- L-13: Equal-high/low clustering and custom user-defined reference levels remain pending and must be independently classified when built.
 
 ## LTF entry confirmation implemented first pass; general MTF projection and annotation controls pending
 - T-01: Users can select multiple timeframes.
