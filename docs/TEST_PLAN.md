@@ -149,7 +149,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - L-21: A sweep of PDL/PDH, PWL/PWH, PML/PMH or 52WL/52WH can independently anchor the corresponding bullish/bearish parent two-leg setup when fresh under the anchor-age rule and not invalidated/expired; the actionable sweep zone may already be mitigated after the original grab.
 - L-22: Session opens, completed session extremes and London–New York overlap levels can provide contextual liquidity, but cannot independently satisfy the parent intermediate/long-term sweep requirement.
 
-## LTF entry confirmation implemented first pass; general MTF projection and annotation controls pending
+## HTF liquidity projection and LTF entry confirmation implemented first pass; general MTF projection and annotation controls pending
 - T-01: Users can select multiple timeframes.
 - T-02: Confirmed HTF events appear only after the source HTF bar confirms.
 - T-03: No lookahead leakage or historical/realtime mismatch is introduced.
@@ -163,13 +163,21 @@ The cases below are planned validation scenarios, not completed TradingView test
 - T-11: LTF scan expires after the configured maximum number of processed intrabars and reports expiration.
 - T-12: Multiple parent OBs do not cause the same LTF timestamp or same already-confirmed parent OB to trigger duplicate confirmation.
 - T-13: The LTF request is capped at 100,000 intrabars and all available returned intrabars are processed; reduced history on a plan-limited dataset is reported as a data-availability constraint, not interpreted as a failed market setup.
+- T-14: Each of the three HTF slots can be enabled/disabled independently and has its own source timeframe, line visibility and Context/Intermediate/Long-term classification.
+- T-15: An HTF slot whose selected timeframe is equal to or lower than the chart timeframe is rejected with a visible diagnostic and creates no HTF liquidity reference.
+- T-16: HTF pivots use only the latest confirmed source-timeframe values; a one-source-bar offset with `barmerge.lookahead_on` prevents developing values and future leakage.
+- T-17: Each confirmed HTF pivot is registered once by source pivot timestamp; repeated chart bars carrying the same HTF value do not create duplicate liquidity levels.
+- T-18: HTF lines begin on the chart bar where the confirmed source value becomes available; they are not back-plotted to imply earlier knowledge of the pivot.
+- T-19: HTF liquidity classification defaults to Context only; explicitly promoting a slot to Intermediate/Long-term allows eligible high/low sweeps to qualify as parent anchors.
+- T-20: Hiding an HTF slot's lines does not disable reference tracking, IDs or sweep detection; changing another slot does not alter it.
+- T-21: Each HTF slot retrieves its pivot price/time tuple in one request; combined tuple elements and unique request contexts remain within TradingView limits.
 - A-01: Annotation families have independent visibility controls.
 - A-02: Supported text/style inputs update drawings without changing detection.
 - A-03: Cleanup removes resolved automatic annotations.
 - A-04: Preserved annotations survive cleanup.
 - A-05: The maximum box configuration is bounded at 300 total: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB; liquidity lines remain at or below 200 and managed labels at or below 280.
 - A-06: Documentation does not promise native click-to-clone.
-- A-07: All plot-generating calls, including `alertcondition()`, remain at or below TradingView's 64 plot-count limit. Current source has 62 alert conditions and two counts of headroom.
+- A-07: All plot-generating calls, including `alertcondition()`, remain at or below TradingView's 64 plot-count limit. Current source has 63 alert conditions and one count of headroom.
 
 ## Release gate
 
