@@ -212,6 +212,11 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-33: A sweep on the current LTF source candle is evaluated against the previously confirmed pivot before a pivot confirmed by that same candle replaces it.
 - T-34: A close-BOS on the current LTF source candle is evaluated against the previously confirmed pivot before a same-candle newly confirmed pivot is installed.
 - T-35: A pivot confirmed by the current LTF source candle is not eligible for a sweep or break until a subsequent source candle; replacing it resets only the new pivot's consumed/broken flags.
+- T-36: A bullish first-leg LTF FVG entry candidate is retired when any later source candle's low touches or crosses its upper/entry boundary; the creation candle cannot consume its own candidate.
+- T-37: A bearish first-leg LTF FVG entry candidate is retired when any later source candle's high touches or crosses its lower/entry boundary; the creation candle cannot consume its own candidate.
+- T-38: Retiring a touched LTF FVG candidate removes its sequence, top and bottom entries at the same index; older untouched candidates retain order and remain eligible.
+- T-39: Pattern selection chooses the latest remaining untouched, direction-matched FVG inside the first LTF leg. A touched candidate cannot be reused after later confirmation.
+- T-40: When all first-leg FVG candidates have been touched or none qualifies, the parent entry-OB boundary remains the fallback; when neither boundary passes the stop-distance filter, no entry price is accepted.
 ## HTF structure projection — implemented first pass, not yet target-runtime validated
 - H-01: A slot processes HTF structure only when its selected timeframe is strictly greater than the chart timeframe; equal/lower selections produce a visible diagnostic and no HTF events.
 - H-02: HTF 1, HTF 2 and HTF 3 structure tracking can be enabled/disabled independently; changing one slot does not alter the other slots' state.
@@ -443,4 +448,4 @@ P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using determini
 - P-127: A continuation final-exit R configuration with maximum below minimum fails closed.
 - P-128: Directional stop validation does not reject a valid zero/negative-price instrument solely because its price is not positive.
 
-P-85–P-106 are covered by tests/test_htf_regime_contract.py. P-107–P-116 are covered by tests/test_countertrend_scalp_targets.py; P-117 is covered by HTF source-presence checks. P-118–P-128 are covered by tests/test_countertrend_scalp_targets.py and the static resource audit. These are independent Python reference tests/source guards, not Pine execution. TradingView Pine Editor compilation and chart-runtime inspection remain mandatory.
+P-85–P-106 are covered by tests/test_htf_regime_contract.py. P-107–P-116 are covered by tests/test_countertrend_scalp_targets.py; P-117 is covered by HTF source-presence checks. P-118–P-128 are covered by tests/test_countertrend_scalp_targets.py and the static resource audit. T-36–T-40 are covered by tests/test_ltf_fvg_entry_freshness.py, an independent lifecycle reference model plus a source-order/array-alignment guard. These tests do not execute Pine. TradingView Pine Editor compilation and chart-runtime inspection remain mandatory.
