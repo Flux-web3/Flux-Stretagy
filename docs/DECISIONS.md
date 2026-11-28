@@ -172,3 +172,15 @@ Valid plans may draw four retained horizontal levels (entry, stop, TP1, final li
 **Consequences:** The plan is analytical and does not submit orders or enforce partial close, stop execution, trailing, time-based exits or guaranteed fill. The stated pip/tick cap constrains chart-price distance, not account-currency loss; spread, commissions, slippage and gaps may increase realized loss. TradingView's documented base-unit helper is used for FX pip and non-FX tick sizing; symbol/provider conventions should be verified for unusual feeds.
 
 **Validation:** tests/test_countertrend_scalp_targets.py covers countertrend p2 stops, outward tick rounding, Forex pip/tick sizing, configurable 8-pip risk cap for both entry classes, common 3R TP1, continuation 10R–20R liquidity selection, countertrend liquidity targeting beyond TP1, no-target rejection, and line-budget source guards. It is a Python reference model/source guard, not Pine execution.
+
+## ADR-037 — Retire touched LTF FVG entry boundaries
+
+**Status:** Implemented in the LTF entry scanner; reference-model and source-order tests added. TradingView compilation and chart-runtime validation remain outstanding.
+
+**Decision:** An LTF first-leg FVG can supply the preferred entry candidate only while its entry-side boundary remains untouched after its own three-candle confirmation. For a bullish FVG, retire the candidate when a later source candle's low is at or below the FVG upper boundary. For a bearish FVG, retire it when a later source candle's high is at or above the FVG lower boundary. The creation candle cannot consume its own candidate. Remove the FVG's sequence, top and bottom from their parallel arrays together, newest-first, before detecting a new FVG and before evaluating a newly confirmed four-pivot pattern.
+
+**Rationale:** The previous scanner retained every FVG boundary until bounded-history eviction. It could therefore report a boundary as a fresh entry price after price had already returned to and touched that boundary before the LTF two-leg confirmation. This is a stale candidate, not a fresh unfilled entry reference.
+
+**Consequences:** This changes only preferred entry-candidate freshness. It does not change the sweep requirement, first-leg momentum, BOS-in-either-leg rule, four-pivot sequence, parent Option A/Option B qualification or selected parent entry-OB leg. If no untouched first-leg FVG remains or its stop distance fails, the existing parent entry-OB boundary fallback is unchanged; if that also fails, no entry price is reported.
+
+**Validation:** `tests/test_ltf_fvg_entry_freshness.py` covers bullish/bearish boundary touch, exact-touch inclusion, creation-bar exclusion, preserving older untouched candidates, direction separation, parallel-array removal and source-order placement. These are reference-model/source guards, not Pine execution.
