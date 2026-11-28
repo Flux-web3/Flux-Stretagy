@@ -76,7 +76,7 @@ The FVG portion uses only the source-timeframe three-candle definitions: bullish
 
 HTF FVG zones have one shared monotonically increasing run-scoped ID sequence across slots, one combined bounded store (default 30, maximum 60), independent per-slot tracking/show controls, transparent hidden boxes, and 50% midpoint mitigation. Mitigation removes the box and all eight companion-array entries in reverse-index order. HTF FVG context is deliberately not assigned a parent setup ID, does not qualify Option A/Option B, and is not queued as a causal mitigation-block target. Repeated same-timeframe selections in different slots remain separate slot records.
 
-### Independent lower-timeframe parent-leg FVG projection — next implementation increment
+### Implemented first pass — independent lower-timeframe parent-leg FVG projection
 
 The module now has three independent `request.security_lower_tf()` projection streams. Each requests ordered LTF time, time_close, OHLC and ATR arrays and runs its own three-candle FVG detection in the source timeframe. Only strict LTF selections (timeframe < chart timeframe) are valid. Each stream deduplicates intrabars by source timestamp and processes them chronologically; equal/higher selections do not fall back to chart-timeframe data. A bounded per-slot candidate ledger retains source FVGs and pre-association midpoint-mitigation state until a confirmed parent setup can associate them. Provider feeds can still be revised after realtime execution; historical/realtime/reload comparisons and history-limit caveats remain mandatory; Premium Bar Replay is optional.
 
