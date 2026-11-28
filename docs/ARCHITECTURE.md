@@ -32,7 +32,7 @@
 - `SweepZone`: ID, source level, sweep time/extreme, bounds, direction, related structure/block and lifecycle.
 - `Annotation`: logical ID, entity ID, type, text/style and automatic/preserved state.
 
-These are target data contracts. The present Pine scaffold uses parallel arrays and drawing handles. Breaker blocks now have monotonically assigned integer IDs within one indicator run; IDs are stored alongside the block records and remain aligned through array eviction. They are not durable across script restarts or changes in loaded chart history. Stable IDs for other entity types and source-target block links remain unimplemented.
+These are target data contracts. The present Pine scaffold uses parallel arrays and drawing handles. Breaker blocks and causal mitigation source blocks have monotonically assigned integer IDs within one indicator run; IDs stay aligned through array eviction and are not durable across script restarts or changes in loaded chart history. Each mitigation source stores its target breaker ID. Stable IDs for other entity types and relationships beyond the mitigation-source-to-breaker link remain unimplemented.
 
 ## Lifecycle contracts
 
@@ -46,8 +46,12 @@ These are target data contracts. The present Pine scaffold uses parallel arrays 
 - A retest without BOS emits its own event. Post-retest continuation requires a new-direction BOS, not a CHoCH. When no invalidation or BOS occurs, the failed-retest extreme break is evaluated.
 - Terminal boxes stop extending and terminal states are not processed again.
 
-### Mitigation block (target design, not implemented)
-A mitigation block records the origin zone of the move that causes a separate target block to be mitigated. The source block and target block must retain a causal link through their independent lifecycles. Do not substitute a generic last-opposing-candle label for this relationship.
+### Mitigation block (implemented first pass)
+A target breaker retest queues target breaker ID, boundary-break bar, retest bar and approach direction. The engine waits until the swing-pivot right-side confirmation window could have completed for every candle before the retest. It then selects the most recent confirmed source pivot strictly inside the break-to-retest interval: a swing low for an upward approach, or a swing high for a downward approach. The full pivot candle OHLC range becomes the source block. No generic last-opposing-candle fallback is allowed. If no eligible pivot is present, no mitigation source is created and a source-unavailable event is emitted.
+
+The source stores its own ID and the target breaker ID, not a mutable target-array index. It follows Active → Mitigated / Invalidated / Expired. A return into the near boundary is mitigation; a break beyond the far boundary is invalidation and has priority if both occur on one bar. Active-source expiry is measured in chart bars. Source creation and alerting occur after the confirmation wait, although the box is anchored to the earlier pivot candle.
+
+This is a deterministic first-pass attribution rule rather than proof of exclusive causation. Simultaneous confirmed swing-high/swing-low pivots are excluded because OHLC does not establish their order.
 
 ### Liquidity (target design, not implemented)
 A reference moves from Active to Swept/Consumed. The sweep creates a distinct zone with its own Actionable → Mitigated/Resolved/Invalidated/Expired lifecycle. Consuming the reference must not delete the actionable zone.
@@ -70,7 +74,7 @@ Automatic annotations derive from engine state. Preserved annotations must be re
 - Current declaration: `max_bars_back=5000`, `max_labels_count=300`, `max_boxes_count=200`.
 - Source-candle indexing is guarded to a conservative 4,997-bar offset; older breaker origins are rejected instead of indexed.
 - Managed labels, breaker arrays, pivot histories, break-event histories and FVG arrays are bounded.
-- Current configured object caps are within the script's declared drawing budgets: up to 80 tracked breaker boxes plus 100 FVG boxes, and up to 280 managed labels.
+- Current configured object caps are within the script's declared drawing budgets: up to 80 tracked breaker boxes, 100 FVG boxes and 20 causal mitigation source boxes (200 boxes total), plus up to 280 managed labels.
 - Transparent drawings still consume object IDs. Hidden FVG zones are retained transparently so lifecycle detection and mitigation alerts continue to work.
 - The current implementation is index-based parallel arrays; every push, shift, removal and state transition must preserve array alignment. The breaker ID array is part of that aligned set.
 
@@ -95,6 +99,7 @@ These references inform the architecture and static guardrails; they do not subs
 - First-leg retracement and bounded direction-matched three-candle FVG scan (bullish gaps for bullish patterns; bearish gaps for bearish patterns).
 - FVGs already midpoint-mitigated before pattern confirmation are filtered. Active FVGs are tracked to midpoint mitigation even when drawings are hidden.
 - Breaker origin selection with distinct impulse-candle fallback and run-scoped unique block IDs, boundary break, retest, continuation BOS, failed-retest reversal, expiry and invalidation.
+- Causal mitigation source blocks with full swing-pivot candle ranges, target breaker ID links, delayed confirmed-pivot resolution, independent lifecycle and bounded storage.
 - Conservative guard for breaker origins older than the configured history buffer.
 
-The implementation remains a first pass. It does not include provisional signals, MTF, broader imbalance/displacement zones, causal mitigation-block relationships, liquidity, confluence, stable IDs for non-breaker entities, preservation workflow or complete annotation controls. TradingView compilation and Bar Replay validation remain outstanding.
+The implementation remains a first pass. It does not include provisional signals, MTF, broader imbalance/displacement zones, liquidity, confluence, stable IDs for other entity types, preservation workflow or complete annotation controls. TradingView compilation and Bar Replay validation remain outstanding.
