@@ -1875,13 +1875,5 @@ alertcondition(inCloseUp and internalBiasBeforeCurrentBreaks == -1, "Internal bu
 alertcondition(inWickDownValid and internalBiasBeforeCurrentBreaks == 1, "Internal bearish wick CHoCH", "Internal bearish wick CHoCH: {{ticker}} {{interval}}")
 alertcondition(inCloseDown and internalBiasBeforeCurrentBreaks == 1, "Internal bearish close CHoCH", "Internal bearish close CHoCH: {{ticker}} {{interval}}")
 
-alertcondition(swWickUpValid, "Swing bullish wick break", "Swing bullish wick break: {{ticker}} {{interval}}")
 alertcondition(swingTwoSidedWick, "Swing two-sided wick break ambiguous", "Both swing reference extremes were wicked in one candle; direction is ambiguous: {{ticker}} {{interval}}")
-alertcondition(swCloseUp, "Swing bullish close break", "Swing bullish close break: {{ticker}} {{interval}}")
-alertcondition(swWickDownValid, "Swing bearish wick break", "Swing bearish wick break: {{ticker}} {{interval}}")
-alertcondition(swCloseDown, "Swing bearish close break", "Swing bearish close break: {{ticker}} {{interval}}")
-alertcondition(inWickUpValid, "Internal bullish wick break", "Internal bullish wick break: {{ticker}} {{interval}}")
 alertcondition(internalTwoSidedWick, "Internal two-sided wick break ambiguous", "Both internal reference extremes were wicked in one candle; direction is ambiguous: {{ticker}} {{interval}}")
-alertcondition(inCloseUp, "Internal bullish close break", "Internal bullish close break: {{ticker}} {{interval}}")
-alertcondition(inWickDownValid, "Internal bearish wick break", "Internal bearish wick break: {{ticker}} {{interval}}")
-alertcondition(inCloseDown, "Internal bearish close break", "Internal bearish close break: {{ticker}} {{interval}}")
