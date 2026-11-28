@@ -1543,20 +1543,30 @@ if oneNewPivot
         bool bearSetupQualified = bearOptionAQualified or bearOptionBQualified
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
         // A BOS must occur inside leg one or leg two, not only during the intervening retracement.
-        if bullishSequence and not na(bullishAnchorSweepId) and bullFirstLegMomentumOk and not na(bullEntryObOriginBar) and bullBreakInEitherLeg and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
+        if bullSetupQualified and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
+            bool bullUseOptionB = bullOptionBQualified
+            int bullChosenObOriginBar = bullUseOptionB ? bullSecondObOriginBar : bullEntryObOriginBar
+            float bullChosenObTop = bullUseOptionB ? bullSecondObTop : bullEntryObTop
+            float bullChosenObBottom = bullUseOptionB ? bullSecondObBottom : bullEntryObBottom
+            int bullChosenObLegNumber = bullUseOptionB ? 2 : 1
+            float bullProtectedExtreme = bullUseOptionB ? v2 : na
+            [bullSupportCandidateId, bullSupportCandidatePrice, bullSupportCandidateKind] = f_find_protected_liquidity(liquidityLevelIds, liquidityLevelPrices, liquidityLevelKinds, liquidityLevelStates, 1, v2)
+            int bullSupportLevelId = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidateId : na
+            float bullSupportLevelPrice = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidatePrice : na
+            string bullSupportLevelKind = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidateKind : ""
             lastBullPatternEnd := b3
             lastBullPatternSweepId := bullishAnchorSweepId
             bullishLiquidityAnchoredPattern := true
             bullishFirstLegMomentumQualified := true
-            int bullEntryObOffset = bar_index - bullEntryObOriginBar
+            int bullEntryObOffset = bar_index - bullChosenObOriginBar
             int bullObInitialState = 0
             int bullObResolutionBar = na
             if bullEntryObOffset > 0
                 int bullObScanOffset = math.min(bullEntryObOffset - 1, maxFirstLegEntryBlockLifeBars)
                 for obOffset = bullObScanOffset to 0 by -1
                     if bullObInitialState == 0
-                        bool bullObInvalidated = blockBreakRule == "Wick" ? low[obOffset] < bullEntryObBottom : close[obOffset] < bullEntryObBottom
-                        bool bullObTouched = low[obOffset] <= bullEntryObTop and high[obOffset] >= bullEntryObBottom
+                        bool bullObInvalidated = blockBreakRule == "Wick" ? low[obOffset] < bullChosenObBottom : close[obOffset] < bullChosenObBottom
+                        bool bullObTouched = low[obOffset] <= bullChosenObTop and high[obOffset] >= bullChosenObBottom
                         if bullObInvalidated
                             bullObInitialState := 2
                             bullObResolutionBar := bar_index - obOffset
@@ -1568,21 +1578,31 @@ if oneNewPivot
                 bullObResolutionBar := bar_index
             int bullEntryObId = nextFirstLegEntryObId
             nextFirstLegEntryObId += 1
-            box bullEntryObBox = box.new(left=bullEntryObOriginBar, top=bullEntryObTop, right=bar_index, bottom=bullEntryObBottom, xloc=xloc.bar_index, extend=bullObInitialState == 0 ? extend.right : extend.none, bgcolor=showFirstLegEntryOrderBlocks ? color.new(bullColor, 87) : color.new(bullColor, 100), border_color=showFirstLegEntryOrderBlocks ? color.new(bullColor, 25) : color.new(bullColor, 100))
+            box bullEntryObBox = box.new(left=bullChosenObOriginBar, top=bullChosenObTop, right=bar_index, bottom=bullChosenObBottom, xloc=xloc.bar_index, extend=bullObInitialState == 0 ? extend.right : extend.none, bgcolor=showFirstLegEntryOrderBlocks ? color.new(bullColor, 87) : color.new(bullColor, 100), border_color=showFirstLegEntryOrderBlocks ? color.new(bullColor, 25) : color.new(bullColor, 100))
             if bullObInitialState != 0
                 box.set_right(bullEntryObBox, bullObResolutionBar)
             array.push(firstLegEntryObBoxes, bullEntryObBox)
             array.push(firstLegEntryObIds, bullEntryObId)
             array.push(firstLegEntryObParentSweepIds, bullishAnchorSweepId)
+            array.push(firstLegEntryObLegNumbers, bullChosenObLegNumber)
+            array.push(firstLegEntryObProtectedExtremes, bullProtectedExtreme)
+            array.push(firstLegEntryObSupportLiquidityIds, bullSupportLevelId)
+            array.push(firstLegEntryObSupportLiquidityKinds, bullSupportLevelKind)
+            array.push(firstLegEntryObSupportLiquidityPrices, bullSupportLevelPrice)
             array.push(firstLegEntryObDirections, 1)
-            array.push(firstLegEntryObTops, bullEntryObTop)
-            array.push(firstLegEntryObBottoms, bullEntryObBottom)
+            array.push(firstLegEntryObTops, bullChosenObTop)
+            array.push(firstLegEntryObBottoms, bullChosenObBottom)
             array.push(firstLegEntryObCreatedBars, bar_index)
             array.push(firstLegEntryObStates, bullObInitialState)
             while array.size(firstLegEntryObBoxes) > maxFirstLegEntryBlocks
                 box.delete(array.shift(firstLegEntryObBoxes))
                 array.shift(firstLegEntryObIds)
                 array.shift(firstLegEntryObParentSweepIds)
+                array.shift(firstLegEntryObLegNumbers)
+                array.shift(firstLegEntryObProtectedExtremes)
+                array.shift(firstLegEntryObSupportLiquidityIds)
+                array.shift(firstLegEntryObSupportLiquidityKinds)
+                array.shift(firstLegEntryObSupportLiquidityPrices)
                 array.shift(firstLegEntryObDirections)
                 array.shift(firstLegEntryObTops)
                 array.shift(firstLegEntryObBottoms)
@@ -1590,11 +1610,11 @@ if oneNewPivot
                 array.shift(firstLegEntryObStates)
             firstLegEntryObCreated := true
             if showDoubleLegs
-                f_add_label(bullEntryObOriginBar, bullEntryObBottom, "Bull first-leg OB #" + str.tostring(bullEntryObId) + " · sweep #" + str.tostring(bullishAnchorSweepId), true, false)
+                f_add_label(bullChosenObOriginBar, bullChosenObBottom, "Bull first-leg OB #" + str.tostring(bullEntryObId) + " · sweep #" + str.tostring(bullishAnchorSweepId), true, false)
             if bullObInitialState == 1 and showDoubleLegs
-                f_add_label(bullObResolutionBar, bullEntryObTop, "First-leg OB #" + str.tostring(bullEntryObId) + " · already retested", true, false)
+                f_add_label(bullObResolutionBar, bullChosenObTop, "First-leg OB #" + str.tostring(bullEntryObId) + " · already retested", true, false)
             if bullObInitialState == 2 and showDoubleLegs
-                f_add_label(bullObResolutionBar, bullEntryObBottom, "First-leg OB #" + str.tostring(bullEntryObId) + " · already invalidated", true, false)
+                f_add_label(bullObResolutionBar, bullChosenObBottom, "First-leg OB #" + str.tostring(bullEntryObId) + " · already invalidated", true, false)
             float firstLegRange = v1 - v0
             float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
             float retracePrice = v1 - firstLegRange * retracementRatio
@@ -1604,20 +1624,30 @@ if oneNewPivot
             firstLegBullFvgCreated := createdBullFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
-        if bearishSequence and not na(bearishAnchorSweepId) and bearFirstLegMomentumOk and not na(bearEntryObOriginBar) and bearBreakInEitherLeg and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
+        if bearSetupQualified and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
+            bool bearUseOptionB = bearOptionBQualified
+            int bearChosenObOriginBar = bearUseOptionB ? bearSecondObOriginBar : bearEntryObOriginBar
+            float bearChosenObTop = bearUseOptionB ? bearSecondObTop : bearEntryObTop
+            float bearChosenObBottom = bearUseOptionB ? bearSecondObBottom : bearEntryObBottom
+            int bearChosenObLegNumber = bearUseOptionB ? 2 : 1
+            float bearProtectedExtreme = bearUseOptionB ? v2 : na
+            [bearSupportCandidateId, bearSupportCandidatePrice, bearSupportCandidateKind] = f_find_protected_liquidity(liquidityLevelIds, liquidityLevelPrices, liquidityLevelKinds, liquidityLevelStates, -1, v2)
+            int bearSupportLevelId = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidateId : na
+            float bearSupportLevelPrice = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidatePrice : na
+            string bearSupportLevelKind = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidateKind : ""
             lastBearPatternEnd := b3
             lastBearPatternSweepId := bearishAnchorSweepId
             bearishLiquidityAnchoredPattern := true
             bearishFirstLegMomentumQualified := true
-            int bearEntryObOffset = bar_index - bearEntryObOriginBar
+            int bearEntryObOffset = bar_index - bearChosenObOriginBar
             int bearObInitialState = 0
             int bearObResolutionBar = na
             if bearEntryObOffset > 0
                 int bearObScanOffset = math.min(bearEntryObOffset - 1, maxFirstLegEntryBlockLifeBars)
                 for obOffset = bearObScanOffset to 0 by -1
                     if bearObInitialState == 0
-                        bool bearObInvalidated = blockBreakRule == "Wick" ? high[obOffset] > bearEntryObTop : close[obOffset] > bearEntryObTop
-                        bool bearObTouched = high[obOffset] >= bearEntryObBottom and low[obOffset] <= bearEntryObTop
+                        bool bearObInvalidated = blockBreakRule == "Wick" ? high[obOffset] > bearChosenObTop : close[obOffset] > bearChosenObTop
+                        bool bearObTouched = high[obOffset] >= bearChosenObBottom and low[obOffset] <= bearChosenObTop
                         if bearObInvalidated
                             bearObInitialState := 2
                             bearObResolutionBar := bar_index - obOffset
@@ -1629,21 +1659,31 @@ if oneNewPivot
                 bearObResolutionBar := bar_index
             int bearEntryObId = nextFirstLegEntryObId
             nextFirstLegEntryObId += 1
-            box bearEntryObBox = box.new(left=bearEntryObOriginBar, top=bearEntryObTop, right=bar_index, bottom=bearEntryObBottom, xloc=xloc.bar_index, extend=bearObInitialState == 0 ? extend.right : extend.none, bgcolor=showFirstLegEntryOrderBlocks ? color.new(bearColor, 87) : color.new(bearColor, 100), border_color=showFirstLegEntryOrderBlocks ? color.new(bearColor, 25) : color.new(bearColor, 100))
+            box bearEntryObBox = box.new(left=bearChosenObOriginBar, top=bearChosenObTop, right=bar_index, bottom=bearChosenObBottom, xloc=xloc.bar_index, extend=bearObInitialState == 0 ? extend.right : extend.none, bgcolor=showFirstLegEntryOrderBlocks ? color.new(bearColor, 87) : color.new(bearColor, 100), border_color=showFirstLegEntryOrderBlocks ? color.new(bearColor, 25) : color.new(bearColor, 100))
             if bearObInitialState != 0
                 box.set_right(bearEntryObBox, bearObResolutionBar)
             array.push(firstLegEntryObBoxes, bearEntryObBox)
             array.push(firstLegEntryObIds, bearEntryObId)
             array.push(firstLegEntryObParentSweepIds, bearishAnchorSweepId)
+            array.push(firstLegEntryObLegNumbers, bearChosenObLegNumber)
+            array.push(firstLegEntryObProtectedExtremes, bearProtectedExtreme)
+            array.push(firstLegEntryObSupportLiquidityIds, bearSupportLevelId)
+            array.push(firstLegEntryObSupportLiquidityKinds, bearSupportLevelKind)
+            array.push(firstLegEntryObSupportLiquidityPrices, bearSupportLevelPrice)
             array.push(firstLegEntryObDirections, -1)
-            array.push(firstLegEntryObTops, bearEntryObTop)
-            array.push(firstLegEntryObBottoms, bearEntryObBottom)
+            array.push(firstLegEntryObTops, bearChosenObTop)
+            array.push(firstLegEntryObBottoms, bearChosenObBottom)
             array.push(firstLegEntryObCreatedBars, bar_index)
             array.push(firstLegEntryObStates, bearObInitialState)
             while array.size(firstLegEntryObBoxes) > maxFirstLegEntryBlocks
                 box.delete(array.shift(firstLegEntryObBoxes))
                 array.shift(firstLegEntryObIds)
                 array.shift(firstLegEntryObParentSweepIds)
+                array.shift(firstLegEntryObLegNumbers)
+                array.shift(firstLegEntryObProtectedExtremes)
+                array.shift(firstLegEntryObSupportLiquidityIds)
+                array.shift(firstLegEntryObSupportLiquidityKinds)
+                array.shift(firstLegEntryObSupportLiquidityPrices)
                 array.shift(firstLegEntryObDirections)
                 array.shift(firstLegEntryObTops)
                 array.shift(firstLegEntryObBottoms)
@@ -1651,11 +1691,11 @@ if oneNewPivot
                 array.shift(firstLegEntryObStates)
             firstLegEntryObCreated := true
             if showDoubleLegs
-                f_add_label(bearEntryObOriginBar, bearEntryObTop, "Bear first-leg OB #" + str.tostring(bearEntryObId) + " · sweep #" + str.tostring(bearishAnchorSweepId), false, false)
+                f_add_label(bearChosenObOriginBar, bearChosenObTop, "Bear first-leg OB #" + str.tostring(bearEntryObId) + " · sweep #" + str.tostring(bearishAnchorSweepId), false, false)
             if bearObInitialState == 1 and showDoubleLegs
-                f_add_label(bearObResolutionBar, bearEntryObBottom, "First-leg OB #" + str.tostring(bearEntryObId) + " · already retested", false, false)
+                f_add_label(bearObResolutionBar, bearChosenObBottom, "First-leg OB #" + str.tostring(bearEntryObId) + " · already retested", false, false)
             if bearObInitialState == 2 and showDoubleLegs
-                f_add_label(bearObResolutionBar, bearEntryObTop, "First-leg OB #" + str.tostring(bearEntryObId) + " · already invalidated", false, false)
+                f_add_label(bearObResolutionBar, bearChosenObTop, "First-leg OB #" + str.tostring(bearEntryObId) + " · already invalidated", false, false)
             float firstLegRange = v0 - v1
             float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
             float retracePrice = v1 + firstLegRange * retracementRatio
