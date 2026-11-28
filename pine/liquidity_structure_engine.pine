@@ -553,6 +553,16 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                     array.set(breakerStates, blockIndex, 2)
                     array.set(breakerStateBars, blockIndex, bar_index)
                     breakerRetested := true
+                    array.push(pendingMitigationTargetIds, blockId)
+                    array.push(pendingMitigationBreakBars, array.get(breakerBreakBars, blockIndex))
+                    array.push(pendingMitigationRetestBars, bar_index)
+                    array.push(pendingMitigationDirections, originDirection)
+                    while array.size(pendingMitigationTargetIds) > maxPendingMitigationTargets
+                        array.shift(pendingMitigationTargetIds)
+                        array.shift(pendingMitigationBreakBars)
+                        array.shift(pendingMitigationRetestBars)
+                        array.shift(pendingMitigationDirections)
+                        mitigationPendingOverflow := true
                     if showBlockLifecycleLabels
                         f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, "Breaker #" + str.tostring(blockId) + " · retest · awaiting structure", originDirection == -1, false)
             else if state == 2
