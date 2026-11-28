@@ -1,6 +1,11 @@
 //@version=6
 indicator("Liquidity & Market Structure Engine", shorttitle="LMS Engine", overlay=true, max_labels_count=300, max_lines_count=300, max_boxes_count=400, max_bars_back=5000)
 
+type HtfBiasResult
+    int strongDirection
+    bool bullishReversal
+    bool bearishReversal
+
 // Phase 1 foundation: confirmed swing/internal pivots and separate wick/close breaks.
 // Pivot labels are back-plotted to the pivot candle, but only become knowable after right bars.
 
@@ -291,7 +296,7 @@ f_confirmed_htf_bias(int length, float atrMultiple, float minBodyShare, int evid
 
     bool bullishReversal = not na(sinceBullSweep) and not na(sinceBullBreak) and not na(sinceBullMomentum) and sinceBullSweep <= evidenceLookback and sinceBullBreak <= evidenceLookback and sinceBullMomentum <= evidenceLookback and sinceBullSweep > sinceBullBreak and sinceBullBreak > sinceBullMomentum
     bool bearishReversal = not na(sinceBearSweep) and not na(sinceBearBreak) and not na(sinceBearMomentum) and sinceBearSweep <= evidenceLookback and sinceBearBreak <= evidenceLookback and sinceBearMomentum <= evidenceLookback and sinceBearSweep > sinceBearBreak and sinceBearBreak > sinceBearMomentum
-    [strongRegimeDirection[1], bullishReversal[1], bearishReversal[1]]
+    HtfBiasResult.new(strongRegimeDirection[1], bullishReversal[1], bearishReversal[1])
 
 // Event labels follow visibility settings; alert text is generated independently.
 f_render_htf_event_mask(int eventMask, float sourceHigh, float sourceLow, string slotName, string sourceTimeframe, bool showLabels, bool isInternal) =>
@@ -1070,8 +1075,17 @@ bool showLtfTradePlanLevels = input.bool(true, "Draw LTF entry / stop / target l
 int maxRetainedLtfTradePlans = input.int(15, "Maximum retained LTF trade plans", minval=1, maxval=15, group=G8, tooltip="Each plan uses four lines. Together with up to 200 liquidity-reference lines, the line budget remains at or below 260 of 300.")
 
 string G9B = "08A · Higher-timeframe directional regime"
-bool enableHtfRegimeFilter = input.bool(true, "Apply strong HTF bias filter", group=G9B, tooltip="A strong HTF trend favours aligned continuation setups. Countertrend setups require an HTF liquidity sweep, a subsequent opposing BOS/CHoCH, and subsequent strong displacement. Countertrend setups are labelled scalp-only.")
-string htfBiasTimeframe = input.timeframe("240", "HTF bias timeframe", group=G9B)
+bool enableHtfRegimeFilter = input.bool(true, "Apply strong HTF bias filter", group=G9B, tooltip="A strong HTF trend favours aligned continuation setups. Countertrend setups require an HTF liquidity sweep, a subsequent opposing BOS/CHoCH, and subsequent strong displacement. Countertrend setups are labelled scalp-only. Enable multiple independent bias timeframes; all enabled slots must agree before a strong direction is declared.")
+bool enableHtfBias1 = input.bool(true, "Enable HTF bias slot 1", group=G9B, inline="hb1")
+string htfBiasTimeframe1 = input.timeframe("240", "Timeframe 1", group=G9B, inline="hb1")
+bool enableHtfBias2 = input.bool(false, "Enable HTF bias slot 2", group=G9B, inline="hb2")
+string htfBiasTimeframe2 = input.timeframe("D", "Timeframe 2", group=G9B, inline="hb2")
+bool enableHtfBias3 = input.bool(false, "Enable HTF bias slot 3", group=G9B, inline="hb3")
+string htfBiasTimeframe3 = input.timeframe("W", "Timeframe 3", group=G9B, inline="hb3")
+bool enableHtfBias4 = input.bool(false, "Enable HTF bias slot 4", group=G9B, inline="hb4")
+string htfBiasTimeframe4 = input.timeframe("M", "Timeframe 4", group=G9B, inline="hb4")
+bool enableHtfBias5 = input.bool(false, "Enable HTF bias slot 5", group=G9B, inline="hb5")
+string htfBiasTimeframe5 = input.timeframe("12H", "Timeframe 5", group=G9B, inline="hb5")
 int htfBiasPivotLength = input.int(3, "HTF bias swing pivot length", minval=1, maxval=20, group=G9B)
 int htfEvidenceLookback = input.int(12, "HTF evidence lookback (HTF bars)", minval=2, maxval=100, group=G9B)
 float htfMomentumAtrMultiple = input.float(1.0, "HTF displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G9B)
@@ -1333,9 +1347,76 @@ float previousMonthLow = request.security(syminfo.tickerid, "M", low[1], gaps=ba
 float rolling52WeekHigh = request.security(syminfo.tickerid, "W", ta.highest(high[1], 52), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 float rolling52WeekLow = request.security(syminfo.tickerid, "W", ta.lowest(low[1], 52), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 
-bool htfBiasIsHigher = not na(timeframe.in_seconds(htfBiasTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe) > timeframe.in_seconds(timeframe.period)
-string htfBiasRequestTimeframe = htfBiasIsHigher ? htfBiasTimeframe : timeframe.period
-[htfStrongDirection, htfBullishReversalEvidence, htfBearishReversalEvidence] = request.security(syminfo.tickerid, htfBiasRequestTimeframe, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+// Each enabled HTF bias slot uses confirmed source data. Strong global bias is
+// established only when every enabled, valid slot independently agrees.
+bool htfBias1Higher = not na(timeframe.in_seconds(htfBiasTimeframe1)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe1) > timeframe.in_seconds(timeframe.period)
+bool htfBias2Higher = not na(timeframe.in_seconds(htfBiasTimeframe2)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe2) > timeframe.in_seconds(timeframe.period)
+bool htfBias3Higher = not na(timeframe.in_seconds(htfBiasTimeframe3)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe3) > timeframe.in_seconds(timeframe.period)
+bool htfBias4Higher = not na(timeframe.in_seconds(htfBiasTimeframe4)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe4) > timeframe.in_seconds(timeframe.period)
+bool htfBias5Higher = not na(timeframe.in_seconds(htfBiasTimeframe5)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe5) > timeframe.in_seconds(timeframe.period)
+bool htfBias1Duplicate = false
+bool htfBias2Duplicate = enableHtfBias2 and ((enableHtfBias1 and htfBias1Higher and htfBiasTimeframe2 == htfBiasTimeframe1))
+bool htfBias3Duplicate = enableHtfBias3 and ((enableHtfBias1 and htfBias1Higher and htfBiasTimeframe3 == htfBiasTimeframe1) or (enableHtfBias2 and htfBias2Higher and htfBiasTimeframe3 == htfBiasTimeframe2))
+bool htfBias4Duplicate = enableHtfBias4 and ((enableHtfBias1 and htfBias1Higher and htfBiasTimeframe4 == htfBiasTimeframe1) or (enableHtfBias2 and htfBias2Higher and htfBiasTimeframe4 == htfBiasTimeframe2) or (enableHtfBias3 and htfBias3Higher and htfBiasTimeframe4 == htfBiasTimeframe3))
+bool htfBias5Duplicate = enableHtfBias5 and ((enableHtfBias1 and htfBias1Higher and htfBiasTimeframe5 == htfBiasTimeframe1) or (enableHtfBias2 and htfBias2Higher and htfBiasTimeframe5 == htfBiasTimeframe2) or (enableHtfBias3 and htfBias3Higher and htfBiasTimeframe5 == htfBiasTimeframe3) or (enableHtfBias4 and htfBias4Higher and htfBiasTimeframe5 == htfBiasTimeframe4))
+bool htfBiasConfigurationValid = (not enableHtfBias1 or htfBias1Higher) and (not enableHtfBias2 or (htfBias2Higher and not htfBias2Duplicate)) and (not enableHtfBias3 or (htfBias3Higher and not htfBias3Duplicate)) and (not enableHtfBias4 or (htfBias4Higher and not htfBias4Duplicate)) and (not enableHtfBias5 or (htfBias5Higher and not htfBias5Duplicate)) and (enableHtfBias1 or enableHtfBias2 or enableHtfBias3 or enableHtfBias4 or enableHtfBias5)
+
+HtfBiasResult htfBiasData1 = na
+HtfBiasResult htfBiasData2 = na
+HtfBiasResult htfBiasData3 = na
+HtfBiasResult htfBiasData4 = na
+HtfBiasResult htfBiasData5 = na
+if enableHtfBias1 and htfBias1Higher
+    htfBiasData1 := request.security(syminfo.tickerid, htfBiasTimeframe1, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+if enableHtfBias2 and htfBias2Higher and not htfBias2Duplicate
+    htfBiasData2 := request.security(syminfo.tickerid, htfBiasTimeframe2, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+if enableHtfBias3 and htfBias3Higher and not htfBias3Duplicate
+    htfBiasData3 := request.security(syminfo.tickerid, htfBiasTimeframe3, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+if enableHtfBias4 and htfBias4Higher and not htfBias4Duplicate
+    htfBiasData4 := request.security(syminfo.tickerid, htfBiasTimeframe4, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+if enableHtfBias5 and htfBias5Higher and not htfBias5Duplicate
+    htfBiasData5 := request.security(syminfo.tickerid, htfBiasTimeframe5, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+
+array<int> htfBiasDirections = array.new<int>()
+bool htfBullishReversalEvidence = false
+bool htfBearishReversalEvidence = false
+if enableHtfBias1 and htfBias1Higher and not na(htfBiasData1)
+    array.push(htfBiasDirections, htfBiasData1.strongDirection)
+    htfBullishReversalEvidence := htfBullishReversalEvidence or htfBiasData1.bullishReversal
+    htfBearishReversalEvidence := htfBearishReversalEvidence or htfBiasData1.bearishReversal
+if enableHtfBias2 and htfBias2Higher and not htfBias2Duplicate and not na(htfBiasData2)
+    array.push(htfBiasDirections, htfBiasData2.strongDirection)
+    htfBullishReversalEvidence := htfBullishReversalEvidence or htfBiasData2.bullishReversal
+    htfBearishReversalEvidence := htfBearishReversalEvidence or htfBiasData2.bearishReversal
+if enableHtfBias3 and htfBias3Higher and not htfBias3Duplicate and not na(htfBiasData3)
+    array.push(htfBiasDirections, htfBiasData3.strongDirection)
+    htfBullishReversalEvidence := htfBullishReversalEvidence or htfBiasData3.bullishReversal
+    htfBearishReversalEvidence := htfBearishReversalEvidence or htfBiasData3.bearishReversal
+if enableHtfBias4 and htfBias4Higher and not htfBias4Duplicate and not na(htfBiasData4)
+    array.push(htfBiasDirections, htfBiasData4.strongDirection)
+    htfBullishReversalEvidence := htfBullishReversalEvidence or htfBiasData4.bullishReversal
+    htfBearishReversalEvidence := htfBearishReversalEvidence or htfBiasData4.bearishReversal
+if enableHtfBias5 and htfBias5Higher and not htfBias5Duplicate and not na(htfBiasData5)
+    array.push(htfBiasDirections, htfBiasData5.strongDirection)
+    htfBullishReversalEvidence := htfBullishReversalEvidence or htfBiasData5.bullishReversal
+    htfBearishReversalEvidence := htfBearishReversalEvidence or htfBiasData5.bearishReversal
+
+int htfBiasConsensusDirection = 0
+bool htfBiasConsensusInitialized = false
+bool htfBiasConsensusConflict = false
+bool htfBiasHasNeutralSlot = false
+if array.size(htfBiasDirections) > 0
+    for biasSlotIndex = 0 to array.size(htfBiasDirections) - 1
+        int slotDirection = array.get(htfBiasDirections, biasSlotIndex)
+        if slotDirection == 0
+            htfBiasHasNeutralSlot := true
+        else if not htfBiasConsensusInitialized
+            htfBiasConsensusDirection := slotDirection
+            htfBiasConsensusInitialized := true
+        else if slotDirection != htfBiasConsensusDirection
+            htfBiasConsensusConflict := true
+int htfStrongDirection = htfBiasConfigurationValid and array.size(htfBiasDirections) > 0 and htfBiasConsensusInitialized and not htfBiasConsensusConflict and not htfBiasHasNeutralSlot ? htfBiasConsensusDirection : 0
+bool htfBiasIsHigher = htfBiasConfigurationValid
 
 bool htf1IsHigher = not na(timeframe.in_seconds(htf1Timeframe)) and timeframe.in_seconds(htf1Timeframe) > timeframe.in_seconds(timeframe.period)
 bool htf2IsHigher = not na(timeframe.in_seconds(htf2Timeframe)) and timeframe.in_seconds(htf2Timeframe) > timeframe.in_seconds(timeframe.period)
