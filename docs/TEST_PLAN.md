@@ -34,7 +34,7 @@ Evidence must be labelled by lane: static, Python reference, independent runtime
 - S-16: With swing/internal annotations hidden, two-sided wick detection remains active and its ambiguity alert is still available.
 - S-17: Dedicated swing/internal BOS alerts cover bullish/bearish wick and close breaks separately and use the pre-event bias to exclude CHoCH.
 - S-18: BOS alerts, CHoCH alerts and generic directional break alerts remain independently selectable; two-sided wick ambiguity does not trigger a directional wick BOS alert.
-- S-19: Count all plot-producing calls, including `alertcondition()`; the script must remain at or below TradingView's 64 plot-count ceiling after future alert and visual additions.
+- S-19: Count plot-producing call sites, including `alertcondition()`, as an early regression guard. The TradingView compiler remains authoritative because some series-valued plot arguments can consume additional plot counts; the actual script must remain within TradingView's 64 plot-count ceiling.
 
 ## Double legs and leg-specific FVGs — implemented, not yet target-runtime validated unless marked pending
 - D-01: Bullish low → high → higher low → higher high sequence.
@@ -252,7 +252,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - A-04: Preserved annotations survive cleanup.
 - A-05: The maximum configured box budget is 390: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG + 30 projected LTF FVG zones. The source declaration is 400 boxes, leaving 10 headroom; liquidity lines remain at or below 200 and managed labels at or below 280.
 - A-06: Documentation does not promise native click-to-clone.
-- A-07: All plot-generating calls, including `alertcondition()`, remain at or below TradingView's 64 plot-count limit. Current source has 64 `alertcondition()` calls and zero plot-count headroom; any additional plot-producing call requires removing or consolidating an existing plot count.
+- A-07: The current Pine source has 64 `alertcondition()` calls and zero remaining plot-count capacity; it has no other plot-producing calls. Any additional `alertcondition()` or plot-producing call requires removing/consolidating existing conditions and checking the actual plot count in TradingView.
 - A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 12 `request.security()` calls and four `request.security_lower_tf()` calls, with 3 × 22 HTF context fields + 3 HTF regime fields + 8 scalar prior-period values + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 104 combined tuple elements.
 - A-09: LTF history arrays remain bounded at 200 entries per direction for sweeps and FVG records; FVG sequence/top/bottom arrays are pushed, shifted and reset together. These arrays must not create additional drawing or plot counts.
 - A-10: Run-scoped IDs for selected entry OBs, breaker blocks, mitigation sources, liquidity references, actionable sweep zones and FVG zones stay aligned with their parallel data arrays through eviction. First-leg and Option B second-leg FVGs share one monotonic counter and cannot collide. Mitigation links store target type plus ID, not an array index; no durability across script restarts is promised.
@@ -347,7 +347,7 @@ P-56–P-65 are encoded in the pure Python reference model in `tests/test_ltf_fv
 
 The `Reference validation` GitHub Actions workflow runs on pushes to `main`, pull requests targeting `main`, and manual dispatch. It checks Python syntax, runs `scripts/static_audit.py`, and executes all Python reference tests with `unittest`. It intentionally does not claim to compile Pine.
 
-The static audit checks the Pine v6 directive, quoted-string termination, balanced delimiters, a conservative request-call-site upper bound, the combined plot-count upper bound (`alertcondition()` plus plot-producing call sites), drawing-object declarations against the platform cap, and the minimum declared box budget required by the current configured feature set. Unit tests in `tests/test_static_audit.py` exercise the masking, delimiter and plot-count helpers. This is a conservative lexical/resource guard, not a Pine grammar parser or compiler. Review its output alongside the source and TradingView's own compiler.
+The static audit checks the Pine v6 directive, quoted-string termination, balanced delimiters, a conservative request-call-site upper bound, a combined plot-producing call-site proxy (`alertcondition()` plus other plot-producing call sites), drawing-object declarations against the platform cap, and the minimum declared box budget required by the current configured feature set. Unit tests in `tests/test_static_audit.py` exercise the masking, delimiter and plot-count helpers. The call-site proxy is not an exact Pine plot-count calculation because series-valued plot arguments can consume additional counts. This remains a lexical/resource guard, not a Pine grammar parser or compiler. Review its output alongside the source and TradingView's own compiler.
 
 Additional Python reference-contract coverage is in:
 - `tests/test_parent_setup_paths.py`: Option A/B conditions, pullback-only BOS rejection, path-specific entry-OB leg, independent toggles, parent sweep requirement and bullish/bearish symmetry.
