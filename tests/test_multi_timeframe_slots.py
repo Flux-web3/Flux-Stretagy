@@ -1,0 +1,191 @@
+"""Reference contract tests for five-slot multi-timeframe configuration.
+
+The independent models verify timeframe selection/consensus rules. Static source
+guards ensure every configured slot has its own source stream and state/parent
+association path. They do not compile or execute Pine Script.
+"""
+from __future__ import annotations
+
+import unittest
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class TimeframeSlot:
+    enabled: bool
+    timeframe_seconds: int
+
+
+def valid_ltf_slots(slots: list[TimeframeSlot], chart_seconds: int) -> list[bool]:
+    """Enabled entry scanners must be strictly lower than chart and unique."""
+    valid: list[bool] = []
+    seen: set[int] = set()
+    for slot in slots:
+        slot_valid = (
+            slot.enabled
+            and slot.timeframe_seconds > 0
+            and slot.timeframe_seconds < chart_seconds
+            and slot.timeframe_seconds not in seen
+        )
+        valid.append(slot_valid)
+        if slot_valid:
+            seen.add(slot.timeframe_seconds)
+    return valid
+
+
+def valid_htf_slots(slots: list[TimeframeSlot], chart_seconds: int) -> list[bool]:
+    """Enabled bias slots must be strictly higher than chart and unique."""
+    valid: list[bool] = []
+    seen: set[int] = set()
+    for slot in slots:
+        slot_valid = (
+            slot.enabled
+            and slot.timeframe_seconds > chart_seconds
+            and slot.timeframe_seconds not in seen
+        )
+        valid.append(slot_valid)
+        if slot_valid:
+            seen.add(slot.timeframe_seconds)
+    return valid
+
+
+def htf_consensus(
+    directions: list[int],
+    all_enabled_slots_valid: bool = True,
+) -> int:
+    """Return strong direction only when all enabled HTF slots agree non-neutral."""
+    if not all_enabled_slots_valid or not directions or any(d not in (-1, 1) for d in directions):
+        return 0
+    if all(d == directions[0] for d in directions):
+        return directions[0]
+    return 0
+
+
+def projection_slot_records(
+    selected_timeframes: list[int],
+) -> list[tuple[int, int]]:
+    """Repeated projection timeframes remain separate slot identities."""
+    return [(slot, timeframe) for slot, timeframe in enumerate(selected_timeframes, start=1)]
+
+
+class MultiTimeframeSlotContractTests(unittest.TestCase):
+    def test_five_entry_scanners_can_scan_one_to_five_minutes_independently(self):
+        slots = [TimeframeSlot(True, 60), TimeframeSlot(True, 120),
+                 TimeframeSlot(True, 180), TimeframeSlot(True, 240),
+                 TimeframeSlot(True, 300)]
+        self.assertEqual(valid_ltf_slots(slots, 900), [True] * 5)
+
+    def test_entry_scanners_must_be_strictly_lower_than_chart(self):
+        slots = [TimeframeSlot(True, 60), TimeframeSlot(True, 300),
+                 TimeframeSlot(True, 900), TimeframeSlot(False, 120),
+                 TimeframeSlot(True, 1800)]
+        self.assertEqual(valid_ltf_slots(slots, 900),
+                         [True, True, False, False, False])
+
+    def test_duplicate_enabled_entry_timeframe_rejects_later_slot(self):
+        slots = [TimeframeSlot(True, 60), TimeframeSlot(True, 60),
+                 TimeframeSlot(True, 120)]
+        self.assertEqual(valid_ltf_slots(slots, 300), [True, False, True])
+
+    def test_disabled_entry_slot_does_not_reserve_its_timeframe(self):
+        slots = [TimeframeSlot(False, 60), TimeframeSlot(True, 60)]
+        self.assertEqual(valid_ltf_slots(slots, 300), [False, True])
+
+    def test_five_htf_slots_can_be_enabled_when_all_exceed_chart_timeframe(self):
+        slots = [TimeframeSlot(True, 900), TimeframeSlot(True, 3600),
+                 TimeframeSlot(True, 14400), TimeframeSlot(True, 86400),
+                 TimeframeSlot(True, 604800)]
+        self.assertEqual(valid_htf_slots(slots, 300), [True] * 5)
+
+    def test_htf_bias_requires_strict_consensus_across_all_enabled_slots(self):
+        self.assertEqual(htf_consensus([1]), 1)
+        self.assertEqual(htf_consensus([1, 1, 1, 1, 1]), 1)
+        self.assertEqual(htf_consensus([-1, -1, -1]), -1)
+        self.assertEqual(htf_consensus([1, 1, -1]), 0)
+        self.assertEqual(htf_consensus([1, 0, 1]), 0)
+        self.assertEqual(htf_consensus([1, 1], all_enabled_slots_valid=False), 0)
+
+    def test_neutral_or_conflicting_htf_context_does_not_create_directional_bias(self):
+        self.assertEqual(htf_consensus([0, 0]), 0)
+        self.assertEqual(htf_consensus([1, -1]), 0)
+        self.assertEqual(htf_consensus([-1, 1, -1]), 0)
+
+    def test_projection_slots_remain_independent_even_when_timeframes_repeat(self):
+        records = projection_slot_records([60, 180, 180, 300, 300])
+        self.assertEqual(records[1], (2, 180))
+        self.assertEqual(records[2], (3, 180))
+        self.assertNotEqual(records[1][0], records[2][0])
+        self.assertNotEqual(records[3][0], records[4][0])
+
+    def test_pine_exposes_five_independent_entry_scanner_controls_and_requests(self):
+        source = self._source()
+        for slot in range(1, 6):
+            self.assertIn(f'enableEntryLtf{slot} = input.bool(', source)
+            self.assertIn(f'entryLowerTimeframe{slot} = input.timeframe(', source)
+            self.assertIn(f'entryTimeframeValid{slot}', source)
+            self.assertIn(f'entryLtf{slot if slot > 1 else ""}Times', source)
+            self.assertIn(f'armedEntry{slot if slot > 1 else ""}Direction', source)
+            self.assertIn(f'entry scanner slot {slot} timeframe', source)
+            self.assertIn(f'entrySlot{slot}RequestTimeframe', source)
+        self.assertEqual(source.count("request.security_lower_tf(syminfo.tickerid, entrySlot"), 5)
+
+    def test_every_entry_scanner_has_independent_state_and_parent_confirmation_storage(self):
+        source = self._source()
+        for slot in range(1, 6):
+            suffix = "" if slot == 1 else str(slot)
+            self.assertIn(f"entryLtf{suffix}LastProcessedTime", source)
+            self.assertIn(f"entryLtf{suffix}LastConfirmedParentObId", source)
+            self.assertIn(f"entryLtf{suffix}BullSweepSequences", source)
+            self.assertIn(f"entryLtf{suffix}BearSweepSequences", source)
+
+    def test_pine_exposes_five_independent_htf_bias_and_consensus_slots(self):
+        source = self._source()
+        for slot in range(1, 6):
+            self.assertIn(f'enableHtfBias{slot} = input.bool(', source)
+            self.assertIn(f'htfBiasTimeframe{slot} = input.timeframe(', source)
+            self.assertIn(f'htfBiasData{slot} := request.security(', source)
+            self.assertIn(f'htfBias{slot}Higher', source)
+        self.assertIn("htfBiasConsensusConflict", source)
+        self.assertIn("htfBiasHasNeutralSlot", source)
+        self.assertIn("not htfBiasConsensusConflict and not htfBiasHasNeutralSlot", source)
+
+    def test_pine_exposes_five_htf_context_slots_with_udt_requests(self):
+        source = self._source()
+        self.assertIn("type HtfContext", source)
+        self.assertIn("type HtfBiasResult", source)
+        for slot in range(1, 6):
+            self.assertIn(f'trackHtf{slot}Liquidity = input.bool(', source)
+            self.assertIn(f'trackHtf{slot}Structure = input.bool(', source)
+            self.assertIn(f'trackHtf{slot}Fvgs = input.bool(', source)
+            self.assertIn(f'HtfContext htf{slot}Data = request.security(', source)
+            self.assertIn(f'lastHtf{slot}FvgCreatedTime', source)
+        self.assertEqual(source.count("HtfContext htf"), 5)
+
+    def test_pine_exposes_five_ltf_projection_streams_and_associations_for_both_directions(self):
+        source = self._source()
+        for slot in range(1, 6):
+            self.assertIn(f'trackLtf{slot}Projection = input.bool(', source)
+            self.assertIn(f'ltf{slot}ProjectionTimeframe = input.timeframe(', source)
+            self.assertIn(f'ltf{slot}ProjectionValid', source)
+            self.assertIn(f'ltf{slot}ProjectionLastProcessed', source)
+            self.assertIn(f'ltf{slot}CandidateMitigated', source)
+            self.assertIn(f'ltf{slot}CandidateDirections', source)
+            self.assertIn(f'f_process_ltf_fvg_candidates(ltf{slot}ProjectionTimes', source)
+            self.assertEqual(source.count(f'f_associate_ltf_fvgs(ltf{slot}CandidateDirections'), 2)
+        self.assertEqual(source.count("request.security_lower_tf(syminfo.tickerid, ltf"), 5)
+
+    def test_ltf_projection_slots_preserve_duplicate_timeframe_identity(self):
+        source = self._source()
+        self.assertIn("ltfProjectedFvgSlots", source)
+        self.assertIn("ltfProjectedFvgTimeframes", source)
+        self.assertIn("slot + source confirmation time + parent setup ID", source.lower())
+
+    @staticmethod
+    def _source() -> str:
+        path = Path(__file__).resolve().parents[1] / "pine" / "liquidity_structure_engine.pine"
+        return path.read_text(encoding="utf-8")
+
+
+if __name__ == "__main__":
+    unittest.main()
