@@ -123,7 +123,7 @@ Pure Python reference-model tests now exercise the association contract: Option 
 Decision: Do not make TradingView Premium Bar Replay a prerequisite for development or release validation. Use three complementary lanes: (1) deterministic Python reference-contract tests and a conservative source-integrity/resource audit, run locally and through GitHub Actions; (2) an independent Pine-compatible environment such as Foresight for optional compile/debug/step-through checks, only after confirming compatibility and data availability for this script; and (3) TradingView itself for authoritative Pine Editor compilation, ordinary chart execution, historical chart inspection, live-bar alerts and post-reload comparisons. Python models and independent Pine runtimes are supporting evidence, not substitutes for TradingView compilation or runtime. Any discovered discrepancy must be fixed and the full audit restarted. Premium Bar Replay remains optional.
 
 
-## ADR-032 — HTF trend alignment and countertrend scalp classification
+## ADR-033 — HTF trend alignment and countertrend scalp classification
 
 **Status:** Accepted and implemented as a first pass; TradingView compilation/runtime validation remains outstanding.
 
