@@ -86,3 +86,6 @@ A module is not complete until scenarios are replay-tested, repaint behaviour in
 - D-20: Hiding first-leg FVG boxes does not disable FVG detection or its alert.
 
 - D-22: Each active first-leg FVG emits a mitigation event when price reaches its midpoint; no event is emitted for an already-mitigated historical gap filtered at creation.
+
+- S-11: Swing/internal pivot, BOS and CHoCH events are committed only at chart-bar confirmation; no transient intrabar close-break alert is emitted.
+- S-12: Separate swing/internal CHoCH alerts match the pre-event directional bias and wick/close mode.
