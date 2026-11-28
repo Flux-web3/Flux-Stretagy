@@ -21,7 +21,7 @@ class StaticAuditHelperTests(unittest.TestCase):
         self.assertEqual(check_delimiters(masked), [])
 
     def test_escaped_quote_does_not_end_string(self):
-        masked, errors = mask_comments_and_strings(r'label.new("say \\"hello\\"")')
+        masked, errors = mask_comments_and_strings(r'label.new("say \"hello\"")')
         self.assertEqual(errors, [])
         self.assertEqual(check_delimiters(masked), [])
 
@@ -49,7 +49,7 @@ class StaticAuditHelperTests(unittest.TestCase):
             'plot(close) // plot(open)\nlabel.new("plot(high)")'
         )
         self.assertEqual(errors, [])
-        self.assertEqual(count_calls(masked, r"\\bplot\\s*\\("), 1)
+        self.assertEqual(count_calls(masked, r"\bplot\s*\("), 1)
 
 
 if __name__ == "__main__":
