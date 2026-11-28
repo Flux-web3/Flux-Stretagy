@@ -1050,6 +1050,7 @@ float htfMomentumAtrMultiple = input.float(1.0, "HTF displacement body ATR multi
 float htfMomentumBodyShare = input.float(0.65, "HTF minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=G9B)
 bool allowCountertrendScalps = input.bool(true, "Allow exceptional countertrend scalp setups", group=G9B, tooltip="When disabled, all setups against an established strong HTF regime are rejected, even if reversal evidence is present.")
 bool showHtfRegimeDiagnostics = input.bool(true, "Show HTF acceptance / rejection diagnostics", group=G9B, tooltip="Annotates aligned continuation, neutral acceptance, scalp-only countertrend acceptance and HTF-gate rejection reasons.")
+int maxCountertrendTargetDistanceAtr = input.int(2, "Maximum countertrend scalp target distance (LTF ATR)", minval=1, maxval=10, group=G9B, tooltip="A scalp entry candidate is accepted only when an unbroken/unconsumed opposing liquidity or structure target lies ahead within this many entry-timeframe ATRs.")
 
 string G9 = "09 · Higher-timeframe liquidity projection"
 int htfLiquidityPivotLength = input.int(3, "Shared HTF swing pivot length", minval=1, maxval=20, group=G9, tooltip="Shared by HTF liquidity and structure pivots. Internal HTF pivot length is max(1, floor(length / 2)).")
@@ -2670,7 +2671,7 @@ if oneNewPivot
             float firstLegRange = v1 - v0
             float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
             float retracePrice = v1 - firstLegRange * retracementRatio
-            if showDoubleLegs
+            if showDoubleLegs or showHtfRegimeDiagnostics
                 string bullHtfClassification = bullCountertrendScalp ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : enableHtfRegimeFilter ? (htfStrongDirection == 1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
                 f_add_label(b3, v3, (showHtfRegimeDiagnostics ? bullHtfClassification : "") + (bullUseOptionB ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg"), true, false)
             int bullProjectionLegNumber = bullUseOptionB ? 2 : 1
@@ -2785,7 +2786,7 @@ if oneNewPivot
             float firstLegRange = v0 - v1
             float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
             float retracePrice = v1 + firstLegRange * retracementRatio
-            if showDoubleLegs
+            if showDoubleLegs or showHtfRegimeDiagnostics
                 string bearHtfClassification = bearCountertrendScalp ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : enableHtfRegimeFilter ? (htfStrongDirection == -1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
                 f_add_label(b3, v3, (showHtfRegimeDiagnostics ? bearHtfClassification : "") + (bearUseOptionB ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg"), false, false)
             int bearProjectionLegNumber = bearUseOptionB ? 2 : 1
@@ -3191,16 +3192,57 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                         bool fvgBoundaryRiskAcceptable = hasMatchingFvg and not na(intrabarAtr) and stopDistanceFromFvg >= 0 and stopDistanceFromFvg <= maxAllowedStopDistance
                         bool parentObRiskAcceptable = not na(intrabarAtr) and stopDistanceFromOb >= 0 and stopDistanceFromOb <= maxAllowedStopDistance
                         float selectedEntryPrice = fvgBoundaryRiskAcceptable ? fvgBoundaryEntry : parentObRiskAcceptable ? parentObBoundaryEntry : na
+                        float scalpTargetPrice = na
+                        string scalpTargetSource = ""
+                        float nearestScalpTargetDistance = na
+                        float maxScalpTargetDistance = intrabarAtr * maxCountertrendTargetDistanceAtr
+                        // Countertrend scalps require a nearby, still-unconsumed target
+                        // beyond current price. Search active opposing liquidity first,
+                        // then unbroken swing and internal structure references.
+                        if armedEntryScalpOnly and not na(selectedEntryPrice) and not na(intrabarAtr)
+                            if array.size(liquidityLevelIds) > 0
+                                for targetIndex = 0 to array.size(liquidityLevelIds) - 1
+                                    if array.get(liquidityLevelStates, targetIndex) == 0 and array.get(liquidityLevelDirections, targetIndex) == readyDirection
+                                        float candidateTarget = array.get(liquidityLevelPrices, targetIndex)
+                                        bool targetAhead = readyDirection == 1 ? candidateTarget > intrabarClose and candidateTarget > selectedEntryPrice : candidateTarget < intrabarClose and candidateTarget < selectedEntryPrice
+                                        float targetDistance = math.abs(candidateTarget - selectedEntryPrice)
+                                        bool targetWithinScalpRange = targetDistance <= maxScalpTargetDistance
+                                        if targetAhead and targetWithinScalpRange and (na(nearestScalpTargetDistance) or targetDistance < nearestScalpTargetDistance)
+                                            scalpTargetPrice := candidateTarget
+                                            scalpTargetSource := "liquidity"
+                                            nearestScalpTargetDistance := targetDistance
+                            float swingStructureTarget = readyDirection == 1 ? lastHigh : lastLow
+                            bool swingStructureUntouched = readyDirection == 1 ? not highWickDone and not highCloseDone : not lowWickDone and not lowCloseDone
+                            bool swingTargetAhead = not na(swingStructureTarget) and swingStructureUntouched and (readyDirection == 1 ? swingStructureTarget > intrabarClose and swingStructureTarget > selectedEntryPrice : swingStructureTarget < intrabarClose and swingStructureTarget < selectedEntryPrice)
+                            if swingTargetAhead
+                                float swingTargetDistance = math.abs(swingStructureTarget - selectedEntryPrice)
+                                if swingTargetDistance <= maxScalpTargetDistance and (na(nearestScalpTargetDistance) or swingTargetDistance < nearestScalpTargetDistance)
+                                    scalpTargetPrice := swingStructureTarget
+                                    scalpTargetSource := "swing structure"
+                                    nearestScalpTargetDistance := swingTargetDistance
+                            float internalStructureTarget = readyDirection == 1 ? lastIHigh : lastILow
+                            bool internalStructureUntouched = readyDirection == 1 ? not iHighWickDone and not iHighCloseDone : not iLowWickDone and not iLowCloseDone
+                            bool internalTargetAhead = not na(internalStructureTarget) and internalStructureUntouched and (readyDirection == 1 ? internalStructureTarget > intrabarClose and internalStructureTarget > selectedEntryPrice : internalStructureTarget < intrabarClose and internalStructureTarget < selectedEntryPrice)
+                            if internalTargetAhead
+                                float internalTargetDistance = math.abs(internalStructureTarget - selectedEntryPrice)
+                                if internalTargetDistance <= maxScalpTargetDistance and (na(nearestScalpTargetDistance) or internalTargetDistance < nearestScalpTargetDistance)
+                                    scalpTargetPrice := internalStructureTarget
+                                    scalpTargetSource := "internal structure"
+                                    nearestScalpTargetDistance := internalTargetDistance
+                        float acceptedEntryPrice = armedEntryScalpOnly and na(scalpTargetPrice) ? na : selectedEntryPrice
                         entryLtfPatternReady := true
 
                         entryLtfLastConfirmedParentObId := armedEntryObId
                         if showEntryTimeframeLabels
-                            if not na(selectedEntryPrice)
-                                f_add_label(bar_index, selectedEntryPrice, (readyDirection == 1 ? "Bull " : "Bear ") + (armedEntryScalpOnly ? "COUNTERTREND SCALP-ONLY · " : "") + "LTF liquidity grab → momentum → 2 legs → short-term BOS · parent setup #" + str.tostring(armedEntryParentSetupId) + " · parent OB #" + str.tostring(armedEntryObId) + (fvgBoundaryRiskAcceptable ? " · LTF FVG boundary" : " · parent OB boundary") + " · entry " + str.tostring(selectedEntryPrice, format.mintick), readyDirection == 1, false)
+                            if not na(acceptedEntryPrice)
+                                string scalpTargetLabel = armedEntryScalpOnly ? " · scalp target " + str.tostring(scalpTargetPrice, format.mintick) + " (" + scalpTargetSource + ")" : ""
+                                f_add_label(bar_index, acceptedEntryPrice, (readyDirection == 1 ? "Bull " : "Bear ") + (armedEntryScalpOnly ? "COUNTERTREND SCALP-ONLY · " : "") + "LTF liquidity grab → momentum → 2 legs → short-term BOS · parent setup #" + str.tostring(armedEntryParentSetupId) + " · parent OB #" + str.tostring(armedEntryObId) + (fvgBoundaryRiskAcceptable ? " · LTF FVG boundary" : " · parent OB boundary") + " · entry " + str.tostring(acceptedEntryPrice, format.mintick) + scalpTargetLabel, readyDirection == 1, false)
+                            else if armedEntryScalpOnly and not na(selectedEntryPrice)
+                                f_add_label(bar_index, close, "Countertrend LTF sequence confirmed but no unbroken opposing liquidity/structure target exists within " + str.tostring(maxCountertrendTargetDistanceAtr) + " LTF ATR · no scalp entry", readyDirection == 1, false)
                             else
                                 f_add_label(bar_index, close, "LTF sequence confirmed but candidate entry exceeds maximum stop-distance filter", readyDirection == 1, false)
 
-                        string ltfEntryOutcome = na(selectedEntryPrice) ? "No entry price: both the LTF FVG and parent entry-OB boundaries failed the stop-distance filter." : "Entry candidate " + str.tostring(selectedEntryPrice, format.mintick) + (fvgBoundaryRiskAcceptable ? " (LTF FVG boundary)." : " (parent entry-OB boundary).")
+                        string ltfEntryOutcome = na(selectedEntryPrice) ? "No entry price: both the LTF FVG and parent entry-OB boundaries failed the stop-distance filter." : armedEntryScalpOnly and na(scalpTargetPrice) ? "No scalp entry: no unbroken/unconsumed opposing liquidity or structure target lies ahead within " + str.tostring(maxCountertrendTargetDistanceAtr) + " entry-timeframe ATR." : armedEntryScalpOnly ? "SCALP-ONLY entry candidate " + str.tostring(acceptedEntryPrice, format.mintick) + (fvgBoundaryRiskAcceptable ? " (LTF FVG boundary)" : " (parent entry-OB boundary)") + " | nearest opposing " + scalpTargetSource + " target " + str.tostring(scalpTargetPrice, format.mintick) + " within " + str.tostring(maxCountertrendTargetDistanceAtr) + " entry-timeframe ATR." : "Entry candidate " + str.tostring(acceptedEntryPrice, format.mintick) + (fvgBoundaryRiskAcceptable ? " (LTF FVG boundary)." : " (parent entry-OB boundary).")
                         string ltfAlertMessage = (readyDirection == 1 ? "Bullish" : "Bearish") + " lower-timeframe structure confirmation | " + syminfo.ticker + " | chart timeframe " + timeframe.period + " | entry timeframe " + entryLowerTimeframe + " | parent setup #" + str.tostring(armedEntryParentSetupId) + " | " + (armedEntryObLegNumber == 2 ? "Option B second-leg entry OB #" : "Option A first-leg entry OB #") + str.tostring(armedEntryObId) + (armedEntryScalpOnly ? " | COUNTERTREND SCALP-ONLY" : "") + " | parent sweep #" + str.tostring(armedEntrySweepId) + " | " + ltfEntryOutcome + " Analytical confirmation only; no trade was executed."
                         alert(ltfAlertMessage, alert.freq_all)
                         armedEntryDirection := 0
