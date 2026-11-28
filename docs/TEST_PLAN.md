@@ -25,7 +25,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - S-18: BOS alerts, CHoCH alerts and generic directional break alerts remain independently selectable; two-sided wick ambiguity does not trigger a directional wick BOS alert.
 - S-19: Count all plot-producing calls, including `alertcondition()`; the script must remain below TradingView's 64 plot-count ceiling after future alert and visual additions.
 
-## Double legs and first-leg FVG — implemented, not replay-tested unless marked pending
+## Double legs and leg-specific FVGs — implemented, not replay-tested unless marked pending
 - D-01: Bullish low → high → higher low → higher high sequence.
 - D-02: Bearish high → low → lower high → lower low inverse sequence.
 - D-03: A qualifying bullish swing or internal BOS in the first directional leg qualifies the bullish pattern.
@@ -38,13 +38,13 @@ The cases below are planned validation scenarios, not completed TradingView test
 - D-10: The retracement default is 50% and updates with the user input.
 - D-11: Simultaneous high and low pivot confirmation is not arbitrarily ordered into a four-pivot sequence.
 - D-12: Pivot and break-event histories remain bounded.
-- D-13: FVG scanning is restricted to the first leg and matches direction: bullish patterns retain bullish FVGs; bearish patterns retain bearish FVGs.
+- D-13: Option A scans its first leg for direction-matched FVGs; Option B additionally scans its second leg in a separate direction-matched array. Bullish setups retain bullish FVGs; bearish setups retain bearish FVGs.
 - D-14: An FVG already at or beyond 50% mitigation before pattern confirmation is not retained as active.
 - D-15: An active FVG is retained until its midpoint is reached, then removed from active tracking and emits a mitigation event.
 - D-16: FVG scan length, validation age and active-zone count remain bounded.
 - D-17: Hiding double-leg labels does not disable pattern detection or its confirmation alert.
 - D-18: Hiding FVG drawings does not disable FVG tracking, midpoint mitigation or mitigation alerts.
-- D-19: The FVG creation alert occurs on fourth-pivot pattern confirmation, although the box is anchored to the historical gap candles.
+- D-19: First-leg Option A and second-leg Option B FVG creation alerts occur on fourth-pivot parent setup confirmation, although each box is anchored to its historical gap candles.
 - D-20: Parent-leg IDs are attached to first-leg zones. **Pending implementation.**
 - D-21: Broader imbalance/displacement classification is distinguished from three-candle FVG detection. **Pending implementation.**
 - D-22: Project parent-leg momentum zones to multiple user-selected lower timeframes without presenting interaction as a confirmed entry. **Pending implementation.** A single LTF entry-confirmation pass is covered separately by T-05 onward.
@@ -152,6 +152,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - T-10: If neither LTF FVG nor parent OB boundary meets the stop-distance threshold, report the sequence but do not display an entry price.
 - T-11: LTF scan expires after the configured maximum number of processed intrabars and reports expiration.
 - T-12: Multiple parent OBs do not cause the same LTF timestamp or same already-confirmed parent OB to trigger duplicate confirmation.
+- T-13: The LTF request is capped at 100,000 intrabars and all available returned intrabars are processed; reduced history on a plan-limited dataset is reported as a data-availability constraint, not interpreted as a failed market setup.
 - A-01: Annotation families have independent visibility controls.
 - A-02: Supported text/style inputs update drawings without changing detection.
 - A-03: Cleanup removes resolved automatic annotations.
