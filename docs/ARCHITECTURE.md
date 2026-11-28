@@ -32,7 +32,7 @@
 - `SweepZone`: ID, source level, sweep time/extreme, bounds, direction, related structure/block and lifecycle.
 - `Annotation`: logical ID, entity ID, type, text/style and automatic/preserved state.
 
-These are target data contracts. The present Pine scaffold uses parallel arrays and drawing handles. Breaker blocks and causal mitigation source blocks have monotonically assigned integer IDs within one indicator run; IDs stay aligned through array eviction and are not durable across script restarts or changes in loaded chart history. Each mitigation source stores its target ID and target type; supported target types include selected entry OBs, breakers, first/second-leg FVGs and actionable sweep zones. Stable IDs for other entity types and relationships outside these causal target links remain unimplemented.
+These are target data contracts. The present Pine scaffold uses parallel arrays and drawing handles. Run-scoped, module-scoped IDs are assigned to breaker blocks, selected entry OBs, mitigation source blocks, liquidity references, actionable sweep zones and FVG zones; their IDs remain aligned with their parallel records during bounded eviction. Mitigation sources store target type/ID pairs for selected entry OBs, breakers, first/second-leg FVGs and actionable sweep zones, never mutable array positions. FVG IDs are scoped to their zone family, so the type is part of the reference. IDs are not durable across script restarts or changes in loaded chart history. Explicit parent-leg IDs/lineage for FVG and momentum zones, and stable IDs for individual structure pivots/events and future block families, remain unimplemented.
 
 ## Lifecycle contracts
 
