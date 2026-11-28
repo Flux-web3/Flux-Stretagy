@@ -184,7 +184,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - T-18: HTF lines begin on the chart bar where the confirmed source value becomes available; they are not back-plotted to imply earlier knowledge of the pivot.
 - T-19: HTF liquidity classification defaults to Context only; explicitly promoting a slot to Intermediate/Long-term allows eligible high/low sweeps to qualify as parent anchors.
 - T-20: Hiding an HTF slot's liquidity lines does not disable reference tracking, IDs or sweep detection; its separate structure/FVG visibility switches do not disable those modules' tracking, and changing another slot does not alter it.
-- T-21: Each HTF slot retrieves its 22-value structure/liquidity/FVG context tuple in one request; all request call sites and the 80 combined tuple elements remain within TradingView limits.
+- T-21: Each HTF slot retrieves its 22-value structure/liquidity/FVG context tuple in one request; all request call sites and the 101 combined tuple elements remain within TradingView limits.
 - T-22: Each confirmed LTF short-term pivot may generate at most one wick-sweep event; a pivot already close-broken or swept cannot be reused for another sweep event.
 - T-23: For each candidate pattern, select the most recent eligible sweep at or before its first pivot and within the configured age; a later sweep after the first pivot cannot overwrite the valid earlier sweep.
 - T-24: Bullish and bearish sweep association is mirrored; no setup confirms without a direction-matched pre-leg sweep.
@@ -240,13 +240,13 @@ The cases below are planned validation scenarios, not completed TradingView test
 - A-05: The maximum configured box budget is 360: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG zones. The source declaration is 400 boxes, leaving 40 headroom; liquidity lines remain at or below 200 and managed labels at or below 280.
 - A-06: Documentation does not promise native click-to-clone.
 - A-07: All plot-generating calls, including `alertcondition()`, remain at or below TradingView's 64 plot-count limit. Current source has 63 alert conditions and one count of headroom.
-- A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 11 `request.security()` calls and one `request.security_lower_tf()` call, with 3 × 22 HTF fields + 8 scalar prior-period values + 6 LTF tuple fields = 80 combined tuple elements.
+- A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 11 `request.security()` calls and four `request.security_lower_tf()` calls, with 3 × 22 HTF fields + 8 scalar prior-period values + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 101 combined tuple elements.
 - A-09: LTF history arrays remain bounded at 200 entries per direction for sweeps and FVG records; FVG sequence/top/bottom arrays are pushed, shifted and reset together. These arrays must not create additional drawing or plot counts.
 - A-10: Run-scoped IDs for selected entry OBs, breaker blocks, mitigation sources, liquidity references, actionable sweep zones and FVG zones stay aligned with their parallel data arrays through eviction. First-leg and Option B second-leg FVGs share one monotonic counter and cannot collide. Mitigation links store target type plus ID, not an array index; no durability across script restarts is promised.
 - A-11: Dynamic HTF context and LTF confirmation use two `alert()` call sites and must not increase the 63 `alertcondition()` plot counts. Both use the **Any alert() function call** alert condition; future code must keep all plot-producing calls at or below 64.
 - A-12: Parent setup ID arrays for FVG zones and selected entry OBs remain aligned through insertion, FVG midpoint removal and bounded eviction. The pending queue and source-block records retain parent IDs in lockstep with target IDs/types.
 - A-13: The 360-box worst-case configured box total (including up to 60 HTF FVGs) remains below the 400-box declaration when every box-producing module is set to its maximum.
-- A-14: The source remains at 11 `request.security()` and one `request.security_lower_tf()` call site; 3 × 22 HTF fields + 8 prior-period scalar requests + 6 LTF fields = 80 combined tuple elements.
+- A-14: The source remains at 11 `request.security()` and four `request.security_lower_tf()` call sites; 3 × 22 HTF fields + 8 prior-period scalar requests + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 101 combined tuple elements.
 - A-15: The source remains at 63 `alertcondition()` plot counts and two dynamic `alert()` call sites; the two dynamic calls do not add plot counts.
 - A-16: All nine HTF FVG arrays (box handle plus ID, slot, direction, top, bottom, midpoint, host creation bar and source confirmation time) remain aligned during insertion, oldest-record eviction and midpoint removal.
 
@@ -276,7 +276,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - P-23: Existing Option A/Option B qualification, entry-OB selection, parent sweep requirement and protected Option B extreme remain unchanged.
 - P-24: Displacement candle-body/ATR evidence is not converted into a drawable zone until zone bounds and lifecycle semantics are defined.
 - P-25: Static source audit confirms 11 `request.security()` call sites, four `request.security_lower_tf()` call sites, 101 combined tuple elements (80 existing + three seven-field LTF tuples), and a configured 390/400 worst-case box budget. TradingView compilation and replay remain required.
-- P-26: LTF history truncation/intrabar plan limits are visible and do not silently imply complete historical coverage.
+- P-26: The candidate-ledger input tooltip discloses that lower-timeframe intrabar availability is plan-limited and that `calc_bars_count=100000` is not a guarantee of complete history; the bounded ledger does not imply unlimited coverage.
 - P-27: Timestamp deduplication prevents duplicate processing but does not claim immutable provider intrabars; historical/realtime/reload differences are disclosed and checked during replay.
 
 ## Release gate
@@ -308,3 +308,9 @@ A module is not release-complete until it compiles in TradingView, all applicabl
 - P-48: Creation and mitigation dynamic alerts report slot, selected timeframe, direction, projected zone ID, parent setup ID, bounds and source timestamps; they are context annotations, not entry/execution alerts.
 - P-49: Projected LTF FVG creation and mitigation do not change parent Option A/Option B qualification, the selected entry OB, the existing LTF entry scanner or its alert.
 - P-50: If the parent leg's source chart `time_close` is unavailable or its interval cannot be resolved, no projected association is made from an inferred duration.
+
+- P-51: Candidate mitigation uses a suffix minimum-low/maximum-high pass and a lower-bound search for the first source candle at or after candidate confirmation; results must match a naive chronological oracle for bullish and bearish candidates.
+- P-52: Randomized equivalence checks cover candidates confirmed before the current host-bar batch, during the batch, at a source-candle close boundary, and after the final processed intrabar; no candidate may be mitigated by its own third candle or an earlier candle.
+- P-53: Stress testing with the maximum candidate ledger and large intrabar batches demonstrates mitigation work scales as O(intrabars + candidates × log(intrabars)), not O(intrabars × candidates); TradingView execution-time limits must still be measured.
+- P-54: The association helper refuses to create a second active record with the same slot, source confirmation timestamp and parent setup ID; identical source timestamps in different slots remain distinct.
+- P-55: The three suffix arrays are rebuilt from only newly processed, valid source intrabars; repeated timestamps and source candles with unavailable `time_close` do not contaminate mitigation queries.
