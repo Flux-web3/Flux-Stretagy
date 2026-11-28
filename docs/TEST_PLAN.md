@@ -21,8 +21,8 @@ The cases below are planned validation scenarios, not completed TradingView test
 ## Double legs and first-leg FVG — implemented, not replay-tested unless marked pending
 - D-01: Bullish low → high → higher low → higher high sequence.
 - D-02: Bearish high → low → lower high → lower low inverse sequence.
-- D-03: A qualifying bullish break in the first directional leg qualifies the bullish pattern.
-- D-04: A qualifying bullish break in the second directional leg qualifies the bullish pattern.
+- D-03: A qualifying bullish swing or internal BOS in the first directional leg qualifies the bullish pattern.
+- D-04: A qualifying bullish swing or internal BOS in the second directional leg qualifies the bullish pattern.
 - D-05: Mirror D-03/D-04 for bearish patterns.
 - D-06: A break occurring only in the intervening pullback does not qualify the pattern.
 - D-07: The pattern confirms only after the fourth pivot is confirmed.
@@ -41,6 +41,8 @@ The cases below are planned validation scenarios, not completed TradingView test
 - D-20: Parent-leg IDs are attached to first-leg zones. **Pending implementation.**
 - D-21: Broader imbalance/displacement classification is distinguished from three-candle FVG detection. **Pending implementation.**
 - D-22: User-selected lower-timeframe projection and zone interaction work without presenting an interaction as a confirmed entry. **Pending implementation.**
+- D-23: A CHoCH-only event in either leg does not qualify a double-leg pattern when no BOS occurs.
+- D-24: An internal BOS qualifies a pattern in either directional leg without requiring a swing BOS; mirror bullish and bearish cases.
 
 ## Breaker lifecycle — implemented first pass, not replay-tested
 - B-01: A breaker origin is not created until a qualifying structural break occurs.
