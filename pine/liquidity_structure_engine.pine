@@ -921,7 +921,7 @@ bool trackLtf3Projection = input.bool(false, "Track LTF projection slot 3", grou
 string ltf3ProjectionTimeframe = input.timeframe("5", "Timeframe 3", group=G12, inline="lp3")
 bool showLtf3Projection = input.bool(true, "Show slot 3", group=G12)
 int maxLtfFvgCandidatesPerSlot = input.int(100, "Maximum retained source FVG candidates per slot", minval=20, maxval=300, group=G12, tooltip="Bounded pre-association source ledger. Oldest candidates are evicted first; the ledger does not imply unlimited lower-timeframe history.")
-int maxActiveLtfProjectedFvgs = input.int(30, "Maximum active projected LTF FVG zones (all slots)", minval=5, maxval=30, group=G12, tooltip="One combined cap across all three projection slots. Oldest active projected zone is evicted first.")
+int maxActiveLtfProjectedFvgs = input.int(15, "Maximum active projected LTF FVG zones (all slots)", minval=5, maxval=30, group=G12, tooltip="One combined cap across all three projection slots. Oldest active projected zone is evicted first.")
 bool enableLtfProjectionAlerts = input.bool(true, "Enable projected LTF FVG alert() events", group=G12, tooltip="Uses Any alert() function call. Creation and midpoint mitigation are reported at confirmed host-chart bar close.")
 
 bool entryTimeframeValid = not na(timeframe.in_seconds(entryLowerTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe) <= timeframe.in_seconds(timeframe.period)
