@@ -3,7 +3,7 @@
 TradingView indicator project built in Pine Script v6.
 
 **Repository:** https://github.com/Flux-web3/Flux-Stretagy  
-**Status:** Specification and implementation scaffold  
+**Status:** Early implementation scaffold; not TradingView-verified  
 **Scope:** Multi-market, multi-timeframe market structure, liquidity, momentum zones, breaker/mitigation blocks, retests and configurable annotations.
 
 ## Product objective
@@ -29,6 +29,14 @@ Build a configurable TradingView indicator that connects structural events, the 
 15. Users can preserve an annotation by cloning it into a permanent chart drawing. Pine Script cannot receive a click event on an individual script-drawn object or create an independently managed native drawing from that click. The implementation must provide the closest honest workflow (for example, stable annotation IDs plus a user-controlled preservation list/inputs) and document the TradingView limitation. Automatic cleanup must never remove preserved annotations.
 16. Confluence scoring is transparent, configurable and decomposable into its contributing conditions. A score is not an entry guarantee.
 17. Non-repainting behaviour is a design requirement for confirmed signals. Developing/unconfirmed structures must be visually distinguished. No future data may be used to backfill historical signals.
+
+## Current implementation
+
+Committed in the Pine scaffold: confirmed swing/internal pivots; swing HH/HL/LH/LL labels; initial BOS/CHoCH classification; separate swing/internal wick and close break flags; basic bullish/bearish double-leg detection from alternating confirmed swing pivots; either-leg swing BOS association within the first-to-fourth pivot interval; and configurable first-leg retracement (default 50%).
+
+Not yet implemented: first-leg FVG/imbalance/displacement scanning, MTF projection, breaker/mitigation blocks, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
+
+**Validation status:** The Pine source has been committed and statically reviewed, but has not been compiled or replay-tested in TradingView. The scaffold is not release-ready.
 
 ## Architecture
 
