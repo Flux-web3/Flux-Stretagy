@@ -26,6 +26,25 @@ def derive_strong_bias(
     return 1 if bullish and not bearish else -1 if bearish and not bullish else 0
 
 
+def retain_strong_regime(
+    previous_direction: int,
+    bullish_strong_now: bool,
+    bearish_strong_now: bool,
+    bullish_structure_and_evidence_fresh: bool,
+    bearish_structure_and_evidence_fresh: bool,
+) -> int:
+    """Keep the last established regime through CHoCH while its evidence remains fresh."""
+    if bullish_strong_now and not bearish_strong_now:
+        return 1
+    if bearish_strong_now and not bullish_strong_now:
+        return -1
+    if previous_direction == 1 and bullish_structure_and_evidence_fresh:
+        return 1
+    if previous_direction == -1 and bearish_structure_and_evidence_fresh:
+        return -1
+    return 0
+
+
 def ordered_reversal_evidence(
     sweep_age: int | None, opposing_break_age: int | None,
     displacement_age: int | None, lookback: int,
@@ -155,6 +174,27 @@ class HtfRegimeContractTests(unittest.TestCase):
     def test_disabled_filter_preserves_base_setup_classification(self):
         result = classify_setup(1, HtfEvidence(strong_bias=-1), filter_enabled=False)
         self.assertEqual(result, Decision(True, "unfiltered"))
+
+    def test_bearish_regime_survives_opposing_choch_while_original_evidence_is_fresh(self):
+        # Latest swing-break bias may flip bullish on CHoCH, but the prior
+        # bearish HH/HL counterpart (LL/LH), bearish BOS and displacement
+        # remain the prevailing strong regime until their support expires.
+        self.assertEqual(
+            retain_strong_regime(-1, False, False, False, True),
+            -1,
+        )
+
+    def test_strong_regime_expires_when_its_structure_or_evidence_is_no_longer_supported(self):
+        self.assertEqual(
+            retain_strong_regime(-1, False, False, False, False),
+            0,
+        )
+
+    def test_new_opposite_strong_structure_replaces_the_previous_regime(self):
+        self.assertEqual(
+            retain_strong_regime(-1, True, False, True, False),
+            1,
+        )
 
     def test_invalid_direction_is_rejected(self):
         with self.assertRaises(ValueError):
