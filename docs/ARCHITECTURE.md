@@ -32,7 +32,7 @@ SweepZone: ID, source level, sweep time/extreme, bounds, direction, related stru
 Annotation: logical ID, entity ID, type, text/style, automatic/preserved state.
 
 ## Lifecycles
-Block: Detected -> Qualified -> Active -> Boundary Broken -> Awaiting Opposite Retest -> Retested -> Resolved / Expired / Invalidated.
+Block: Detected -> Qualified -> Active -> Boundary Broken -> Awaiting Opposite Retest -> Retested -> Resolved / Expired / Invalidated. Active, retest-wait and post-retest states have separate configurable bar limits. Far-boundary reclaim invalidation is distinct from expiry.
 A retest without BOS is an independent valid event. After retest, if no BOS in the new direction and the new opposing extreme is breached, flag potential original-direction continuation.
 
 Liquidity reference: Active -> Swept/Consumed. The sweep creates a separate zone: Actionable -> Mitigated/Resolved/Invalidated/Expired. Consuming the reference must not delete the zone.
@@ -63,8 +63,9 @@ Set maximum active objects per family, bound arrays, reuse/delete drawing handle
 - Bounded pivot and swing-break history arrays.
 - First-leg bullish/bearish FVG scan with bounded history offsets, pre-confirmation mitigation check, active box cap and 50% mitigation cleanup.
 - Breaker-origin scaffold: full swing-pivot candle range by default, configurable maximum width in percent or ticks, last-opposing-candle fallback, optional dual-origin display, swing/internal qualification, bounded block arrays, boundary-break/retest lifecycle, post-break extreme tracking, continuation-BOS and failed-retest reversal alerts.
+- Breaker lifecycle controls: independent maximum age for unbroken origins, broken blocks awaiting retest and post-retest setups; optional far-boundary reclaim invalidation; terminal state labels and alerts for expiry and invalidation.
 
-The current implementation is a first pass. The double-leg detector now scans the first leg for bullish and bearish three-candle FVGs and tracks active zones to 50% mitigation. It does not yet classify broader imbalance/displacement zones or project zones to lower timeframes. The breaker implementation currently uses the latest confirmed swing pivot candle as its origin anchor, even when an internal break qualifies it. It does not yet implement causal source-target mitigation-block relationships, block timeout/expiry controls or full independent block-type families. TradingView compilation and Bar Replay validation remain outstanding.
+The current implementation is a first pass. The double-leg detector now scans the first leg for bullish and bearish three-candle FVGs and tracks active zones to 50% mitigation. It does not yet classify broader imbalance/displacement zones or project zones to lower timeframes. The breaker implementation currently uses the latest confirmed swing pivot candle as its origin anchor, even when an internal break qualifies it. It does not yet implement causal source-target mitigation-block relationships or full independent block-type families. Expiry and invalidation are now implemented as first-pass configurable bar-based lifecycle controls, but still require replay validation and may need refinement for market/session-specific semantics. TradingView compilation and Bar Replay validation remain outstanding.
 
 - Internal pivot classification and independent internal directional bias for CHoCH.
 
