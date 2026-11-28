@@ -917,7 +917,7 @@ string G6 = "06 · Causal Mitigation Blocks"
 bool showMitigationBlocks = input.bool(true, "Show causal mitigation blocks", group=G6)
 int maxActiveMitigationBlocks = input.int(20, "Maximum active mitigation blocks", minval=5, maxval=20, group=G6, tooltip="Box budget is shared with breaker and FVG boxes; the maximum is capped at 20.")
 int maxPendingMitigationTargets = input.int(80, "Maximum pending target retests", minval=5, maxval=80, group=G6)
-int maxMitigationPivotHistory = input.int(1000, "Stored confirmed source pivots", minval=50, maxval=1000, group=G6)
+int maxMitigationPivotHistory = input.int(1000, "Base stored confirmed source pivots", minval=50, maxval=5000, group=G6, tooltip="Effective history auto-expands to cover the larger of the equal-pool lookback and mitigation-origin scan, up to 5,000 pivots.")
 int maxMitigationOriginScanBars = input.int(500, "Maximum origin-to-target impulse bars", minval=20, maxval=2000, group=G6)
 int maxMitigationLifeBars = input.int(300, "Expire unmitigated source blocks after bars", minval=20, maxval=5000, group=G6)
 
@@ -991,8 +991,8 @@ bool trackIntermediateTermLiquidity = input.bool(true, "Intermediate-term swing 
 int intermediateLiquidityPivotLength = input.int(20, "Intermediate-term pivot length", minval=5, maxval=100, group=G7)
 bool trackLongTermLiquidity = input.bool(true, "Long-term swing highs / lows", group=G7)
 int longTermLiquidityPivotLength = input.int(50, "Long-term pivot length", minval=10, maxval=200, group=G7)
-bool trackSessionOpens = input.bool(true, "Session opening prices", group=G7)
-bool trackSessionExtremes = input.bool(true, "Completed session highs / lows", group=G7)
+bool trackSessionOpens = input.bool(true, "Session opening prices", group=G7, tooltip="The opening reference is the open of the first fully contained chart candle. Align chart bars to the session start for an exact session-open price.")
+bool trackSessionExtremes = input.bool(true, "Completed session highs / lows", group=G7, tooltip="Extremes include only chart candles fully contained in each session. Align chart bars to both session boundaries for exact full-session highs and lows.")
 bool trackLondonNewYorkOverlap = input.bool(true, "London / New York overlap", group=G7)
 string customSessionDays = input.string("1234567", "Custom session days", group=G7, tooltip="Pine day digits: 1=Sunday through 7=Saturday.")
 string customAsiaSession = input.session("0000-0900", "Custom Asia hours", group=G7)
@@ -1008,6 +1008,7 @@ string equalLiquidityToleranceMode = input.string("ATR fraction", "Equal-pool pr
 float equalLiquidityAtrFraction = input.float(0.10, "Equal-pool ATR tolerance", minval=0.01, maxval=1.0, step=0.01, group=G7)
 int equalLiquidityTicks = input.int(10, "Equal-pool tick tolerance", minval=1, maxval=10000, group=G7)
 int equalLiquidityLookbackBars = input.int(500, "Equal-pool pivot lookback bars", minval=20, maxval=5000, group=G7)
+int effectiveMitigationPivotHistory = math.max(maxMitigationPivotHistory, math.max(equalLiquidityLookbackBars, maxMitigationOriginScanBars))
 bool enableCustomLiquidity1 = input.bool(false, "Enable custom reference 1", group=G7, inline="c1")
 float customLiquidityPrice1 = input.price(0.0, "Price 1", group=G7, inline="c1")
 string customLiquidityDirection1 = input.string("Low", "Custom 1 direction", options=["High", "Low", "Open"], group=G7)
@@ -1322,9 +1323,18 @@ bool newWeekPeriod = barstate.isfirst or timeframe.change("W")
 bool newMonthPeriod = barstate.isfirst or timeframe.change("M")
 
 bool sessionsAvailableOnChart = timeframe.isintraday
-bool inAsiaNow = sessionsAvailableOnChart and not na(time(timeframe.period, effectiveAsiaSession + ":" + effectiveSessionDays, effectiveAsiaTimezone))
-bool inLondonNow = sessionsAvailableOnChart and not na(time(timeframe.period, effectiveLondonSession + ":" + effectiveSessionDays, effectiveLondonTimezone))
-bool inNewYorkNow = sessionsAvailableOnChart and not na(time(timeframe.period, effectiveNewYorkSession + ":" + effectiveSessionDays, effectiveNewYorkTimezone))
+int asiaSessionBarOpen = time(timeframe.period, effectiveAsiaSession + ":" + effectiveSessionDays, effectiveAsiaTimezone)
+int asiaSessionBarClose = time_close(timeframe.period, effectiveAsiaSession + ":" + effectiveSessionDays, effectiveAsiaTimezone)
+int londonSessionBarOpen = time(timeframe.period, effectiveLondonSession + ":" + effectiveSessionDays, effectiveLondonTimezone)
+int londonSessionBarClose = time_close(timeframe.period, effectiveLondonSession + ":" + effectiveSessionDays, effectiveLondonTimezone)
+int newYorkSessionBarOpen = time(timeframe.period, effectiveNewYorkSession + ":" + effectiveSessionDays, effectiveNewYorkTimezone)
+int newYorkSessionBarClose = time_close(timeframe.period, effectiveNewYorkSession + ":" + effectiveSessionDays, effectiveNewYorkTimezone)
+// Aggregate only whole chart candles inside the session. time_close() can return
+// the session-truncated close for a chart candle that actually extends beyond it.
+bool inAsiaNow = sessionsAvailableOnChart and not na(asiaSessionBarOpen) and asiaSessionBarOpen == time and not na(asiaSessionBarClose) and asiaSessionBarClose == time_close
+bool inLondonNow = sessionsAvailableOnChart and not na(londonSessionBarOpen) and londonSessionBarOpen == time and not na(londonSessionBarClose) and londonSessionBarClose == time_close
+bool inNewYorkNow = sessionsAvailableOnChart and not na(newYorkSessionBarOpen) and newYorkSessionBarOpen == time and not na(newYorkSessionBarClose) and newYorkSessionBarClose == time_close
+bool sessionBoundaryMisaligned = sessionsAvailableOnChart and ((not na(asiaSessionBarOpen) and (asiaSessionBarOpen != time or asiaSessionBarClose != time_close)) or (not na(londonSessionBarOpen) and (londonSessionBarOpen != time or londonSessionBarClose != time_close)) or (not na(newYorkSessionBarOpen) and (newYorkSessionBarOpen != time or newYorkSessionBarClose != time_close)) or (na(asiaSessionBarOpen) and not na(asiaSessionBarClose)) or (na(londonSessionBarOpen) and not na(londonSessionBarClose)) or (na(newYorkSessionBarOpen) and not na(newYorkSessionBarClose)))
 bool inLondonNewYorkOverlap = inLondonNow and inNewYorkNow
 bool asiaSessionStart = inAsiaNow and (barstate.isfirst or not inAsiaNow[1])
 bool asiaSessionEnd = sessionsAvailableOnChart and not inAsiaNow and inAsiaNow[1]
@@ -1351,6 +1361,7 @@ var float overlapRunningHigh = na
 var float overlapRunningLow = na
 var float overlapOpeningPrice = na
 var int overlapStartBar = na
+var bool sessionBoundaryWarningShown = false
 
 bool bullishBreakerCreated = false
 bool bearishBreakerCreated = false
@@ -1378,7 +1389,7 @@ if oneMitigationSourcePivot
     array.push(mitigationPivotBars, bar_index - pivotLength)
     array.push(mitigationPivotTops, high[pivotLength])
     array.push(mitigationPivotBottoms, low[pivotLength])
-    while array.size(mitigationPivotTypes) > maxMitigationPivotHistory
+    while array.size(mitigationPivotTypes) > effectiveMitigationPivotHistory
         array.shift(mitigationPivotTypes)
         array.shift(mitigationPivotBars)
         array.shift(mitigationPivotTops)
@@ -1717,6 +1728,10 @@ if barstate.isconfirmed and weeklyReferenceSupported and track52WeekRange and ne
 
 // Session opening prices are tracked from the first in-session chart bar.
 // Completed session highs/lows are added only after the session has ended.
+if barstate.isconfirmed and sessionBoundaryMisaligned and not sessionBoundaryWarningShown
+    f_add_label(bar_index, close, "Session boundary misalignment · only fully contained chart candles are included; align chart timeframe with session hours for exact opens/extremes", false, false)
+    sessionBoundaryWarningShown := true
+
 if barstate.isconfirmed
     if asiaSessionStart
         asiaRunningHigh := high
