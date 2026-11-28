@@ -31,6 +31,7 @@ A breaker is the origin zone of a move that actually breaks market structure. A 
 - Track the relevant block-boundary break, opposite-side mitigation/retest, continuation BOS, failed-retest reversal, invalidation and expiry.
 - A retest without BOS is a valid separately labelled event.
 - Unbroken-origin, retest-wait and post-retest timeouts are independent and measured in chart bars. Expiry is distinct from far-boundary reclaim invalidation and failed-retest reversal.
+- After retest, only a BOS in the new direction qualifies as continuation; CHoCH alone does not. If full-boundary reclaim and another post-retest outcome occur on the same chart bar, invalidation takes precedence.
 
 ### Failed breaker reversal
 After a breaker boundary is broken and price returns to retest it:
@@ -93,7 +94,7 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 - Direction-matched bullish/bearish three-candle first-leg FVG scan. Bullish patterns retain bullish FVGs; bearish patterns retain bearish FVGs. Gaps already midpoint-mitigated before pattern confirmation are not retained. Active zones are tracked to 50% mitigation. Zone state and mitigation alerts continue when FVG drawing visibility is disabled; hidden boxes use transparent styling.
 - FVG boxes are created retrospectively when the fourth pivot confirms the pattern, then anchored to the historical gap candles. The FVG creation alert occurs at pattern confirmation, not at the gap candle.
 - Breaker origin modes: Automatic (full range if within threshold, otherwise last opposing candle), Full range only, Last opposing candle only, Both. Width is configurable in percent or ticks. Swing or internal breaks qualify the move; the origin is the latest confirmed swing pivot candle.
-- Breaker boundary-break, opposite-side retest, continuation-BOS, failed-retest, expiry and invalidation state transitions. Three separate timeouts are chart-bar based. Expiry and invalidation stop the block's extension and further lifecycle processing.
+- Breaker boundary-break, opposite-side retest, continuation-BOS, failed-retest, expiry and invalidation state transitions. Post-retest continuation requires a BOS, not a CHoCH. Full-boundary reclaim invalidation takes precedence over continuation and failed-retest outcomes when they coincide on one bar. Three separate timeouts are chart-bar based. Expiry and invalidation stop the block's extension and further lifecycle processing.
 - Historical breaker-origin indexing is rejected with its own alert when the pivot anchor exceeds the conservative 4,997-bar history window, preventing an out-of-buffer source-candle reference.
 - Managed label, pivot, break-event, breaker and FVG collections are bounded.
 
