@@ -51,7 +51,7 @@ def valid_htf_slots(slots: list[TimeframeSlot], chart_seconds: int) -> list[bool
 
 
 def htf_consensus(
-    directions: list[int],
+    directions: list[int | None],
     all_enabled_slots_valid: bool = True,
 ) -> int:
     """Return strong direction only when all enabled HTF slots agree non-neutral."""
@@ -105,6 +105,32 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         self.assertEqual(htf_consensus([1, 1, -1]), 0)
         self.assertEqual(htf_consensus([1, 0, 1]), 0)
         self.assertEqual(htf_consensus([1, 1], all_enabled_slots_valid=False), 0)
+
+    def test_timeframe_aliases_with_equal_seconds_are_duplicates(self):
+        # Inputs such as "60" and "1H" normalize to the same 3,600 seconds.
+        self.assertEqual(
+            valid_ltf_slots([TimeframeSlot(True, 3600), TimeframeSlot(True, 3600)], 14400),
+            [True, False],
+        )
+        self.assertEqual(
+            valid_htf_slots([TimeframeSlot(True, 86400), TimeframeSlot(True, 86400)], 300),
+            [True, False],
+        )
+
+    def test_unavailable_htf_direction_is_treated_as_neutral(self):
+        self.assertEqual(htf_consensus([1, None]), 0)
+        self.assertEqual(htf_consensus([-1, None]), 0)
+
+    def test_pine_duplicate_guards_compare_normalized_seconds(self):
+        source = self._source()
+        self.assertIn("timeframe.in_seconds(entryLowerTimeframe2) == timeframe.in_seconds(entryLowerTimeframe1)", source)
+        self.assertIn("timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe4)", source)
+        self.assertIn("timeframe.in_seconds(htfBiasTimeframe2) == timeframe.in_seconds(htfBiasTimeframe1)", source)
+        self.assertIn("timeframe.in_seconds(htfBiasTimeframe5) == timeframe.in_seconds(htfBiasTimeframe4)", source)
+
+    def test_pine_neutralizes_unavailable_htf_slot_direction(self):
+        source = self._source()
+        self.assertIn("if na(slotDirection) or slotDirection == 0", source)
 
     def test_neutral_or_conflicting_htf_context_does_not_create_directional_bias(self):
         self.assertEqual(htf_consensus([0, 0]), 0)
