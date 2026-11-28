@@ -1181,7 +1181,7 @@ if barstate.isconfirmed and trackHtf1Structure and htf1IsHigher
         string htf1SwingAlertText = f_render_htf_event_mask(htf1SwingMask, htf1StructureEventHigh, htf1StructureEventLow, "HTF 1", htf1Timeframe, showHtf1StructureBreaks, false)
         string htf1InternalAlertText = f_render_htf_event_mask(htf1InternalMask, htf1StructureEventHigh, htf1StructureEventLow, "HTF 1", htf1Timeframe, showHtf1StructureBreaks, true)
         if enableHtfStructureAlerts
-            htfContextAlertMessages += "HTF 1 " + htf1Timeframe + " source-time " + str.tostring(htf1StructureEventTime) + ": "
+            htfContextAlertMessages += "HTF 1 " + htf1Timeframe + " source-time " + str.format_time(htf1StructureEventTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ": "
             htfContextAlertMessages += htf1SwingAlertText + htf1InternalAlertText
         lastHtf1StructureEventTime := htf1StructureEventTime
 
@@ -1213,7 +1213,7 @@ if barstate.isconfirmed and trackHtf2Structure and htf2IsHigher
         string htf2SwingAlertText = f_render_htf_event_mask(htf2SwingMask, htf2StructureEventHigh, htf2StructureEventLow, "HTF 2", htf2Timeframe, showHtf2StructureBreaks, false)
         string htf2InternalAlertText = f_render_htf_event_mask(htf2InternalMask, htf2StructureEventHigh, htf2StructureEventLow, "HTF 2", htf2Timeframe, showHtf2StructureBreaks, true)
         if enableHtfStructureAlerts
-            htfContextAlertMessages += "HTF 2 " + htf2Timeframe + " source-time " + str.tostring(htf2StructureEventTime) + ": "
+            htfContextAlertMessages += "HTF 2 " + htf2Timeframe + " source-time " + str.format_time(htf2StructureEventTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ": "
             htfContextAlertMessages += htf2SwingAlertText + htf2InternalAlertText
         lastHtf2StructureEventTime := htf2StructureEventTime
 
@@ -1245,7 +1245,7 @@ if barstate.isconfirmed and trackHtf3Structure and htf3IsHigher
         string htf3SwingAlertText = f_render_htf_event_mask(htf3SwingMask, htf3StructureEventHigh, htf3StructureEventLow, "HTF 3", htf3Timeframe, showHtf3StructureBreaks, false)
         string htf3InternalAlertText = f_render_htf_event_mask(htf3InternalMask, htf3StructureEventHigh, htf3StructureEventLow, "HTF 3", htf3Timeframe, showHtf3StructureBreaks, true)
         if enableHtfStructureAlerts
-            htfContextAlertMessages += "HTF 3 " + htf3Timeframe + " source-time " + str.tostring(htf3StructureEventTime) + ": "
+            htfContextAlertMessages += "HTF 3 " + htf3Timeframe + " source-time " + str.format_time(htf3StructureEventTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ": "
             htfContextAlertMessages += htf3SwingAlertText + htf3InternalAlertText
         lastHtf3StructureEventTime := htf3StructureEventTime
 
@@ -1259,7 +1259,7 @@ if barstate.isconfirmed and htf1IsHigher and not na(htf1FvgCreatedTime) and (na(
         if showHtfFvgLabels
             f_add_label(bar_index, (htf1FvgTop + htf1FvgBottom) / 2.0, "HTF 1 · " + htf1Timeframe + " " + (htf1FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf1FvgId), htf1FvgDirection == 1, false)
         if enableHtfFvgAlerts
-            htfContextAlertMessages += "HTF 1 " + htf1Timeframe + " " + (htf1FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf1FvgId) + " created; bounds " + str.tostring(htf1FvgBottom, format.mintick) + "–" + str.tostring(htf1FvgTop, format.mintick) + "; source close " + str.tostring(htf1FvgCreatedTime) + ". "
+            htfContextAlertMessages += "HTF 1 " + htf1Timeframe + " " + (htf1FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf1FvgId) + " created; bounds " + str.tostring(htf1FvgBottom, format.mintick) + "–" + str.tostring(htf1FvgTop, format.mintick) + "; source close " + str.format_time(htf1FvgCreatedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
     lastHtf1FvgCreatedTime := htf1FvgCreatedTime
 
 if barstate.isconfirmed and htf2IsHigher and not na(htf2FvgCreatedTime) and (na(lastHtf2FvgCreatedTime) or htf2FvgCreatedTime != lastHtf2FvgCreatedTime)
@@ -1270,7 +1270,7 @@ if barstate.isconfirmed and htf2IsHigher and not na(htf2FvgCreatedTime) and (na(
         if showHtfFvgLabels
             f_add_label(bar_index, (htf2FvgTop + htf2FvgBottom) / 2.0, "HTF 2 · " + htf2Timeframe + " " + (htf2FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf2FvgId), htf2FvgDirection == 1, false)
         if enableHtfFvgAlerts
-            htfContextAlertMessages += "HTF 2 " + htf2Timeframe + " " + (htf2FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf2FvgId) + " created; bounds " + str.tostring(htf2FvgBottom, format.mintick) + "–" + str.tostring(htf2FvgTop, format.mintick) + "; source close " + str.tostring(htf2FvgCreatedTime) + ". "
+            htfContextAlertMessages += "HTF 2 " + htf2Timeframe + " " + (htf2FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf2FvgId) + " created; bounds " + str.tostring(htf2FvgBottom, format.mintick) + "–" + str.tostring(htf2FvgTop, format.mintick) + "; source close " + str.format_time(htf2FvgCreatedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
     lastHtf2FvgCreatedTime := htf2FvgCreatedTime
 
 if barstate.isconfirmed and htf3IsHigher and not na(htf3FvgCreatedTime) and (na(lastHtf3FvgCreatedTime) or htf3FvgCreatedTime != lastHtf3FvgCreatedTime)
@@ -1281,7 +1281,7 @@ if barstate.isconfirmed and htf3IsHigher and not na(htf3FvgCreatedTime) and (na(
         if showHtfFvgLabels
             f_add_label(bar_index, (htf3FvgTop + htf3FvgBottom) / 2.0, "HTF 3 · " + htf3Timeframe + " " + (htf3FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf3FvgId), htf3FvgDirection == 1, false)
         if enableHtfFvgAlerts
-            htfContextAlertMessages += "HTF 3 " + htf3Timeframe + " " + (htf3FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf3FvgId) + " created; bounds " + str.tostring(htf3FvgBottom, format.mintick) + "–" + str.tostring(htf3FvgTop, format.mintick) + "; source close " + str.tostring(htf3FvgCreatedTime) + ". "
+            htfContextAlertMessages += "HTF 3 " + htf3Timeframe + " " + (htf3FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf3FvgId) + " created; bounds " + str.tostring(htf3FvgBottom, format.mintick) + "–" + str.tostring(htf3FvgTop, format.mintick) + "; source close " + str.format_time(htf3FvgCreatedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
     lastHtf3FvgCreatedTime := htf3FvgCreatedTime
 
 if barstate.isconfirmed and array.size(htfFvgBoxes) > 0
