@@ -35,7 +35,7 @@ TradingView overlay indicator project using Pine Script v6.
 
 ## Not implemented yet
 
-Developing/provisional signals; broader imbalance and displacement classification; conventional order/rejection/reclaimed/FVG-associated block families; general per-module MTF structure/momentum-zone projection and independent timeframe overlays; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; complete independent annotation styles; and integrated replay/repaint validation. Three HTF liquidity-reference slots and one configurable LTF entry-confirmation pass are present, but the broader MTF system is not.
+Developing/provisional signals; broader imbalance classification beyond the current FVG/displacement evidence; conventional order/rejection/reclaimed/FVG-associated block families; general per-module MTF structure/momentum-zone projection and independent timeframe overlays; confluence scoring; explicit parent-leg IDs/lineage for FVG and momentum zones; stable IDs for structure pivots/events and future block families; persistent annotation records and preservation workflow; complete independent annotation styles; and integrated replay/repaint validation. Three HTF liquidity-reference slots and one configurable LTF entry-confirmation pass are present, but the broader MTF system is not.
 
 ## Current signal and validation policy
 
