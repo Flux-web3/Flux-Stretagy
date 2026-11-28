@@ -275,7 +275,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - P-22: Projected FVG alerts do not alter the existing LTF entry-confirmation alert or claim that a trade was executed.
 - P-23: Existing Option A/Option B qualification, entry-OB selection, parent sweep requirement and protected Option B extreme remain unchanged.
 - P-24: Displacement candle-body/ATR evidence is not converted into a drawable zone until zone bounds and lifecycle semantics are defined.
-- P-25: Resource audit confirms 11 `request.security()` call sites, four `request.security_lower_tf()` call sites, 101 combined tuple elements (80 existing + three seven-field LTF tuples), and a 390/400 worst-case box budget after projected drawing is implemented.
+- P-25: Static source audit confirms 11 `request.security()` call sites, four `request.security_lower_tf()` call sites, 101 combined tuple elements (80 existing + three seven-field LTF tuples), and a configured 390/400 worst-case box budget. TradingView compilation and replay remain required.
 - P-26: LTF history truncation/intrabar plan limits are visible and do not silently imply complete historical coverage.
 - P-27: Timestamp deduplication prevents duplicate processing but does not claim immutable provider intrabars; historical/realtime/reload differences are disclosed and checked during replay.
 
