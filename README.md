@@ -36,6 +36,8 @@ Committed in the Pine scaffold: confirmed swing/internal pivots; swing and inter
 
 Not yet implemented: broader imbalance/displacement classification beyond FVGs, MTF projection, breaker/mitigation blocks, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
 
+**Signal policy:** Current pivot, BOS/CHoCH, double-leg and FVG lifecycle events are gated on confirmed chart bars. A separate developing/provisional signal layer is not implemented yet.
+
 **Validation status:** The Pine source has been committed and statically reviewed, but has not been compiled or replay-tested in TradingView. The scaffold is not release-ready.
 
 ## Architecture
