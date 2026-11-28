@@ -250,7 +250,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - A-15: The source remains at 63 `alertcondition()` plot counts and two dynamic `alert()` call sites; the two dynamic calls do not add plot counts.
 - A-16: All nine HTF FVG arrays (box handle plus ID, slot, direction, top, bottom, midpoint, host creation bar and source confirmation time) remain aligned during insertion, oldest-record eviction and midpoint removal.
 
-## Independent lower-timeframe parent-leg FVG projection — planned, not implemented
+## Independent lower-timeframe parent-leg FVG projection — implemented, not TradingView-validated
 - P-01: LTF projection slots 1, 2 and 3 can each be enabled/disabled independently; changing one slot does not change another slot's configuration or records.
 - P-02: Each slot has its own timeframe and visibility control; the same timeframe selected in two slots creates independent slot records and IDs.
 - P-03: A selected projection timeframe strictly lower than the chart timeframe is accepted; equal or higher selections show a diagnostic and produce no projection.
@@ -293,3 +293,18 @@ A module is not release-complete until it compiles in TradingView, all applicabl
 - P-34: Strict bullish and bearish three-candle FVG inequalities are applied independently in each slot; equal boundaries do not create candidates.
 - P-35: Candidate ledger eviction shifts every companion field together and never exceeds the configured per-slot maximum.
 - P-36: Realtime-to-history and reload tests disclose provider-feed revisions; timestamp deduplication is not treated as proof of immutable source history.
+
+- P-37: Option A projected FVGs associate only with the first-leg interval, even when the parent setup's BOS occurs in either leg.
+- P-38: Option B projected FVGs associate only with the second-leg interval; first-leg FVG candidates cannot be substituted.
+- P-39: A candidate must be direction-matched and its first-candle open through third-candle close must be fully contained in the selected parent-leg interval; partial overlap is rejected.
+- P-40: A source candidate midpoint-mitigated before parent setup confirmation is excluded from projection.
+- P-41: Parent confirmation uses the candidate ledgers after current host-bar intrabars have been processed; a source FVG formed earlier in the current host bar can be associated if otherwise eligible.
+- P-42: Projected boxes use `xloc.bar_time`, with left edge at the first source candle open and initial right edge at the third source candle close.
+- P-43: The projected-zone ID sequence is monotonic and shared across all slots; identical source timeframes in different slots remain separate identities.
+- P-44: A single source candidate may associate with distinct confirmed parent setups without overwriting either parent lineage; no duplicate is created for the same slot/source-confirmation/parent-setup combination.
+- P-45: The combined active projected-zone cap never exceeds 30 (default 15); eviction deletes the oldest box and shifts every companion array together.
+- P-46: The host bar that confirms the parent setup is not used as post-association mitigation evidence; midpoint mitigation begins on a later confirmed host bar.
+- P-47: Bullish projected zones mitigate at their 50% midpoint when a later confirmed host-bar low reaches it; bearish zones use the corresponding high test. Mitigation deletes the active box and its aligned records.
+- P-48: Creation and mitigation dynamic alerts report slot, selected timeframe, direction, projected zone ID, parent setup ID, bounds and source timestamps; they are context annotations, not entry/execution alerts.
+- P-49: Projected LTF FVG creation and mitigation do not change parent Option A/Option B qualification, the selected entry OB, the existing LTF entry scanner or its alert.
+- P-50: If the parent leg's source chart `time_close` is unavailable or its interval cannot be resolved, no projected association is made from an inferred duration.
