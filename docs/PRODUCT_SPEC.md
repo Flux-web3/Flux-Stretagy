@@ -99,7 +99,7 @@ A feature is complete only with a qualification rule, lifecycle/invalidation rul
 
 - First-leg FVG creation and 50% mitigation have separate alert conditions.
 - Breaker origins now support four user-selectable modes. The default automatic mode keeps the full swing-origin candle range when within the configured width threshold and falls back to the last opposing candle when too wide. Both mode tracks both candidate ranges independently.
-- Breaker lifecycle now has separate configurable expiry windows for unbroken origins, broken blocks awaiting retest, and retested setups awaiting resolution. Optional full-boundary reclaim invalidation has its own event and alert.
+- Breaker lifecycle now has separate configurable chart-bar expiry windows for unbroken origins, broken blocks awaiting retest, and retested setups awaiting resolution. Optional full-boundary reclaim invalidation has its own event and alert. Terminal states stop extending and are not processed again.
 
 - The current scaffold emits pivot, BOS/CHoCH, double-leg and FVG lifecycle events only on confirmed chart bars. A developing/provisional visual layer is still pending; current output should not be described as showing developing signals.
 - Separate swing and internal CHoCH alert conditions are available in addition to wick/close break alerts.
