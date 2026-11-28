@@ -202,6 +202,42 @@ f_first_leg_momentum(int firstBar, int lastBar, int direction, int maxScanBars, 
                     hasDirectionalFvg := true
     [hasDirectionalFvg, hasDirectionalDisplacement]
 
+// First-leg entry OB: the last opposing candle immediately before the earliest
+// qualifying momentum impulse. This is deliberately distinct from breaker blocks
+// and causal mitigation blocks.
+f_find_first_leg_origin_ob(int firstBar, int lastBar, int direction, int maxScanBars, float atrMultiple, float minBodyShare) =>
+    int scanStart = math.max(math.max(firstBar, lastBar - maxScanBars + 1), bar_index - 4997)
+    int impulseStartBar = na
+    if scanStart <= lastBar
+        for candleBar = scanStart to lastBar
+            int offset = bar_index - candleBar
+            float candleBody = math.abs(close[offset] - open[offset])
+            float candleRange = math.max(high[offset] - low[offset], syminfo.mintick)
+            float candleAtr = ta.atr(14)[offset]
+            bool directionalCandle = direction == 1 ? close[offset] > open[offset] : close[offset] < open[offset]
+            bool displacement = directionalCandle and not na(candleAtr) and candleBody >= candleAtr * atrMultiple and candleBody / candleRange >= minBodyShare
+            bool directionalGap = false
+            if candleBar >= firstBar + 2
+                directionalGap := direction == 1 ? low[offset] > high[offset + 2] : low[offset + 2] > high[offset]
+            if na(impulseStartBar) and displacement
+                impulseStartBar := candleBar
+            if na(impulseStartBar) and directionalGap
+                impulseStartBar := candleBar - 2
+    int originBar = na
+    float originTop = na
+    float originBottom = na
+    if not na(impulseStartBar)
+        int originSearchStart = math.max(math.max(firstBar - 1, impulseStartBar - 20), bar_index - 4997)
+        if originSearchStart < impulseStartBar
+            for candidateBar = originSearchStart to impulseStartBar - 1
+                int candidateOffset = bar_index - candidateBar
+                bool opposingCandle = direction == 1 ? close[candidateOffset] < open[candidateOffset] : close[candidateOffset] > open[candidateOffset]
+                if opposingCandle
+                    originBar := candidateBar
+                    originTop := high[candidateOffset]
+                    originBottom := low[candidateOffset]
+    [originBar, originTop, originBottom]
+
 // Swing pivots and classifications.
 float pHigh = ta.pivothigh(high, pivotLength, pivotLength)
 float pLow = ta.pivotlow(low, pivotLength, pivotLength)
@@ -1274,6 +1310,9 @@ int maxFirstLegMomentumBars = input.int(200, "Maximum first-leg momentum scan ba
 float firstLegDisplacementAtrMultiple = input.float(1.0, "First-leg displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G4)
 float firstLegDisplacementBodyShare = input.float(0.65, "First-leg minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=G4)
 int maxAnchorSweepAgeBars = input.int(500, "Maximum liquidity-sweep age before first leg", minval=20, maxval=5000, group=G4)
+bool showFirstLegEntryOrderBlocks = input.bool(true, "Show first-leg entry order blocks", group=G4)
+int maxFirstLegEntryBlocks = input.int(20, "Maximum tracked first-leg entry blocks", minval=5, maxval=30, group=G4)
+int maxFirstLegEntryBlockLifeBars = input.int(300, "Expire first-leg entry blocks after bars", minval=20, maxval=5000, group=G4)
 
 var array<int> dlTypes = array.new<int>()
 var array<float> dlPrices = array.new<float>()
@@ -1291,6 +1330,21 @@ var array<int> firstLegFvgIds = array.new<int>()
 var array<int> firstLegFvgCreatedBars = array.new<int>()
 var array<float> firstLegFvgMidpoints = array.new<float>()
 var array<int> firstLegFvgDirections = array.new<int>()
+
+var array<box> firstLegEntryObBoxes = array.new<box>()
+var array<int> firstLegEntryObIds = array.new<int>()
+var array<int> firstLegEntryObParentSweepIds = array.new<int>()
+var array<int> firstLegEntryObDirections = array.new<int>()
+var array<float> firstLegEntryObTops = array.new<float>()
+var array<float> firstLegEntryObBottoms = array.new<float>()
+var array<int> firstLegEntryObCreatedBars = array.new<int>()
+var array<int> firstLegEntryObStates = array.new<int>() // 0 waiting, 1 retested, 2 invalidated, 3 expired
+var int nextFirstLegEntryObId = 1
+bool firstLegEntryObCreated = false
+bool firstLegEntryObRetested = false
+bool firstLegEntryObInvalidated = false
+bool firstLegEntryObExpired = false
+
 bool firstLegBullFvgCreated = false
 bool firstLegBearFvgCreated = false
 
