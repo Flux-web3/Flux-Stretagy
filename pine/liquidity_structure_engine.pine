@@ -1392,6 +1392,10 @@ bool bullishLiquidityAnchoredPattern = false
 bool bearishLiquidityAnchoredPattern = false
 bool bullishFirstLegMomentumQualified = false
 bool bearishFirstLegMomentumQualified = false
+bool bullishSecondLegMomentumQualified = false
+bool bearishSecondLegMomentumQualified = false
+bool bullishOptionBSetupConfirmed = false
+bool bearishOptionBSetupConfirmed = false
 var array<box> firstLegFvgBoxes = array.new<box>()
 var array<int> firstLegFvgIds = array.new<int>()
 var array<int> firstLegFvgCreatedBars = array.new<int>()
@@ -1569,7 +1573,9 @@ if oneNewPivot
             lastBullPatternEnd := b3
             lastBullPatternSweepId := bullishAnchorSweepId
             bullishLiquidityAnchoredPattern := true
-            bullishFirstLegMomentumQualified := true
+            bullishFirstLegMomentumQualified := not bullUseOptionB
+            bullishSecondLegMomentumQualified := bullUseOptionB and bullSecondLegMomentumOk
+            bullishOptionBSetupConfirmed := bullUseOptionB
             int bullEntryObOffset = bar_index - bullChosenObOriginBar
             int bullObInitialState = 0
             int bullObResolutionBar = na
@@ -1631,7 +1637,7 @@ if oneNewPivot
             if bullObInitialState == 1 and showDoubleLegs
                 f_add_label(bullObResolutionBar, bullChosenObTop, "First-leg OB #" + str.tostring(bullEntryObId) + " · already retested", true, false)
             if bullObInitialState == 2 and showDoubleLegs
-                f_add_label(bullObResolutionBar, bullChosenObBottom, "First-leg OB #" + str.tostring(bullEntryObId) + " · already invalidated", true, false)
+                f_add_label(bullObResolutionBar, bullChosenObBottom, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · already invalidated", true, false)
             float firstLegRange = v1 - v0
             float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
             float retracePrice = v1 - firstLegRange * retracementRatio
@@ -1658,7 +1664,9 @@ if oneNewPivot
             lastBearPatternEnd := b3
             lastBearPatternSweepId := bearishAnchorSweepId
             bearishLiquidityAnchoredPattern := true
-            bearishFirstLegMomentumQualified := true
+            bearishFirstLegMomentumQualified := not bearUseOptionB
+            bearishSecondLegMomentumQualified := bearUseOptionB and bearSecondLegMomentumOk
+            bearishOptionBSetupConfirmed := bearUseOptionB
             int bearEntryObOffset = bar_index - bearChosenObOriginBar
             int bearObInitialState = 0
             int bearObResolutionBar = na
@@ -1720,7 +1728,7 @@ if oneNewPivot
             if bearObInitialState == 1 and showDoubleLegs
                 f_add_label(bearObResolutionBar, bearChosenObBottom, "First-leg OB #" + str.tostring(bearEntryObId) + " · already retested", false, false)
             if bearObInitialState == 2 and showDoubleLegs
-                f_add_label(bearObResolutionBar, bearChosenObTop, "First-leg OB #" + str.tostring(bearEntryObId) + " · already invalidated", false, false)
+                f_add_label(bearObResolutionBar, bearChosenObTop, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · already invalidated", false, false)
             float firstLegRange = v0 - v1
             float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
             float retracePrice = v1 + firstLegRange * retracementRatio
@@ -1782,21 +1790,21 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                 box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
                 firstLegEntryObInvalidated := true
                 if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, "First-leg OB #" + str.tostring(entryObId) + " · invalidated · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · invalidated · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
             else if entryObTouched
                 array.set(firstLegEntryObStates, entryObIndex, 1)
                 box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
                 box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
                 firstLegEntryObRetested := true
                 if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, "First-leg OB #" + str.tostring(entryObId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                    f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
             else if entryObExpired
                 array.set(firstLegEntryObStates, entryObIndex, 3)
                 box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
                 box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
                 firstLegEntryObExpired := true
                 if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, "First-leg OB #" + str.tostring(entryObId) + " · expired · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · expired · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
 
 bool firstLegFvgMitigated = false
 // Active first-leg FVG zones remain visible until 50% mitigation. Delete in reverse
@@ -1848,8 +1856,10 @@ alertcondition(firstLegEntryObCreated, "Qualified entry order block created", "A
 alertcondition(optionBProtectedExtremeBroken, "Option B protected second-leg extreme broken", "Option B invalidated because price broke its protected second-leg higher low / lower high: {{ticker}} {{interval}}")
 alertcondition(optionBSupportLiquidityTaken, "Option B watched liquidity reference taken", "The tracked liquidity reference on the protected side of an Option B second leg was consumed or broken: {{ticker}} {{interval}}")
 alertcondition(firstLegEntryObRetested, "Qualified entry order block reached", "Price returned to the selected Option A first-leg or Option B second-leg entry order block: {{ticker}} {{interval}}")
-alertcondition(firstLegEntryObInvalidated, "First-leg origin order block invalidated", "Price broke the far boundary of a first-leg origin order block: {{ticker}} {{interval}}")
-alertcondition(firstLegEntryObExpired, "First-leg origin order block expired", "A first-leg origin order block expired without a retest: {{ticker}} {{interval}}")
+alertcondition(firstLegEntryObInvalidated, "Qualified entry order block invalidated", "Price broke the far boundary of the selected Option A or Option B entry order block: {{ticker}} {{interval}}")
+alertcondition(firstLegEntryObExpired, "Qualified entry order block expired", "The selected Option A or Option B entry order block expired without a retest: {{ticker}} {{interval}}")
+alertcondition(bullishOptionBSetupConfirmed, "Bullish Option B parent setup confirmed", "Bullish Option B confirmed: first leg had no BOS/momentum; second leg supplied BOS and momentum with protected higher low: {{ticker}} {{interval}}")
+alertcondition(bearishOptionBSetupConfirmed, "Bearish Option B parent setup confirmed", "Bearish Option B confirmed: first leg had no BOS/momentum; second leg supplied BOS and momentum with protected lower high: {{ticker}} {{interval}}")
 alertcondition(firstLegFvgMitigated, "First-leg FVG 50% mitigated", "A first-leg FVG reached 50% mitigation: {{ticker}} {{interval}}")
 alertcondition(not na(lastBullPatternEnd) and bar_index == lastBullPatternEnd + pivotLength, "Bullish double-leg confirmed", "Bullish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 alertcondition(not na(lastBearPatternEnd) and bar_index == lastBearPatternEnd + pivotLength, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
