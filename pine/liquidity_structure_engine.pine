@@ -655,7 +655,7 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
             else
                 mitigationSourceUnavailable := true
                 if showBlockLifecycleLabels
-                    f_add_label(targetRetestBar, na, "Breaker #" + str.tostring(targetId) + " retested · no confirmed causal swing pivot", approachDirection == 1, false)
+                    f_add_label(bar_index, close, "Breaker #" + str.tostring(targetId) + " retested · no confirmed causal swing pivot", approachDirection == 1, false)
             array.remove(pendingMitigationTargetIds, pendingIndex)
             array.remove(pendingMitigationBreakBars, pendingIndex)
             array.remove(pendingMitigationRetestBars, pendingIndex)
