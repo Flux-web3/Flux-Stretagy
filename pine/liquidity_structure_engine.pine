@@ -2431,8 +2431,8 @@ if oneNewPivot
         // A BOS must occur inside leg one or leg two, not only during the intervening retracement.
         if bullSetupQualified and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
             int bullParentSetupId = nextParentSetupId
-            int bullLegStartBar = bullUseOptionB ? b2 : b0
-            int bullLegEndBar = bullUseOptionB ? b3 : b1
+            int bullLegStartBar = bullOptionBQualified ? b2 : b0
+            int bullLegEndBar = bullOptionBQualified ? b3 : b1
             int bullLegStartOffset = bar_index - bullLegStartBar
             int bullLegEndOffset = bar_index - bullLegEndBar
             int bullLegStartTime = bullLegStartOffset >= 0 and bullLegStartOffset <= 4999 ? time[bullLegStartOffset] : na
@@ -2541,8 +2541,8 @@ if oneNewPivot
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
         if bearSetupQualified and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
             int bearParentSetupId = nextParentSetupId
-            int bearLegStartBar = bearUseOptionB ? b2 : b0
-            int bearLegEndBar = bearUseOptionB ? b3 : b1
+            int bearLegStartBar = bearOptionBQualified ? b2 : b0
+            int bearLegEndBar = bearOptionBQualified ? b3 : b1
             int bearLegStartOffset = bar_index - bearLegStartBar
             int bearLegEndOffset = bar_index - bearLegEndBar
             int bearLegStartTime = bearLegStartOffset >= 0 and bearLegStartOffset <= 4999 ? time[bearLegStartOffset] : na
