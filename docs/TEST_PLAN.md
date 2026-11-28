@@ -1,112 +1,103 @@
 # Validation Plan
 
-Tests are chart-scenario based. Reproduce in TradingView Bar Replay and, where possible, compare against synthetic OHLC fixtures in a reference model.
+## Execution status
 
-## Structure
-- S-01: Pivot appears only after configured right-side bars.
-- S-02: Wick crosses swing high but closes below: wick BOS only.
-- S-03: Close crosses swing high: close BOS; labels remain distinct.
+The cases below are planned validation scenarios, not completed TradingView test evidence. The current source has received static review only. Every implemented case still requires Pine Editor compilation and TradingView Bar Replay before it can be marked passed.
+
+## Structure — implemented, not replay-tested
+- S-01: A swing pivot is confirmed only after the configured right-side bars.
+- S-02: A wick crosses a swing high but closes below it; wick break only.
+- S-03: A candle closes above a swing high; close-break event is distinct from wick event.
 - S-04: Mirror S-02/S-03 for bearish breaks.
-- S-05: Opposing structural break produces CHoCH under explicit trend-state rules.
-- S-06: Internal and swing structures can differ without overwriting each other.
+- S-05: An opposing break is classified as CHoCH under the current directional-state rules.
+- S-06: Swing and internal directional states can differ without overwriting one another.
+- S-07: Hiding swing annotations does not stop swing detection, double-leg qualification or alerts.
+- S-08: Hiding internal annotations does not stop internal detection or alerts.
+- S-09: Internal HH/HL/LH/LL classification and internal CHoCH remain independent of swing bias.
+- S-10: Pivot, structure-break and alert events are committed only on chart-bar confirmation.
+- S-11: With CHoCH labels hidden, CHoCH alerts and event classification remain correct and no CHoCH is relabelled as BOS.
+- S-12: Wick/close CHoCH alerts match pre-event bias and direction.
 
-## Double legs
-- D-01: Bullish low-high-higher-low-higher-high.
-- D-02: Bearish high-low-lower-high-lower-low.
-- D-03: First leg breaks structure; pattern remains valid.
-- D-04: Second leg breaks structure; pattern remains valid.
-- D-05: First-leg momentum zones link to parent leg and project to selected execution timeframe.
-- D-06: First-leg retracement is correct; second-leg retracement is not output.
-- D-07: LTF zone interaction is not mislabelled as confirmed entry.
+## Double legs and first-leg FVG — implemented, not replay-tested unless marked pending
+- D-01: Bullish low → high → higher low → higher high sequence.
+- D-02: Bearish high → low → lower high → lower low inverse sequence.
+- D-03: A qualifying bullish break in the first directional leg qualifies the bullish pattern.
+- D-04: A qualifying bullish break in the second directional leg qualifies the bullish pattern.
+- D-05: Mirror D-03/D-04 for bearish patterns.
+- D-06: A break occurring only in the intervening pullback does not qualify the pattern.
+- D-07: The pattern confirms only after the fourth pivot is confirmed.
+- D-08: A break after the fourth pivot candle but before its right-bar confirmation completes does not qualify that pattern.
+- D-09: First-leg retracement is measured from the first impulse range to the third pivot; no second-leg retracement is output.
+- D-10: The retracement default is 50% and updates with the user input.
+- D-11: Simultaneous high and low pivot confirmation is not arbitrarily ordered into a four-pivot sequence.
+- D-12: Pivot and break-event histories remain bounded.
+- D-13: Bullish and bearish FVG scans inspect only the first leg, not the second leg.
+- D-14: An FVG already at or beyond 50% mitigation before pattern confirmation is not retained as active.
+- D-15: An active FVG is retained until its midpoint is reached, then removed from active tracking and emits a mitigation event.
+- D-16: FVG scan length, validation age and active-zone count remain bounded.
+- D-17: Hiding double-leg labels does not disable pattern detection or its confirmation alert.
+- D-18: Hiding FVG drawings does not disable FVG tracking, midpoint mitigation or mitigation alerts.
+- D-19: The FVG creation alert occurs on fourth-pivot pattern confirmation, although the box is anchored to the historical gap candles.
+- D-20: Parent-leg IDs are attached to first-leg zones. **Pending implementation.**
+- D-21: Broader imbalance/displacement classification is distinguished from three-candle FVG detection. **Pending implementation.**
+- D-22: User-selected lower-timeframe projection and zone interaction work without presenting an interaction as a confirmed entry. **Pending implementation.**
 
-## Breaker and mitigation
-- B-01: Origin is not qualified until move breaks structure.
-- B-02: Qualified breaker boundary remains tracked.
-- B-03: Boundary break creates opposite-side retest watch.
-- B-04: Retest without BOS is annotated.
+## Breaker lifecycle — implemented first pass, not replay-tested
+- B-01: A breaker origin is not created until a qualifying structural break occurs.
+- B-02: The qualified origin zone remains tracked before its later boundary break.
+- B-03: Boundary break starts the opposite-side retest watch.
+- B-04: A retest without BOS is separately annotated and alerted.
 - B-05: Retest plus new-direction BOS is separately classified.
-- B-06: Retest, no new-direction BOS, then breach of newly created opposing extreme flags original-direction continuation.
-- B-07: Automatic origin mode selects full swing-pivot candle range when at or below the configured width threshold.
-- B-08: Automatic origin mode selects the last opposing candle when the full pivot-candle range exceeds the threshold.
-- B-09: Automatic mode with no qualifying opposing candle raises the origin-rejected alert and creates no oversized fallback block.
-- B-10: Full-range-only mode retains the full pivot-candle range even when it exceeds the automatic threshold.
-- B-11: Last-opposing-only mode uses the last directionally opposing candle, and reports failure when none exists within the scan limit.
-- B-12: Both mode creates and independently tracks the full-range and last-opposing-candle candidates.
-- B-13: Percent width is measured against the originating candle close; tick width uses the symbol minimum tick.
-- B-14: Internal structure break can qualify a breaker origin; same-bar swing/internal and wick/close events do not duplicate the same origin level.
-- B-15: The active-block cap removes the oldest block and keeps all parallel state arrays aligned.
-- B-16: An unbroken origin expires only after its configured age limit.
-- B-17: A boundary-broken block expires if no opposite-side retest occurs within the retest window.
-- B-18: A retested setup expires if neither continuation BOS nor failed-retest reversal occurs within the post-retest window.
-- B-19: Optional far-boundary reclaim invalidates a broken/retested setup and emits a separate invalidation event.
-- B-20: Invalidation is not misclassified as expiry or failed-retest reversal.
+- B-06: Retest, no new-direction BOS, then breach of the newly created opposing extreme flags a potential resumption in the original direction.
+- B-07: Automatic mode selects the full swing-pivot candle range when within the configured width.
+- B-08: Automatic mode falls back to the last opposing candle when the full range is too wide.
+- B-09: Automatic mode with no eligible opposing candle rejects the oversized origin and creates no fallback block.
+- B-10: Full-range-only mode retains the full range even when wider than the automatic threshold.
+- B-11: Last-opposing-only mode finds the directionally opposing candle within the scan limit or reports failure.
+- B-12: Both mode tracks full-range and last-opposing candidates independently, deduplicating a same-candle origin.
+- B-13: Percent width uses originating-candle close as denominator; tick width uses `syminfo.mintick`.
+- B-14: Internal breaks can qualify a breaker; same-bar swing/internal and wick/close triggers do not duplicate the same origin level.
+- B-15: The active-block cap removes the oldest block and keeps every parallel state array aligned.
+- B-16: An unbroken origin expires after more than its configured chart-bar age.
+- B-17: A broken block expires after more than its retest-wait limit if no retest occurs.
+- B-18: A retested setup expires after more than its post-retest limit if neither continuation nor failed-retest reversal occurs.
+- B-19: Optional far-boundary reclaim invalidates a broken/retested setup and emits a distinct invalidation event.
+- B-20: Invalidation is not classified as expiry or failed-retest reversal.
 - B-21: Terminal blocks stop extending and are not processed again.
-- B-22: Expiry and invalidation alerts fire on the chart bar where the first matching transition occurs; simultaneous matching blocks share the bar-level alert condition.
-- B-23: All three expiry windows count chart bars (not elapsed clock time or exchange sessions) and are independently configurable.
-- B-24: A block created on the current bar is not immediately evaluated for a boundary break or expiry on that same bar.
-- B-25: A block that reaches a terminal state is excluded from subsequent expiry, invalidation, retest and BOS checks.
-- M-01: Identify target block being mitigated.
-- M-02: Identify causal move and its origin block.
-- M-03: Qualify mitigation block only when causal relationship is established.
-- M-04: Preserve source-target link through lifecycle changes.
+- B-22: Expiry/invalidation alerts occur on the transition bar; multiple matching blocks can share one bar-level alert condition.
+- B-23: All three expiry windows count chart bars, not elapsed clock time or trading sessions.
+- B-24: A block created on the current bar is not evaluated for boundary break or expiry on that same bar.
+- B-25: Terminal states are excluded from all later expiry, invalidation, retest and BOS checks.
+- B-26: A breaker source pivot older than the conservative history window is rejected with a dedicated alert and no out-of-buffer indexing.
 
-## Liquidity
-- L-01: Prior daily high/low tracked independently.
-- L-02: Taking PDH does not remove untouched PDL.
-- L-03: Wick sweep/reclaim differs from close breakout.
+## Mitigation blocks — pending implementation
+- M-01: Identify the target block being mitigated.
+- M-02: Identify the causal move that reaches the target.
+- M-03: Identify and qualify the origin/source block of that causal move.
+- M-04: Preserve a stable source-target link through independent lifecycle changes.
+
+## Liquidity — pending implementation
+- L-01: Prior daily high and low are tracked independently.
+- L-02: Taking PDH does not remove untouched PDL, and vice versa.
+- L-03: Wick sweep/reclaim is distinct from wick break/hold and close breakout.
 - L-04: Swept reference is marked consumed.
-- L-05: Actionable sweep zone remains visible after sweep.
-- L-06: Sweep zone ends only on configured resolution/invalidation/expiry.
-- L-07: Sessions use configured timezone and handle DST where applicable.
-- L-08: Reset restores standard sessions.
+- L-05: Actionable sweep zone remains visible after the reference is swept.
+- L-06: Sweep zone ends only on its configured resolution, invalidation or expiry.
+- L-07: Session timezone and daylight-saving transitions are handled correctly.
+- L-08: Reset restores the standard session defaults.
 
-## MTF and annotations
-- T-01: Multiple timeframes selectable.
-- T-02: Confirmed HTF event appears only after source HTF confirmation.
-- T-03: No lookahead leakage.
-- T-04: Per-timeframe toggles independent.
-- A-01: Annotation families independently toggleable.
-- A-02: Text and style inputs update drawings.
+## MTF and annotation controls — pending implementation
+- T-01: Users can select multiple timeframes.
+- T-02: Confirmed HTF events appear only after the source HTF bar confirms.
+- T-03: No lookahead leakage or historical/realtime mismatch is introduced.
+- T-04: Per-timeframe visibility controls are independent.
+- A-01: Annotation families have independent visibility controls.
+- A-02: Supported text/style inputs update drawings without changing detection.
 - A-03: Cleanup removes resolved automatic annotations.
-- A-04: Preserved annotation survives cleanup.
-- A-05: Object caps respected in dense history.
-- A-06: No false claim of native click-to-clone.
+- A-04: Preserved annotations survive cleanup.
+- A-05: Object budgets remain within declared limits in dense history.
+- A-06: Documentation does not promise native click-to-clone.
 
 ## Release gate
-A module is not complete until scenarios are replay-tested, repaint behaviour inspected, object limits exercised and deviations documented.
 
-## Double-leg implementation additions
-- D-01: Bullish low-high-higher-low-higher-high sequence confirms only after fourth pivot confirmation.
-- D-02: Bearish high-low-lower-high-lower-low inverse.
-- D-03: A qualifying bullish structure break during the first leg qualifies the completed bullish sequence.
-- D-04: A qualifying bullish structure break during the second leg qualifies the completed bullish sequence.
-- D-05: Mirror D-03/D-04 for bearish sequences.
-- D-06: A break after the fourth pivot candle but during its right-bar confirmation delay does not qualify that sequence.
-- D-07: First-leg retracement is measured from first-leg endpoint to third pivot; second-leg retracement is not output.
-- D-08: Retracement reference defaults to 50% and changes with the input.
-- D-09: Same-bar high and low pivot ambiguity is not arbitrarily ordered into a four-pivot pattern.
-- D-10: Break-event history and pivot history remain bounded.
-- D-11: First-leg FVG/imbalance/displacement zones link to the parent leg (pending implementation).
-- D-12: LTF zone interaction is not mislabelled as confirmed entry (pending implementation).
-
-- D-13: Bullish and bearish FVGs are detected only within the first leg, not the second leg.
-- D-14: FVGs already 50%-mitigated before pattern confirmation are not drawn as active.
-- D-15: Active first-leg FVGs remain visible until midpoint mitigation, then are removed.
-- D-16: FVG scan length, age validation and active box count remain bounded.
-
-- S-08: Hiding swing labels does not stop swing break state, double-leg qualification or alerts.
-- S-09: Hiding internal annotations does not stop internal break state or alerts.
-- S-10: Internal HH/HL/LH/LL classification and internal CHoCH are independent of swing bias.
-
-- D-17: A BOS occurring only during the pullback between the first and second directional legs does not qualify the double-leg pattern.
-- D-18: A BOS inside either directional leg qualifies the pattern, provided the four-pivot sequence is confirmed.
-
-- D-19: Hiding double-leg labels does not disable pattern detection or its alert.
-- D-20: Hiding first-leg FVG boxes does not disable FVG detection or its alert.
-
-- D-22: Each active first-leg FVG emits a mitigation event when price reaches its midpoint; no event is emitted for an already-mitigated historical gap filtered at creation.
-
-- S-11: Swing/internal pivot, BOS and CHoCH events are committed only at chart-bar confirmation; no transient intrabar close-break alert is emitted.
-- S-12: Separate swing/internal CHoCH alerts match the pre-event directional bias and wick/close mode.
-
-- D-23: An internal BOS in either directional leg qualifies the pattern even when no swing BOS occurs; the inverse bearish case is also covered.
+A module is not release-complete until it compiles in TradingView, all applicable scenarios are replay-tested, confirmed/developing timing is inspected, repaint behaviour is checked, and object/runtime limits are exercised. Any discrepancy must be fixed in source and the complete audit restarted before marking a case passed.
