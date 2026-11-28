@@ -136,3 +136,13 @@ Decision: Do not make TradingView Premium Bar Replay a prerequisite for developm
 **Consequences:** The three HTF projection slots remain independent. The regime filter cannot manufacture parent sweep, Option A/B momentum/BOS, or protected-extreme evidence, and it does not change the selected entry-OB leg. Neutral/ambiguous HTF conditions do not impose a directional countertrend gate. “Scalp-only” is a classification; execution targets, stops, holding duration and exits are not enforced by this indicator.
 
 **Validation:** Independent Python contract tests cover aligned, neutral, countertrend accepted/rejected, missing evidence, sequence order and invalid timeframe. These tests do not establish Pine compiler or TradingView runtime correctness.
+
+## ADR-034 — LTF entry event ordering around pivot confirmation
+
+**Status:** Corrected in the LTF entry scanner; reference-model and source-order tests added. TradingView compilation and chart-runtime validation remain outstanding.
+
+**Decision:** On each confirmed LTF source candle, evaluate liquidity-sweep and close-BOS conditions against the short-term pivots that were already confirmed before that candle. Only after those current-candle events have been processed may the scanner install a pivot whose right-side confirmation completes on that candle. The newly installed pivot is eligible for sweep/BOS events beginning with the next LTF source candle.
+
+**Rationale:** A source candle can confirm an older pivot while also sweeping or closing through the previously active reference. Replacing the prior reference before processing that candle can erase a valid sweep or BOS event. The scanner must preserve causal event ordering without allowing a pivot to be acted on before its confirmation.
+
+**Consequences:** LTF pivot history, sequence numbers, Option A/Option B parent qualification, entry-OB selection, FVG matching, and the host-chart-close alert boundary remain unchanged. The Python suite models the state transition and checks source-code ordering, but it does not execute Pine. TradingView Pine Editor and chart validation remain the authoritative runtime checks.
