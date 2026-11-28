@@ -1469,6 +1469,7 @@ if barstate.isconfirmed and array.size(mitigationBoxes) > 0
                 if showBlockLifecycleLabels
                     f_add_label(bar_index, sourceDirection == 1 ? sourceTop : sourceBottom, "Mitigation #" + str.tostring(sourceBlockId) + " · mitigated · target " + targetBlockType + " #" + str.tostring(targetBlockId), sourceDirection == 1, false)
 
+alertcondition(equalLiquidityPoolCreated, "Equal high/low liquidity pool created", "A configured equal-high or equal-low liquidity pool was confirmed: {{ticker}} {{interval}}")
 alertcondition(liquidityWickSweep, "Liquidity wick sweep/reclaim", "A tracked liquidity reference was wicked and reclaimed: {{ticker}} {{interval}}")
 alertcondition(liquidityWickBreakHold, "Liquidity wick break/hold", "Price wicked through a liquidity reference and held beyond it: {{ticker}} {{interval}}")
 alertcondition(liquidityCloseBreakout, "Liquidity close breakout", "A tracked liquidity reference was broken by candle close: {{ticker}} {{interval}}")
