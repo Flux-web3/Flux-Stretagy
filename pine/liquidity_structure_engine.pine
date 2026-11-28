@@ -3064,6 +3064,43 @@ if barstate.isfirst
     if trackLtf3Projection and not ltf3ProjectionValid
         f_add_label(bar_index, close, "LTF projection slot 3 must be strictly lower than chart timeframe", false, false)
 
+// Projected LTF FVG zones are active only after their parent setup confirms.
+// Skip the creation host bar: its OHLC occurred before the host-bar-close parent
+// confirmation and cannot be used as post-association mitigation evidence.
+bool ltfProjectedFvgMitigated = false
+if barstate.isconfirmed and array.size(ltfProjectedFvgBoxes) > 0
+    for projectedIndex = array.size(ltfProjectedFvgBoxes) - 1 to 0 by -1
+        int projectedCreatedBar = array.get(ltfProjectedFvgCreatedBars, projectedIndex)
+        int projectedDirection = array.get(ltfProjectedFvgDirections, projectedIndex)
+        float projectedMidpoint = array.get(ltfProjectedFvgMidpoints, projectedIndex)
+        bool postAssociationMidpointReached = bar_index > projectedCreatedBar and (projectedDirection == 1 ? low <= projectedMidpoint : high >= projectedMidpoint)
+        if postAssociationMidpointReached
+            int projectedId = array.get(ltfProjectedFvgIds, projectedIndex)
+            int projectedSlot = array.get(ltfProjectedFvgSlots, projectedIndex)
+            string projectedTimeframe = array.get(ltfProjectedFvgTimeframes, projectedIndex)
+            float projectedTop = array.get(ltfProjectedFvgTops, projectedIndex)
+            float projectedBottom = array.get(ltfProjectedFvgBottoms, projectedIndex)
+            int projectedParentId = array.get(ltfProjectedFvgParentSetupIds, projectedIndex)
+            int projectedSourceStart = array.get(ltfProjectedFvgSourceStartTimes, projectedIndex)
+            int projectedSourceConfirmed = array.get(ltfProjectedFvgSourceConfirmedTimes, projectedIndex)
+            box.delete(array.get(ltfProjectedFvgBoxes, projectedIndex))
+            array.remove(ltfProjectedFvgBoxes, projectedIndex)
+            array.remove(ltfProjectedFvgIds, projectedIndex)
+            array.remove(ltfProjectedFvgSlots, projectedIndex)
+            array.remove(ltfProjectedFvgTimeframes, projectedIndex)
+            array.remove(ltfProjectedFvgDirections, projectedIndex)
+            array.remove(ltfProjectedFvgTops, projectedIndex)
+            array.remove(ltfProjectedFvgBottoms, projectedIndex)
+            array.remove(ltfProjectedFvgMidpoints, projectedIndex)
+            array.remove(ltfProjectedFvgParentSetupIds, projectedIndex)
+            array.remove(ltfProjectedFvgSourceStartTimes, projectedIndex)
+            array.remove(ltfProjectedFvgSourceConfirmedTimes, projectedIndex)
+            array.remove(ltfProjectedFvgCreatedBars, projectedIndex)
+            ltfProjectedFvgMitigated := true
+            if enableLtfProjectionAlerts
+                string mitigationMessage = (projectedDirection == 1 ? "Bullish" : "Bearish") + " projected LTF FVG midpoint mitigated | " + syminfo.ticker + " | slot " + str.tostring(projectedSlot) + " | source timeframe " + projectedTimeframe + " | zone #" + str.tostring(projectedId) + " | bounds " + str.tostring(projectedBottom, format.mintick) + "–" + str.tostring(projectedTop, format.mintick) + " | parent setup #" + str.tostring(projectedParentId) + " | source " + str.format_time(projectedSourceStart, "yyyy-MM-dd HH:mm", syminfo.timezone) + " to " + str.format_time(projectedSourceConfirmed, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | host mitigation " + str.format_time(time_close, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | analytical annotation only."
+                alert(mitigationMessage, alert.freq_all)
+
 bool firstLegFvgMitigated = false
 // Active first-leg FVG zones remain visible until 50% mitigation. Delete in reverse
 // index order so array removals do not shift entries that are still to be checked.
