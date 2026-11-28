@@ -250,6 +250,34 @@ The cases below are planned validation scenarios, not completed TradingView test
 - A-15: The source remains at 63 `alertcondition()` plot counts and two dynamic `alert()` call sites; the two dynamic calls do not add plot counts.
 - A-16: All nine HTF FVG arrays (box handle plus ID, slot, direction, top, bottom, midpoint, host creation bar and source confirmation time) remain aligned during insertion, oldest-record eviction and midpoint removal.
 
+## Independent lower-timeframe parent-leg FVG projection — planned, not implemented
+- P-01: LTF projection slots 1, 2 and 3 can each be enabled/disabled independently; changing one slot does not change another slot's configuration or records.
+- P-02: Each slot has its own timeframe and visibility control; the same timeframe selected in two slots creates independent slot records and IDs.
+- P-03: A selected projection timeframe strictly lower than the chart timeframe is accepted; equal or higher selections show a diagnostic and produce no projection.
+- P-04: Invalid projection timeframes do not fall back to chart-timeframe candles and do not silently become HTF requests.
+- P-05: Each stream uses `request.security_lower_tf()` and receives ordered source intrabar timestamps/OHLC/ATR; it does not use a single-sample `request.security()` call for LTF detection.
+- P-06: Every source intrabar timestamp is processed once, in chronological order, including multiple intrabars within one host chart bar.
+- P-07: Bullish FVG uses strict source LTF `low > high[2]`; equality creates no zone.
+- P-08: Bearish FVG uses strict source LTF `low[2] > high`; equality creates no zone.
+- P-09: LTF FVG detection is performed entirely on the requested source timeframe; chart-timeframe OHLC must not be mixed into the three-candle definition.
+- P-10: An FVG is associated with Option A only when its first, middle and confirmation candles are all contained within the Option A first-leg interval.
+- P-11: An FVG is associated with Option B only when its full three-candle interval is contained within the Option B second-leg interval; first-leg non-momentum is preserved.
+- P-12: An FVG that only partially overlaps a qualifying leg is not associated with that parent setup.
+- P-13: A projected FVG receives its parent setup ID only after the parent setup confirms; projection cannot create or qualify a parent setup.
+- P-14: An LTF FVG already midpoint-mitigated before parent setup confirmation is excluded at association time.
+- P-15: A projected active zone is mitigated at the existing 50% midpoint rule; bullish and bearish directions mirror correctly.
+- P-16: Hiding a projected zone does not disable detection, parent association, ID allocation or mitigation tracking.
+- P-17: Zone boxes use source-time coordinates and remain correctly anchored across chart timeframe changes/reloads; no bar-index conversion drift is introduced.
+- P-18: The combined cap of 30 projected zones applies across all three slots; oldest-record eviction deletes its box and shifts every companion array in lockstep.
+- P-19: Projected-zone IDs are monotonic and run-scoped across slots; they are not promised to survive reloads.
+- P-20: Deduplication uses slot + source confirmation timestamp + parent setup ID; overlapping parent setups retain distinct lineage records where applicable.
+- P-21: Dynamic creation/mitigation alerts identify slot, timeframe, direction, zone ID, parent setup ID, bounds and source timestamps, and emit only on confirmed host-chart bars.
+- P-22: Projected FVG alerts do not alter the existing LTF entry-confirmation alert or claim that a trade was executed.
+- P-23: Existing Option A/Option B qualification, entry-OB selection, parent sweep requirement and protected Option B extreme remain unchanged.
+- P-24: Displacement candle-body/ATR evidence is not converted into a drawable zone until zone bounds and lifecycle semantics are defined.
+- P-25: Resource audit confirms 14 `request.security()` call sites, four `request.security_lower_tf()` call sites, 98 combined tuple elements and a 390/400 worst-case box budget after implementation.
+- P-26: LTF history truncation/intrabar plan limits are visible and do not silently imply complete historical coverage.
+
 ## Release gate
 
 A module is not release-complete until it compiles in TradingView, all applicable scenarios are replay-tested, confirmed/developing timing is inspected, repaint behaviour is checked, and object/runtime limits are exercised. Any discrepancy must be fixed in source and the complete audit restarted before marking a case passed.
