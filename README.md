@@ -34,7 +34,9 @@ Build a configurable TradingView indicator that connects structural events, the 
 
 Committed in the Pine scaffold: confirmed swing/internal pivots; swing and internal HH/HL/LH/LL labels; independent swing/internal BOS/CHoCH classification; separate swing/internal wick and close break flags, with detection independent of visual toggles; basic bullish/bearish double-leg detection from alternating confirmed swing pivots; either-leg internal-or-swing BOS association within the two directional leg intervals, excluding the intervening pullback; and configurable first-leg retracement (default 50%). The first-leg scan also detects bullish/bearish three-candle FVGs, filters gaps already mitigated to 50% within its validation window, and retains active zones until midpoint mitigation, with separate FVG creation and 50% mitigation alerts.
 
-Not yet implemented: broader imbalance/displacement classification beyond FVGs, MTF projection, breaker/mitigation blocks, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
+Implemented in the current scaffold: breaker-origin selection with automatic full-range-first behaviour and last-opposing-candle fallback for an oversized origin range; user-selectable full-only, last-opposing-only and both modes; percent/tick width threshold; swing/internal break qualification; bounded block storage; boundary-break and opposite-side retest tracking; post-break extreme monitoring; continuation-BOS and failed-retest reversal alerts.
+
+Not yet implemented: broader imbalance/displacement classification beyond FVGs, MTF projection, causal source-target mitigation-block relationships, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
 
 **Signal policy:** Current pivot, BOS/CHoCH, double-leg and FVG lifecycle events are gated on confirmed chart bars. A separate developing/provisional signal layer is not implemented yet.
 
@@ -60,6 +62,8 @@ Not yet implemented: broader imbalance/displacement classification beyond FVGs, 
 - Pivot length: 3 (configurable).
 - Historical display: active/valid only.
 - FVG mitigation: 50% penetration.
+- Breaker origin: automatic (recommended) — full swing-pivot candle range unless wider than the configured maximum, then last opposing candle.
+- Breaker maximum origin width: 0.35% of the originating candle close by default; user can switch to ticks and adjust the threshold.
 - Sessions: standard defaults with automatic timezone-aware behaviour; custom sessions supported; one-click reset-to-default control.
 - MTF: user selects one or more timeframes.
 - Confluence scoring: enabled.
