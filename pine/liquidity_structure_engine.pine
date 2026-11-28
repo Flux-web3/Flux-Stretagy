@@ -1134,6 +1134,16 @@ if barstate.isconfirmed and array.size(mitigationBoxes) > 0
                 if showBlockLifecycleLabels
                     f_add_label(bar_index, sourceDirection == 1 ? sourceTop : sourceBottom, "Mitigation #" + str.tostring(sourceBlockId) + " · mitigated · target " + targetBlockType + " #" + str.tostring(targetBlockId), sourceDirection == 1, false)
 
+alertcondition(liquidityWickSweep, "Liquidity wick sweep/reclaim", "A tracked liquidity reference was wicked and reclaimed: {{ticker}} {{interval}}")
+alertcondition(liquidityWickBreakHold, "Liquidity wick break/hold", "Price wicked through a liquidity reference and held beyond it: {{ticker}} {{interval}}")
+alertcondition(liquidityCloseBreakout, "Liquidity close breakout", "A tracked liquidity reference was broken by candle close: {{ticker}} {{interval}}")
+alertcondition(liquidityWickAmbiguous, "Liquidity two-sided wick ambiguity", "An open reference was wicked on both sides within one candle; directional order is ambiguous: {{ticker}} {{interval}}")
+alertcondition(liquiditySweepFollowThrough, "Liquidity sweep follow-through", "A sweep zone received directional displacement or a matching BOS within the follow-through window: {{ticker}} {{interval}}")
+alertcondition(actionableSweepMitigated, "Actionable sweep zone mitigated", "Price returned to the configured mitigation depth of an actionable sweep zone: {{ticker}} {{interval}}")
+alertcondition(actionableSweepInvalidated, "Actionable sweep zone invalidated", "Price broke beyond the far boundary of an actionable sweep zone: {{ticker}} {{interval}}")
+alertcondition(actionableSweepExpired, "Actionable sweep zone expired", "An actionable sweep zone expired before mitigation: {{ticker}} {{interval}}")
+alertcondition(actionableSweepOverflow, "Actionable sweep zone limit reached", "The oldest actionable sweep zone was removed to maintain the configured object limit: {{ticker}} {{interval}}")
+
 alertcondition(mitigationBlockCreated, "Causal mitigation block created", "A swing-origin source block was linked to the target zone it drove price into: {{ticker}} {{interval}}")
 alertcondition(mitigationBlockMitigated, "Causal mitigation block mitigated", "Price returned to a causal mitigation source block: {{ticker}} {{interval}}")
 alertcondition(mitigationBlockInvalidated, "Causal mitigation block invalidated", "Price broke the far boundary of a causal mitigation source block: {{ticker}} {{interval}}")
