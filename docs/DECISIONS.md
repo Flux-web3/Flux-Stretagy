@@ -16,7 +16,7 @@ Decision: A breaker is the origin zone of a move that demonstrably breaks struct
 Decision: After boundary break and retest, if no BOS occurs in the new direction and price takes the newly created opposing extreme, flag potential continuation in the original breaker direction.
 
 ## ADR-006 — Mitigation block
-Decision: A mitigation block is the origin of the move that causes another block to be mitigated. Store an explicit source-target relationship. A generic last-opposing-candle heuristic is insufficient.
+Decision: A mitigation block is the origin zone of the move that causes another block to be mitigated. Store an explicit source-target relationship and do not substitute a generic last-opposing-candle heuristic. The first implementation attributes the source to the most recent confirmed swing pivot of the approach direction strictly between the target break and retest, uses that pivot candle's full range, and rejects the relationship if no eligible pivot exists. This attribution is deterministic but remains a first-pass model, not proof of exclusive causation.
 
 ## ADR-007 — Actionable liquidity zones
 Decision: A sweep consumes the reference level but creates a separate actionable sweep zone that remains visible until its tradeability lifecycle ends.
