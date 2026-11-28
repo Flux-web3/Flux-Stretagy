@@ -161,6 +161,7 @@ if barstate.isconfirmed and not na(pLow)
         f_add_label(bar_index - pivotLength, pLow, tag, true, true)
 
 // Separate event booleans; wick and close may both occur on one candle.
+// Break histories below contain BOS events only; CHoCH remains independently labelled and alerted.
 bool swWickUp = barstate.isconfirmed and not na(lastHigh) and not highWickDone and high > lastHigh
 bool swCloseUp = barstate.isconfirmed and not na(lastHigh) and not highCloseDone and close > lastHigh
 bool swWickDown = barstate.isconfirmed and not na(lastLow) and not lowWickDone and low < lastLow
@@ -168,36 +169,40 @@ bool swCloseDown = barstate.isconfirmed and not na(lastLow) and not lowCloseDone
 int biasBeforeCurrentBreaks = swingBias
 
 if swWickUp
-    array.push(bullBreakBars, bar_index)
-    if array.size(bullBreakBars) > maxBreakMemory
-        array.shift(bullBreakBars)
+    if biasBeforeCurrentBreaks != -1
+        array.push(bullBreakBars, bar_index)
+        if array.size(bullBreakBars) > maxBreakMemory
+            array.shift(bullBreakBars)
     highWickDone := true
     if showSwing and showWickBreaks and (showChoch or biasBeforeCurrentBreaks != -1)
         string eventText = biasBeforeCurrentBreaks == -1 ? "Wick CHoCH ↑" : "Wick BOS ↑"
         f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swCloseUp
-    array.push(bullBreakBars, bar_index)
-    if array.size(bullBreakBars) > maxBreakMemory
-        array.shift(bullBreakBars)
+    if biasBeforeCurrentBreaks != -1
+        array.push(bullBreakBars, bar_index)
+        if array.size(bullBreakBars) > maxBreakMemory
+            array.shift(bullBreakBars)
     highCloseDone := true
     if showSwing and showCloseBreaks and (showChoch or biasBeforeCurrentBreaks != -1)
         string eventText = biasBeforeCurrentBreaks == -1 ? "Close CHoCH ↑" : "Close BOS ↑"
         f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swWickDown
-    array.push(bearBreakBars, bar_index)
-    if array.size(bearBreakBars) > maxBreakMemory
-        array.shift(bearBreakBars)
+    if biasBeforeCurrentBreaks != 1
+        array.push(bearBreakBars, bar_index)
+        if array.size(bearBreakBars) > maxBreakMemory
+            array.shift(bearBreakBars)
     lowWickDone := true
     if showSwing and showWickBreaks and (showChoch or biasBeforeCurrentBreaks != 1)
         string eventText = biasBeforeCurrentBreaks == 1 ? "Wick CHoCH ↓" : "Wick BOS ↓"
         f_add_label(bar_index, low, eventText, false, false)
     swingBias := -1
 if swCloseDown
-    array.push(bearBreakBars, bar_index)
-    if array.size(bearBreakBars) > maxBreakMemory
-        array.shift(bearBreakBars)
+    if biasBeforeCurrentBreaks != 1
+        array.push(bearBreakBars, bar_index)
+        if array.size(bearBreakBars) > maxBreakMemory
+            array.shift(bearBreakBars)
     lowCloseDone := true
     if showSwing and showCloseBreaks and (showChoch or biasBeforeCurrentBreaks != 1)
         string eventText = biasBeforeCurrentBreaks == 1 ? "Close CHoCH ↓" : "Close BOS ↓"
@@ -243,36 +248,40 @@ bool inCloseDown = barstate.isconfirmed and not na(lastILow) and not iLowCloseDo
 int internalBiasBeforeCurrentBreaks = internalBias
 
 if inWickUp
-    array.push(internalBullBreakBars, bar_index)
-    if array.size(internalBullBreakBars) > maxBreakMemory
-        array.shift(internalBullBreakBars)
+    if internalBiasBeforeCurrentBreaks != -1
+        array.push(internalBullBreakBars, bar_index)
+        if array.size(internalBullBreakBars) > maxBreakMemory
+            array.shift(internalBullBreakBars)
     iHighWickDone := true
     if showInternal and showWickBreaks and (showChoch or internalBiasBeforeCurrentBreaks != -1)
         string internalEventText = internalBiasBeforeCurrentBreaks == -1 ? "Internal wick CHoCH ↑" : "Internal wick BOS ↑"
         f_add_label(bar_index, high, internalEventText, true, false)
     internalBias := 1
 if inCloseUp
-    array.push(internalBullBreakBars, bar_index)
-    if array.size(internalBullBreakBars) > maxBreakMemory
-        array.shift(internalBullBreakBars)
+    if internalBiasBeforeCurrentBreaks != -1
+        array.push(internalBullBreakBars, bar_index)
+        if array.size(internalBullBreakBars) > maxBreakMemory
+            array.shift(internalBullBreakBars)
     iHighCloseDone := true
     if showInternal and showCloseBreaks and (showChoch or internalBiasBeforeCurrentBreaks != -1)
         string internalEventText = internalBiasBeforeCurrentBreaks == -1 ? "Internal close CHoCH ↑" : "Internal close BOS ↑"
         f_add_label(bar_index, high, internalEventText, true, false)
     internalBias := 1
 if inWickDown
-    array.push(internalBearBreakBars, bar_index)
-    if array.size(internalBearBreakBars) > maxBreakMemory
-        array.shift(internalBearBreakBars)
+    if internalBiasBeforeCurrentBreaks != 1
+        array.push(internalBearBreakBars, bar_index)
+        if array.size(internalBearBreakBars) > maxBreakMemory
+            array.shift(internalBearBreakBars)
     iLowWickDone := true
     if showInternal and showWickBreaks and (showChoch or internalBiasBeforeCurrentBreaks != 1)
         string internalEventText = internalBiasBeforeCurrentBreaks == 1 ? "Internal wick CHoCH ↓" : "Internal wick BOS ↓"
         f_add_label(bar_index, low, internalEventText, false, false)
     internalBias := -1
 if inCloseDown
-    array.push(internalBearBreakBars, bar_index)
-    if array.size(internalBearBreakBars) > maxBreakMemory
-        array.shift(internalBearBreakBars)
+    if internalBiasBeforeCurrentBreaks != 1
+        array.push(internalBearBreakBars, bar_index)
+        if array.size(internalBearBreakBars) > maxBreakMemory
+            array.shift(internalBearBreakBars)
     iLowCloseDone := true
     if showInternal and showCloseBreaks and (showChoch or internalBiasBeforeCurrentBreaks != 1)
         string internalEventText = internalBiasBeforeCurrentBreaks == 1 ? "Internal close CHoCH ↓" : "Internal close BOS ↓"
@@ -585,7 +594,7 @@ if oneNewPivot
                 if (breakBar >= b0 and breakBar <= b1) or (breakBar >= b2 and breakBar <= b3)
                     bearBreakInEitherLeg := true
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
-        // A break must occur inside leg one or leg two, not only during the intervening retracement.
+        // A BOS must occur inside leg one or leg two, not only during the intervening retracement.
         if bullishSequence and bullBreakInEitherLeg and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
             lastBullPatternEnd := b3
             float firstLegRange = v1 - v0
