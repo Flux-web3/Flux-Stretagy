@@ -23,6 +23,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - S-16: With swing/internal annotations hidden, two-sided wick detection remains active and its ambiguity alert is still available.
 - S-17: Dedicated swing/internal BOS alerts cover bullish/bearish wick and close breaks separately and use the pre-event bias to exclude CHoCH.
 - S-18: BOS alerts, CHoCH alerts and generic directional break alerts remain independently selectable; two-sided wick ambiguity does not trigger a directional wick BOS alert.
+- S-19: Count all plot-producing calls, including `alertcondition()`; the script must remain below TradingView's 64 plot-count ceiling after future alert and visual additions.
 
 ## Double legs and first-leg FVG — implemented, not replay-tested unless marked pending
 - D-01: Bullish low → high → higher low → higher high sequence.
