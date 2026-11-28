@@ -569,8 +569,8 @@ if oneNewPivot
         int b1 = array.get(dlBars, n - 3)
         int b2 = array.get(dlBars, n - 2)
         int b3 = array.get(dlBars, n - 1)
-        bool bullishSequence = t0 == -1 and t1 == 1 and t2 == -1 and t3 == 1 and v2 > v0 and v3 > v1
-        bool bearishSequence = t0 == 1 and t1 == -1 and t2 == 1 and t3 == -1 and v2 < v0 and v3 < v1
+        bool bullishSequence = t0 == -1 and t1 == 1 and t2 == -1 and t3 == 1 and v2 > v0 and v2 < v1 and v3 > v1
+        bool bearishSequence = t0 == 1 and t1 == -1 and t2 == 1 and t3 == -1 and v2 < v0 and v2 > v1 and v3 < v1
         bool bullBreakInEitherLeg = false
         bool bearBreakInEitherLeg = false
         if array.size(bullBreakBars) > 0
