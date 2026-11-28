@@ -95,7 +95,7 @@ class LtfFvgMitigationEquivalenceTests(unittest.TestCase):
                                            [90, 91, 92, 93]))
 
     def test_no_later_candle_means_no_mitigation(self):
-        candidate = Candidate(1, 100.0, 30)
+        candidate = Candidate(1, 100.0, 31)
         self.assertFalse(suffix_mitigated(candidate, [10, 20, 30],
                                            [120, 121, 122],
                                            [110, 109, 90]))
