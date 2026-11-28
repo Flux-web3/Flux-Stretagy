@@ -921,6 +921,8 @@ bool trackLtf3Projection = input.bool(false, "Track LTF projection slot 3", grou
 string ltf3ProjectionTimeframe = input.timeframe("5", "Timeframe 3", group=G12, inline="lp3")
 bool showLtf3Projection = input.bool(true, "Show slot 3", group=G12)
 int maxLtfFvgCandidatesPerSlot = input.int(100, "Maximum retained source FVG candidates per slot", minval=20, maxval=300, group=G12, tooltip="Bounded pre-association source ledger. Oldest candidates are evicted first; the ledger does not imply unlimited lower-timeframe history.")
+int maxActiveLtfProjectedFvgs = input.int(30, "Maximum active projected LTF FVG zones (all slots)", minval=5, maxval=30, group=G12, tooltip="One combined cap across all three projection slots. Oldest active projected zone is evicted first.")
+bool enableLtfProjectionAlerts = input.bool(true, "Enable projected LTF FVG alert() events", group=G12, tooltip="Uses Any alert() function call. Creation and midpoint mitigation are reported at confirmed host-chart bar close.")
 
 bool entryTimeframeValid = not na(timeframe.in_seconds(entryLowerTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe) <= timeframe.in_seconds(timeframe.period)
 [entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr] = request.security_lower_tf(syminfo.tickerid, entryLowerTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
@@ -2177,6 +2179,17 @@ bool bearishSecondLegMomentumQualified = false
 bool bullishOptionBSetupConfirmed = false
 bool bearishOptionBSetupConfirmed = false
 var int nextParentSetupId = 1
+var array<int> nextLtfProjectedZoneId = array.new<int>(1, 1)
+var array<box> ltfProjectedFvgBoxes = array.new<box>()
+var array<int> ltfProjectedFvgIds = array.new<int>()
+var array<int> ltfProjectedFvgSlots = array.new<int>()
+var array<int> ltfProjectedFvgDirections = array.new<int>()
+var array<float> ltfProjectedFvgTops = array.new<float>()
+var array<float> ltfProjectedFvgBottoms = array.new<float>()
+var array<float> ltfProjectedFvgMidpoints = array.new<float>()
+var array<int> ltfProjectedFvgParentSetupIds = array.new<int>()
+var array<int> ltfProjectedFvgSourceStartTimes = array.new<int>()
+var array<int> ltfProjectedFvgSourceConfirmedTimes = array.new<int>()
 var array<int> nextFvgZoneId = array.new<int>(1, 1)
 var array<box> firstLegFvgBoxes = array.new<box>()
 var array<int> firstLegFvgIds = array.new<int>()
@@ -2221,6 +2234,17 @@ bool optionBSupportLiquidityTaken = false
 
 bool firstLegBullFvgCreated = false
 bool firstLegBearFvgCreated = false
+
+// Projection source ledgers are processed only on confirmed host bars. This avoids
+// committing provisional intrabar state during realtime rollback; feed revisions
+// across reloads remain possible and are documented separately.
+if barstate.isconfirmed and trackLtf1Projection and ltf1ProjectionValid
+    f_process_ltf_fvg_candidates(ltf1ProjectionTimes, ltf1ProjectionCloseTimes, ltf1ProjectionHighs, ltf1ProjectionLows, ltf1ProjectionLastProcessed, ltf1ProjectionPriorTimes, ltf1ProjectionPriorCloseTimes, ltf1ProjectionPriorHighs, ltf1ProjectionPriorLows, ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, ltf1CandidateMitigatedTimes, maxLtfFvgCandidatesPerSlot)
+if barstate.isconfirmed and trackLtf2Projection and ltf2ProjectionValid
+    f_process_ltf_fvg_candidates(ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionLastProcessed, ltf2ProjectionPriorTimes, ltf2ProjectionPriorCloseTimes, ltf2ProjectionPriorHighs, ltf2ProjectionPriorLows, ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, ltf2CandidateMitigatedTimes, maxLtfFvgCandidatesPerSlot)
+if barstate.isconfirmed and trackLtf3Projection and ltf3ProjectionValid
+    f_process_ltf_fvg_candidates(ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionLastProcessed, ltf3ProjectionPriorTimes, ltf3ProjectionPriorCloseTimes, ltf3ProjectionPriorHighs, ltf3ProjectionPriorLows, ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, ltf3CandidateMitigatedTimes, maxLtfFvgCandidatesPerSlot)
+
 
 bool oneNewPivot = barstate.isconfirmed and ((not na(pHigh) and na(pLow)) or (not na(pLow) and na(pHigh)))
 if oneNewPivot
@@ -2352,6 +2376,12 @@ if oneNewPivot
         // A BOS must occur inside leg one or leg two, not only during the intervening retracement.
         if bullSetupQualified and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
             int bullParentSetupId = nextParentSetupId
+            int bullLegStartBar = bullUseOptionB ? b2 : b0
+            int bullLegEndBar = bullUseOptionB ? b3 : b1
+            int bullLegStartOffset = bar_index - bullLegStartBar
+            int bullLegEndOffset = bar_index - bullLegEndBar
+            int bullLegStartTime = bullLegStartOffset >= 0 and bullLegStartOffset <= 4999 ? time[bullLegStartOffset] : na
+            int bullLegEndTime = bullLegEndOffset >= 0 and bullLegEndOffset <= 4999 ? time_close[bullLegEndOffset] : na
             nextParentSetupId += 1
             bool bullUseOptionB = bullOptionBQualified
             int bullChosenObOriginBar = bullUseOptionB ? bullSecondObOriginBar : bullEntryObOriginBar
@@ -2440,6 +2470,13 @@ if oneNewPivot
             float retracePrice = v1 - firstLegRange * retracementRatio
             if showDoubleLegs
                 f_add_label(b3, v3, bullUseOptionB ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg", true, false)
+            int bullProjectionLegNumber = bullUseOptionB ? 2 : 1
+            if trackLtf1Projection and ltf1ProjectionValid
+                f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, ltf1CandidateMitigatedTimes, 1, ltf1ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+            if trackLtf2Projection and ltf2ProjectionValid
+                f_associate_ltf_fvgs(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, ltf2CandidateMitigatedTimes, 2, ltf2ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf2Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+            if trackLtf3Projection and ltf3ProjectionValid
+                f_associate_ltf_fvgs(ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, ltf3CandidateMitigatedTimes, 3, ltf3ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf3Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             int createdBullFvgs = f_scan_first_leg(b0, b1, 1, bullParentSetupId, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgParentSetupIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBullFvgCreated := createdBullFvgs > 0
             if bullUseOptionB
@@ -2449,6 +2486,12 @@ if oneNewPivot
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
         if bearSetupQualified and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
             int bearParentSetupId = nextParentSetupId
+            int bearLegStartBar = bearUseOptionB ? b2 : b0
+            int bearLegEndBar = bearUseOptionB ? b3 : b1
+            int bearLegStartOffset = bar_index - bearLegStartBar
+            int bearLegEndOffset = bar_index - bearLegEndBar
+            int bearLegStartTime = bearLegStartOffset >= 0 and bearLegStartOffset <= 4999 ? time[bearLegStartOffset] : na
+            int bearLegEndTime = bearLegEndOffset >= 0 and bearLegEndOffset <= 4999 ? time_close[bearLegEndOffset] : na
             nextParentSetupId += 1
             bool bearUseOptionB = bearOptionBQualified
             int bearChosenObOriginBar = bearUseOptionB ? bearSecondObOriginBar : bearEntryObOriginBar
@@ -2537,6 +2580,13 @@ if oneNewPivot
             float retracePrice = v1 + firstLegRange * retracementRatio
             if showDoubleLegs
                 f_add_label(b3, v3, bearUseOptionB ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg", false, false)
+            int bearProjectionLegNumber = bearUseOptionB ? 2 : 1
+            if trackLtf1Projection and ltf1ProjectionValid
+                f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, ltf1CandidateMitigatedTimes, 1, ltf1ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+            if trackLtf2Projection and ltf2ProjectionValid
+                f_associate_ltf_fvgs(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, ltf2CandidateMitigatedTimes, 2, ltf2ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf2Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+            if trackLtf3Projection and ltf3ProjectionValid
+                f_associate_ltf_fvgs(ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, ltf3CandidateMitigatedTimes, 3, ltf3ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf3Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             int createdBearFvgs = f_scan_first_leg(b0, b1, -1, bearParentSetupId, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgParentSetupIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBearFvgCreated := createdBearFvgs > 0
             if bearUseOptionB
@@ -2950,16 +3000,6 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                     armedEntryObId := na
 if barstate.isfirst and not entryTimeframeValid and showEntryTimeframeLabels
     f_add_label(bar_index, close, "Invalid LTF input · choose a timeframe no greater than the chart timeframe", false, false)
-
-// Projection source ledgers are processed only on confirmed host bars. This avoids
-// committing provisional intrabar state during realtime rollback; feed revisions
-// across reloads remain possible and are documented separately.
-if barstate.isconfirmed and trackLtf1Projection and ltf1ProjectionValid
-    f_process_ltf_fvg_candidates(ltf1ProjectionTimes, ltf1ProjectionCloseTimes, ltf1ProjectionHighs, ltf1ProjectionLows, ltf1ProjectionLastProcessed, ltf1ProjectionPriorTimes, ltf1ProjectionPriorCloseTimes, ltf1ProjectionPriorHighs, ltf1ProjectionPriorLows, ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, ltf1CandidateMitigatedTimes, maxLtfFvgCandidatesPerSlot)
-if barstate.isconfirmed and trackLtf2Projection and ltf2ProjectionValid
-    f_process_ltf_fvg_candidates(ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionLastProcessed, ltf2ProjectionPriorTimes, ltf2ProjectionPriorCloseTimes, ltf2ProjectionPriorHighs, ltf2ProjectionPriorLows, ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, ltf2CandidateMitigatedTimes, maxLtfFvgCandidatesPerSlot)
-if barstate.isconfirmed and trackLtf3Projection and ltf3ProjectionValid
-    f_process_ltf_fvg_candidates(ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionLastProcessed, ltf3ProjectionPriorTimes, ltf3ProjectionPriorCloseTimes, ltf3ProjectionPriorHighs, ltf3ProjectionPriorLows, ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, ltf3CandidateMitigatedTimes, maxLtfFvgCandidatesPerSlot)
 
 if barstate.isfirst
     if trackLtf1Projection and not ltf1ProjectionValid
