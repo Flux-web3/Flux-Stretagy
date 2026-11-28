@@ -1416,6 +1416,8 @@ bool firstLegEntryObCreated = false
 bool firstLegEntryObRetested = false
 bool firstLegEntryObInvalidated = false
 bool firstLegEntryObExpired = false
+bool optionBProtectedExtremeBroken = false
+bool optionBSupportLiquidityTaken = false
 
 bool firstLegBullFvgCreated = false
 bool firstLegBearFvgCreated = false
@@ -1610,7 +1612,10 @@ if oneNewPivot
                 array.shift(firstLegEntryObStates)
             firstLegEntryObCreated := true
             if showDoubleLegs
-                f_add_label(bullChosenObOriginBar, bullChosenObBottom, "Bull first-leg OB #" + str.tostring(bullEntryObId) + " · sweep #" + str.tostring(bullishAnchorSweepId), true, false)
+                string bullEntryObLabel = bullUseOptionB ? "Bull Option B · second-leg OB #" : "Bull Option A · first-leg OB #"
+                f_add_label(bullChosenObOriginBar, bullChosenObBottom, bullEntryObLabel + str.tostring(bullEntryObId) + " · sweep #" + str.tostring(bullishAnchorSweepId), true, false)
+                if bullUseOptionB and not na(bullSupportLevelId)
+                    f_add_label(bullChosenObOriginBar, v2, "Protected HL · " + bullSupportLevelKind + " #" + str.tostring(bullSupportLevelId) + " at " + str.tostring(bullSupportLevelPrice, format.mintick), true, true)
             if bullObInitialState == 1 and showDoubleLegs
                 f_add_label(bullObResolutionBar, bullChosenObTop, "First-leg OB #" + str.tostring(bullEntryObId) + " · already retested", true, false)
             if bullObInitialState == 2 and showDoubleLegs
@@ -1619,7 +1624,7 @@ if oneNewPivot
             float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
             float retracePrice = v1 - firstLegRange * retracementRatio
             if showDoubleLegs
-                f_add_label(b3, v3, "Bull double-leg · BOS in leg 1 or 2", true, false)
+                f_add_label(b3, v3, bullUseOptionB ? "Bull Option B · second-leg momentum + BOS" : "Bull Option A · first-leg momentum + BOS", true, false)
             int createdBullFvgs = f_scan_first_leg(b0, b1, b3, 1, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBullFvgCreated := createdBullFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
@@ -1691,7 +1696,10 @@ if oneNewPivot
                 array.shift(firstLegEntryObStates)
             firstLegEntryObCreated := true
             if showDoubleLegs
-                f_add_label(bearChosenObOriginBar, bearChosenObTop, "Bear first-leg OB #" + str.tostring(bearEntryObId) + " · sweep #" + str.tostring(bearishAnchorSweepId), false, false)
+                string bearEntryObLabel = bearUseOptionB ? "Bear Option B · second-leg OB #" : "Bear Option A · first-leg OB #"
+                f_add_label(bearChosenObOriginBar, bearChosenObTop, bearEntryObLabel + str.tostring(bearEntryObId) + " · sweep #" + str.tostring(bearishAnchorSweepId), false, false)
+                if bearUseOptionB and not na(bearSupportLevelId)
+                    f_add_label(bearChosenObOriginBar, v2, "Protected LH · " + bearSupportLevelKind + " #" + str.tostring(bearSupportLevelId) + " at " + str.tostring(bearSupportLevelPrice, format.mintick), false, true)
             if bearObInitialState == 1 and showDoubleLegs
                 f_add_label(bearObResolutionBar, bearChosenObBottom, "First-leg OB #" + str.tostring(bearEntryObId) + " · already retested", false, false)
             if bearObInitialState == 2 and showDoubleLegs
@@ -1700,7 +1708,7 @@ if oneNewPivot
             float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
             float retracePrice = v1 + firstLegRange * retracementRatio
             if showDoubleLegs
-                f_add_label(b3, v3, "Bear double-leg · BOS in leg 1 or 2", false, false)
+                f_add_label(b3, v3, bearUseOptionB ? "Bear Option B · second-leg momentum + BOS" : "Bear Option A · first-leg momentum + BOS", false, false)
             int createdBearFvgs = f_scan_first_leg(b0, b1, b3, -1, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBearFvgCreated := createdBearFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
@@ -1712,6 +1720,11 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
     for entryObIndex = array.size(firstLegEntryObBoxes) - 1 to 0 by -1
         int entryObState = array.get(firstLegEntryObStates, entryObIndex)
         int entryObId = array.get(firstLegEntryObIds, entryObIndex)
+        int entryObLegNumber = array.get(firstLegEntryObLegNumbers, entryObIndex)
+        float entryObProtectedExtreme = array.get(firstLegEntryObProtectedExtremes, entryObIndex)
+        int entryObSupportLiquidityId = array.get(firstLegEntryObSupportLiquidityIds, entryObIndex)
+        string entryObSupportLiquidityKind = array.get(firstLegEntryObSupportLiquidityKinds, entryObIndex)
+        float entryObSupportLiquidityPrice = array.get(firstLegEntryObSupportLiquidityPrices, entryObIndex)
         int entryObSweepId = array.get(firstLegEntryObParentSweepIds, entryObIndex)
         int entryObDirection = array.get(firstLegEntryObDirections, entryObIndex)
         int entryObCreatedBar = array.get(firstLegEntryObCreatedBars, entryObIndex)
@@ -1719,9 +1732,20 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
         float entryObBottom = array.get(firstLegEntryObBottoms, entryObIndex)
         if entryObState == 0 and bar_index > entryObCreatedBar
             bool entryObExpired = bar_index - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
+            bool optionBProtectedBroken = entryObLegNumber == 2 and not na(entryObProtectedExtreme) and (entryObDirection == 1 ? low < entryObProtectedExtreme : high > entryObProtectedExtreme)
             bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? low < entryObBottom : close < entryObBottom) : (blockBreakRule == "Wick" ? high > entryObTop : close > entryObTop)
             bool entryObTouched = low <= entryObTop and high >= entryObBottom
-            if entryObInvalidated
+            if optionBProtectedBroken
+                array.set(firstLegEntryObStates, entryObIndex, 2)
+                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                firstLegEntryObInvalidated := true
+                optionBProtectedExtremeBroken := true
+                if showDoubleLegs
+                    string protectedKind = entryObDirection == 1 ? "protected higher low" : "protected lower high"
+                    string supportContext = not na(entryObSupportLiquidityId) ? " · watched " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " at " + str.tostring(entryObSupportLiquidityPrice, format.mintick) : " · no nearby open/overlap reference"
+                    f_add_label(bar_index, entryObProtectedExtreme, "Option B invalidated · " + protectedKind + " broken · OB #" + str.tostring(entryObId) + supportContext, entryObDirection == 1, false)
+            else if entryObInvalidated
                 array.set(firstLegEntryObStates, entryObIndex, 2)
                 box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
                 box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
