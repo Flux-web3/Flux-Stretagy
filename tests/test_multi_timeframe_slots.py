@@ -242,6 +242,47 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         self.assertIn("ltfProjectedFvgTimeframes", source)
         self.assertIn("array.get(projectedSlots, existingIndex) == slot and array.get(projectedSourceConfirmedTimes, existingIndex) == candidateConfirmedTime and array.get(projectedParentIds, existingIndex) == parentSetupId", source)
 
+    def test_entry_duplicate_guards_do_not_reference_forward_declared_validity_flags(self):
+        lines = self._source().splitlines()
+        for slot in range(2, 6):
+            duplicate_index = next(
+                i for i, line in enumerate(lines)
+                if line.strip().startswith(f"bool entrySlot{slot}Duplicate =")
+            )
+            duplicate_line = lines[duplicate_index]
+            for prior_slot in range(1, slot):
+                lower_index = next(
+                    i for i, line in enumerate(lines)
+                    if line.strip().startswith(f"bool entrySlot{prior_slot}Lower =")
+                )
+                self.assertLess(lower_index, duplicate_index)
+                self.assertNotIn(f"entryTimeframeValid{prior_slot}", duplicate_line)
+                self.assertIn(f"enableEntryLtf{prior_slot}", duplicate_line)
+                self.assertIn(f"entrySlot{prior_slot}Lower", duplicate_line)
+            validity_index = next(
+                i for i, line in enumerate(lines)
+                if line.strip().startswith(f"bool entryTimeframeValid{slot} =")
+            )
+            self.assertLess(duplicate_index, validity_index)
+
+    def test_htf_bias_slot_duplicate_detection_uses_normalized_seconds(self):
+        slots = [TimeframeSlot(True, 14400), TimeframeSlot(True, 14400),
+                 TimeframeSlot(True, 86400)]
+        self.assertEqual(valid_htf_slots(slots, 300), [True, False, True])
+        source = self._source()
+        for slot in range(2, 6):
+            line = next(x for x in source.splitlines()
+                        if x.strip().startswith(f"bool htfBias{slot}Duplicate ="))
+            self.assertIn("timeframe.in_seconds(", line)
+
+    def test_entry_slot_defaults_are_ordered_from_one_to_five_minutes(self):
+        source = self._source()
+        expected = {1: '"1"', 2: '"2"', 3: '"3"', 4: '"4"', 5: '"5"'}
+        for slot, timeframe in expected.items():
+            line = next(x for x in source.splitlines()
+                        if x.startswith(f"string entryLowerTimeframe{slot} ="))
+            self.assertIn(f"input.timeframe({timeframe}", line)
+
     def test_disabled_or_invalid_slots_use_safe_chart_timeframe_fallbacks(self):
         source = self._source()
         for slot in range(1, 6):
