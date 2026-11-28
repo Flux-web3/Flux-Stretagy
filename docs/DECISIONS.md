@@ -125,6 +125,8 @@ Decision: Do not make TradingView Premium Bar Replay a prerequisite for developm
 
 ## ADR-033 — HTF trend alignment and countertrend scalp classification
 
+**Regime persistence clarification:** Once a strong direction is established, retain it through an opposing CHoCH while the original directional swing structure, BOS and displacement remain fresh within the evidence lookback. The latest swing-break bias may flip on CHoCH, but that event alone does not erase the prevailing strong regime. Clear the stored regime when its supporting structure or BOS/displacement recency expires; replace it only when the opposite direction independently meets the strong-regime criteria.
+
 **Status:** Accepted and implemented as a first pass; TradingView compilation/runtime validation remains outstanding.
 
 **Decision:** Add a dedicated HTF directional regime filter above, not inside, the Option A / Option B pattern predicates. A strong HTF direction requires confirmed HH+HL or LL+LH swing structure, matching swing bias, a recent same-direction BOS and recent directional displacement. A valid LTF setup aligned with that bias is a continuation. A countertrend setup is rejected unless the HTF first sweeps/reclaims the latest confirmed swing liquidity level, then prints an opposing BOS or CHoCH, then prints qualifying displacement, all within the configured HTF evidence window. An accepted countertrend setup is labelled and alerted scalp-only.
