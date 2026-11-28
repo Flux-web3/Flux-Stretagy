@@ -17,6 +17,10 @@ The cases below are planned validation scenarios, not completed TradingView test
 - S-10: Pivot, structure-break and alert events are committed only on chart-bar confirmation.
 - S-11: With CHoCH labels hidden, CHoCH alerts and event classification remain correct and no CHoCH is relabelled as BOS.
 - S-12: Wick/close CHoCH alerts match pre-event bias and direction.
+- S-13: A swing candle wicks through both current swing references; no directional swing-wick event, bias change, BOS-history entry or breaker wick trigger occurs, and the swing ambiguity alert fires.
+- S-14: Mirror S-13 for both current internal references and the internal ambiguity alert.
+- S-15: If a two-sided wick candle also closes beyond a reference, the confirmed close-break is processed independently and can update only the corresponding structure-family bias.
+- S-16: With swing/internal annotations hidden, two-sided wick detection remains active and its ambiguity alert is still available.
 
 ## Double legs and first-leg FVG — implemented, not replay-tested unless marked pending
 - D-01: Bullish low → high → higher low → higher high sequence.
