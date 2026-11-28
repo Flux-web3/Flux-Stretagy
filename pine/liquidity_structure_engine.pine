@@ -2976,43 +2976,7 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                     array.shift(entryLtfRecentTimes)
 
                 bool newLtfPivotConfirmed = false
-                if array.size(entryLtfRecentHighs) == pivotWindowSize
-                    int centerIndex = entryTimeframePivotLength
-                    float centerHigh = array.get(entryLtfRecentHighs, centerIndex)
-                    float centerLow = array.get(entryLtfRecentLows, centerIndex)
-                    int centerSequence = array.get(entryLtfRecentSequences, centerIndex)
-                    bool isPivotHigh = true
-                    bool isPivotLow = true
-                    for windowIndex = 0 to pivotWindowSize - 1
-                        if windowIndex != centerIndex
-                            if centerHigh <= array.get(entryLtfRecentHighs, windowIndex)
-                                isPivotHigh := false
-                            if centerLow >= array.get(entryLtfRecentLows, windowIndex)
-                                isPivotLow := false
-                    if isPivotHigh and not isPivotLow
-                        array.push(entryLtfPivotTypes, 1)
-                        array.push(entryLtfPivotPrices, centerHigh)
-                        array.push(entryLtfPivotSequences, centerSequence)
-                        while array.size(entryLtfPivotTypes) > 12
-                            array.shift(entryLtfPivotTypes)
-                            array.shift(entryLtfPivotPrices)
-                            array.shift(entryLtfPivotSequences)
-                        entryLtfLastPivotHigh := centerHigh
-                        entryLtfLastPivotHighBroken := false
-                        entryLtfLastPivotHighSwept := false
-                        newLtfPivotConfirmed := true
-                    else if isPivotLow and not isPivotHigh
-                        array.push(entryLtfPivotTypes, -1)
-                        array.push(entryLtfPivotPrices, centerLow)
-                        array.push(entryLtfPivotSequences, centerSequence)
-                        while array.size(entryLtfPivotTypes) > 12
-                            array.shift(entryLtfPivotTypes)
-                            array.shift(entryLtfPivotPrices)
-                            array.shift(entryLtfPivotSequences)
-                        entryLtfLastPivotLow := centerLow
-                        entryLtfLastPivotLowBroken := false
-                        entryLtfLastPivotLowSwept := false
-                        newLtfPivotConfirmed := true
+
 
                 // A sweep requires penetration of a confirmed short-term pivot and
                 // a close back through it, opposite the parent setup's direction.
@@ -3088,6 +3052,48 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                             array.shift(entryLtfBearBosSequences)
                     entryLtfBias := -1
                     entryLtfLastPivotLowBroken := true
+
+                // Install a newly confirmed pivot only after this source candle's events.
+                // A candle can confirm an older pivot while also sweeping or closing through
+                // the previously active reference. Evaluate those events against the old
+                // confirmed pivot first; the new pivot becomes eligible on the next candle.
+                if array.size(entryLtfRecentHighs) == pivotWindowSize
+                    int centerIndex = entryTimeframePivotLength
+                    float centerHigh = array.get(entryLtfRecentHighs, centerIndex)
+                    float centerLow = array.get(entryLtfRecentLows, centerIndex)
+                    int centerSequence = array.get(entryLtfRecentSequences, centerIndex)
+                    bool isPivotHigh = true
+                    bool isPivotLow = true
+                    for windowIndex = 0 to pivotWindowSize - 1
+                        if windowIndex != centerIndex
+                            if centerHigh <= array.get(entryLtfRecentHighs, windowIndex)
+                                isPivotHigh := false
+                            if centerLow >= array.get(entryLtfRecentLows, windowIndex)
+                                isPivotLow := false
+                    if isPivotHigh and not isPivotLow
+                        array.push(entryLtfPivotTypes, 1)
+                        array.push(entryLtfPivotPrices, centerHigh)
+                        array.push(entryLtfPivotSequences, centerSequence)
+                        while array.size(entryLtfPivotTypes) > 12
+                            array.shift(entryLtfPivotTypes)
+                            array.shift(entryLtfPivotPrices)
+                            array.shift(entryLtfPivotSequences)
+                        entryLtfLastPivotHigh := centerHigh
+                        entryLtfLastPivotHighBroken := false
+                        entryLtfLastPivotHighSwept := false
+                        newLtfPivotConfirmed := true
+                    else if isPivotLow and not isPivotHigh
+                        array.push(entryLtfPivotTypes, -1)
+                        array.push(entryLtfPivotPrices, centerLow)
+                        array.push(entryLtfPivotSequences, centerSequence)
+                        while array.size(entryLtfPivotTypes) > 12
+                            array.shift(entryLtfPivotTypes)
+                            array.shift(entryLtfPivotPrices)
+                            array.shift(entryLtfPivotSequences)
+                        entryLtfLastPivotLow := centerLow
+                        entryLtfLastPivotLowBroken := false
+                        entryLtfLastPivotLowSwept := false
+                        newLtfPivotConfirmed := true
 
                 // Four confirmed pivots define the lower-timeframe two-leg pattern.
                 if newLtfPivotConfirmed and array.size(entryLtfPivotTypes) >= 4
