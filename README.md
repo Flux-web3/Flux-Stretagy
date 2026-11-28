@@ -9,7 +9,7 @@ TradingView overlay indicator project using Pine Script v6.
 ## Product rules
 
 - Support internal and swing structure, HH/HL/LH/LL, BOS and CHoCH. Wick and close breaks are distinct. Confirmed events must not repaint; developing events must be explicitly provisional.
-- Detect bullish and bearish two-leg sequences. A qualifying internal or swing break may occur in either directional leg, but a break confined to the intervening pullback does not qualify. Measure only the first-leg retracement (50% default).
+- Detect bullish and bearish two-leg sequences. A qualifying internal or swing BOS may occur in either directional leg, but a break confined to the intervening pullback does not qualify. Measure only the first-leg retracement (50% default).
 - Analyse first-leg FVGs, imbalances and displacement/momentum context. Users select lower timeframes for entry-context review; zones are not trade instructions.
 - Use the owner's breaker definition: the origin zone of a move that actually breaks structure. Track its later boundary break, opposite-side retest, continuation BOS, failed-retest reversal, invalidation and expiry.
 - A mitigation block is the origin block of the move that causes another block to be mitigated. Source and target must be linked; a generic last-opposing-candle rule is not sufficient.
@@ -20,7 +20,7 @@ TradingView overlay indicator project using Pine Script v6.
 
 - Confirmed chart-timeframe swing pivots, internal pivots, HH/HL/LH/LL classifications and separate swing/internal directional state.
 - Separate wick and close structure-break events, with BOS/CHoCH classification. CHoCH label visibility does not alter classification or event alerts.
-- Confirmed double-leg detection from the latest alternating confirmed swing-pivot sequence. Either directional leg can qualify through a matching internal or swing break; the intervening pullback is excluded. The first-leg retracement is configurable (50% default).
+- Confirmed double-leg detection from the latest alternating confirmed swing-pivot sequence. Either directional leg can qualify through a matching internal or swing BOS; the intervening pullback is excluded. The first-leg retracement is configurable (50% default).
 - Direction-matched three-candle FVG scans restricted to the first leg (bullish FVGs for bullish patterns; bearish FVGs for bearish patterns). Gaps already midpoint-mitigated before pattern confirmation are excluded. Remaining zones are tracked to 50% mitigation, with creation and mitigation alerts. Hiding the FVG drawings no longer disables lifecycle tracking.
 - Breaker-origin selection: Automatic (full swing-pivot candle range unless too wide, then last opposing candle), Full range only, Last opposing candle only, or Both. Width can be measured in percent or ticks. Swing or internal breaks qualify the move; the origin anchor is the latest confirmed swing pivot candle.
 - Breaker boundary-break, opposite-side retest, continuation-BOS, failed-retest, expiry and invalidation state transitions. The three lifecycle timeouts are independently configurable in chart bars. Full far-boundary reclaim invalidation is optional.
