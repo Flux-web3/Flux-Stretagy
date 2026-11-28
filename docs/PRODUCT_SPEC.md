@@ -78,10 +78,12 @@ All markets; internal and swing; wick and close BOS separately; pivot length 3; 
 A feature is complete only with a qualification rule, lifecycle/invalidation rule, confirmation policy, deterministic test scenario, toggle/style control, alert where relevant, object-budget behaviour and documented platform limitations.
 
 ## Implementation status (2026-11-28)
-- Implemented in the Pine scaffold: confirmed swing/internal pivots, swing/internal wick and close break events, swing HH/HL/LH/LL classification, initial CHoCH classification, and a basic confirmed double-leg sequence detector.
+- Implemented in the Pine scaffold: confirmed swing/internal pivots, swing/internal wick and close break events, swing and internal HH/HL/LH/LL classification, independent swing/internal CHoCH classification, and a basic confirmed double-leg sequence detector.
 - The double-leg detector requires alternating confirmed swing pivots, recognizes bullish low-high-higher-low-higher-high and bearish inverse sequences, and associates a swing break occurring between the first and fourth pivot.
 - First-leg retracement is calculated at the third pivot; the default reference is 50% and configurable.
 - Not implemented yet: first-leg imbalance/displacement classification beyond FVG detection, MTF projection, breaker/mitigation blocks, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
 - The script has not been compiled or replay-tested in TradingView. Static code review is not a substitute for platform validation.
 
 - First-leg FVG detection is now implemented for bullish and bearish three-candle gaps. Candidate zones are drawn only when not already 50%-mitigated within the configured validation window; active zones are removed when the midpoint is reached. Scan length, validation age and active-zone cap are bounded inputs.
+
+- Internal pivots now receive independent HH/HL/LH/LL labels, and internal BOS/CHoCH uses its own directional state. Structure detection and alerts continue when the corresponding visual family is hidden; display toggles only control rendering.
