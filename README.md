@@ -71,3 +71,8 @@ Pine drawings are script-managed and count against TradingView object limits. Th
 8. Integrated compilation, Bar Replay, repaint, runtime and object-budget validation.
 
 Feature status and test cases are maintained in `docs/PRODUCT_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` and `docs/TEST_PLAN.md`.
+
+
+### LTF mitigation reference tests
+
+Run `python -m unittest discover -s tests -v` to execute the reference-model tests for the suffix-extrema mitigation optimization. These tests compare the optimized timestamp-boundary logic with a chronological oracle; they do **not** compile or execute the Pine indicator. TradingView compilation and Bar Replay remain release gates.
