@@ -3039,6 +3039,29 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                     while array.size(entryLtfBearSweepSequences) > 200
                         array.shift(entryLtfBearSweepSequences)
 
+                // Retire stale entry-side FVG boundaries before evaluating a new pattern.
+                // A bullish candidate is consumed when a later source candle first touches
+                // its upper boundary; a bearish candidate is consumed at its lower boundary.
+                // Remove all three parallel fields together, newest-first, to preserve indices.
+                if array.size(entryLtfBullFvgSequences) > 0
+                    for bullishFvgIndex = array.size(entryLtfBullFvgSequences) - 1 to 0 by -1
+                        int bullishCandidateSequence = array.get(entryLtfBullFvgSequences, bullishFvgIndex)
+                        float bullishCandidateEntryBoundary = array.get(entryLtfBullFvgTops, bullishFvgIndex)
+                        bool bullishEntryBoundaryTouched = entryLtfSequence > bullishCandidateSequence and intrabarLow <= bullishCandidateEntryBoundary
+                        if bullishEntryBoundaryTouched
+                            array.remove(entryLtfBullFvgSequences, bullishFvgIndex)
+                            array.remove(entryLtfBullFvgTops, bullishFvgIndex)
+                            array.remove(entryLtfBullFvgBottoms, bullishFvgIndex)
+                if array.size(entryLtfBearFvgSequences) > 0
+                    for bearishFvgIndex = array.size(entryLtfBearFvgSequences) - 1 to 0 by -1
+                        int bearishCandidateSequence = array.get(entryLtfBearFvgSequences, bearishFvgIndex)
+                        float bearishCandidateEntryBoundary = array.get(entryLtfBearFvgBottoms, bearishFvgIndex)
+                        bool bearishEntryBoundaryTouched = entryLtfSequence > bearishCandidateSequence and intrabarHigh >= bearishCandidateEntryBoundary
+                        if bearishEntryBoundaryTouched
+                            array.remove(entryLtfBearFvgSequences, bearishFvgIndex)
+                            array.remove(entryLtfBearFvgTops, bearishFvgIndex)
+                            array.remove(entryLtfBearFvgBottoms, bearishFvgIndex)
+
                 // First-leg LTF momentum can be a directional FVG or displacement.
                 float intrabarBody = math.abs(intrabarClose - intrabarOpen)
                 float intrabarRange = math.max(intrabarHigh - intrabarLow, syminfo.mintick)
