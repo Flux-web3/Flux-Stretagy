@@ -326,7 +326,7 @@ if barstate.isconfirmed and (swWickUp or swCloseUp) and not bullBlockCreatedForH
     float fullTop = high[originOffset]
     float fullBottom = low[originOffset]
     float fullRange = fullTop - fullBottom
-    float measuredRange = blockRangeUnit == "Ticks" ? fullRange / syminfo.mintick : fullRange / close * 100.0
+    float measuredRange = blockRangeUnit == "Ticks" ? fullRange / syminfo.mintick : fullRange / math.max(math.abs(close[originOffset]), syminfo.mintick) * 100.0
     int searchLimit = math.min(originOffset, maxBlockScanBars)
     int opposingOffset = na
     if searchLimit >= 1
@@ -345,7 +345,7 @@ if barstate.isconfirmed and (swWickUp or swCloseUp) and not bullBlockCreatedForH
         if showBlockLifecycleLabels
             f_add_label(bar_index - opposingOffset, low[opposingOffset], "Bull breaker origin · last opposing candle", true, false)
         bullishBreakerCreated := true
-    if blockOriginMode == "Both" and na(opposingOffset)
+    if blockOriginMode == "Last opposing candle only" and na(opposingOffset)
         breakerRejectedOversize := true
     if blockOriginMode == "Automatic (recommended)" and measuredRange > maxOriginRange and na(opposingOffset)
         breakerRejectedOversize := true
@@ -357,7 +357,7 @@ if barstate.isconfirmed and (swWickDown or swCloseDown) and not bearBlockCreated
     float fullTop = high[originOffset]
     float fullBottom = low[originOffset]
     float fullRange = fullTop - fullBottom
-    float measuredRange = blockRangeUnit == "Ticks" ? fullRange / syminfo.mintick : fullRange / close * 100.0
+    float measuredRange = blockRangeUnit == "Ticks" ? fullRange / syminfo.mintick : fullRange / math.max(math.abs(close[originOffset]), syminfo.mintick) * 100.0
     int searchLimit = math.min(originOffset, maxBlockScanBars)
     int opposingOffset = na
     if searchLimit >= 1
@@ -376,7 +376,7 @@ if barstate.isconfirmed and (swWickDown or swCloseDown) and not bearBlockCreated
         if showBlockLifecycleLabels
             f_add_label(bar_index - opposingOffset, high[opposingOffset], "Bear breaker origin · last opposing candle", false, false)
         bearishBreakerCreated := true
-    if blockOriginMode == "Both" and na(opposingOffset)
+    if blockOriginMode == "Last opposing candle only" and na(opposingOffset)
         breakerRejectedOversize := true
     if blockOriginMode == "Automatic (recommended)" and measuredRange > maxOriginRange and na(opposingOffset)
         breakerRejectedOversize := true
