@@ -61,9 +61,9 @@ Pine drawings are script-managed and count against TradingView object limits. Th
 ## Development sequence
 
 1. Structure engine and deterministic scenarios.
-2. Double-leg and first-leg momentum engine.
+2. Double-leg, leg-specific momentum and one configurable lower-timeframe entry-confirmation pass.
 3. Causal mitigation-block relationships and remaining block families.
-4. Liquidity references and persistent tradeable sweep zones.
+4. Liquidity reference/sweep engine is implemented first pass; remaining liquidity extensions are equal-high/low clustering and custom reference levels.
 5. Liquidity extensions: equal highs/lows and custom references.
 6. General MTF projection, multiple timeframe overlays and expanded lower-timeframe context.
 7. Confluence, annotation controls, preservation and alerts.
