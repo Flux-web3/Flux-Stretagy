@@ -185,7 +185,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-06: Available `request.security_lower_tf()` intrabars are processed in timestamp order, and each timestamp is processed only once across host-bar updates.
 - T-07: LTF scanning arms only after the selected parent entry OB is reached; it stops when that parent OB is invalidated, expires or disappears from bounded storage.
 - T-08: LTF confirmation requires a fresh short-term pivot sweep before or on the first pivot of a valid four-pivot two-leg sequence, first-leg LTF momentum and a short-term pivot-structure BOS in either LTF directional leg; BOS only in the intervening pullback is insufficient. LTF uses its own short-term pivot stream; it is not a separate swing/internal structure engine.
-- T-09: Select the matching LTF FVG boundary when its stop distance is non-negative and within the configured LTF ATR threshold; otherwise use the parent OB boundary when that boundary meets the same threshold.
+- T-09: Select the latest untouched matching LTF FVG boundary only when its stop distance is strictly positive and within both the LTF ATR threshold and hard stop cap; otherwise use the parent OB boundary when its stop distance is strictly positive and meets both limits.
 - T-10: If neither LTF FVG nor parent OB boundary meets the stop-distance threshold, report the sequence but do not display an entry price.
 - T-11: LTF scan expires after the configured maximum number of processed intrabars and reports expiration.
 - T-12: Multiple parent OBs do not cause the same LTF timestamp or same already-confirmed parent OB to trigger duplicate confirmation.
