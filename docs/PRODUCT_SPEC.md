@@ -22,6 +22,10 @@ A Pine Script v6 overlay indicator for multi-market, multi-timeframe analysis. I
 A breaker block is the origin zone of a move that actually breaks market structure. It is not qualified merely because it is the last opposing candle.
 - Qualify only after the originating move achieves a structural break.
 - Track source move, broken structure, block bounds and direction.
+- Origin selection is configurable: full swing-origin candle range, last opposing candle, both, or automatic.
+- Automatic is the default: use the full swing-origin candle range when it is within the configured maximum width; otherwise use the last opposing candle within the bounded impulse search.
+- The width threshold is user-configurable in percent or ticks. Last-opposing-candle selection is direction-aware and searches back from the qualifying break.
+- Swing or internal structure breaks can qualify the origin; the origin anchor remains the latest confirmed swing pivot candle.
 - Track subsequent break of the relevant block boundary.
 - Detect opposite-side mitigation/retest as a potential continuation in the opposite direction.
 - A retest without BOS remains a valid, separately labelled event.
@@ -81,7 +85,8 @@ A feature is complete only with a qualification rule, lifecycle/invalidation rul
 - Implemented in the Pine scaffold: confirmed swing/internal pivots, swing/internal wick and close break events, swing and internal HH/HL/LH/LL classification, independent swing/internal CHoCH classification, and a basic confirmed double-leg sequence detector.
 - The double-leg detector requires alternating confirmed swing pivots, recognizes bullish low-high-higher-low-higher-high and bearish inverse sequences, and associates an internal or swing structure break occurring inside either directional leg (first pivot to second pivot, or third pivot to fourth pivot); a break confined to the intervening retracement does not qualify.
 - First-leg retracement is calculated at the third pivot; the default reference is 50% and configurable.
-- Not implemented yet: first-leg imbalance/displacement classification beyond FVG detection, MTF projection, breaker/mitigation blocks, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
+- Implemented in the current scaffold: configurable breaker-origin selection (automatic full-range-first with wide-range fallback, full-only, last-opposing-only, or both), swing/internal break qualification, bounded block storage, wick/close boundary-break selection, opposite-side retest tracking, post-break extreme tracking, continuation-BOS and failed-retest reversal alerts.
+- Not implemented yet: first-leg imbalance/displacement classification beyond FVG detection, MTF projection, causal mitigation-block relationships, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
 - The script has not been compiled or replay-tested in TradingView. Static code review is not a substitute for platform validation.
 
 - First-leg FVG detection is now implemented for bullish and bearish three-candle gaps. Candidate zones are drawn only when not already 50%-mitigated within the configured validation window; active zones are removed and an alert is emitted when the midpoint is reached. Scan length, validation age and active-zone cap are bounded inputs.
@@ -91,6 +96,7 @@ A feature is complete only with a qualification rule, lifecycle/invalidation rul
 - Display-only controls for swing/internal structure, double-leg labels and first-leg FVG boxes do not disable the underlying detection or applicable alerts.
 
 - First-leg FVG creation and 50% mitigation have separate alert conditions.
+- Breaker origins now support four user-selectable modes. The default automatic mode keeps the full swing-origin candle range when within the configured width threshold and falls back to the last opposing candle when too wide. Both mode tracks both candidate ranges independently.
 
 - The current scaffold emits pivot, BOS/CHoCH, double-leg and FVG lifecycle events only on confirmed chart bars. A developing/provisional visual layer is still pending; current output should not be described as showing developing signals.
 - Separate swing and internal CHoCH alert conditions are available in addition to wick/close break alerts.
