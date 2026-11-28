@@ -1415,7 +1415,7 @@ int maxAnchorSweepAgeBars = input.int(500, "Maximum liquidity-sweep age before f
 bool showFirstLegEntryOrderBlocks = input.bool(true, "Show first-leg entry order blocks", group=G4)
 int maxFirstLegEntryBlocks = input.int(20, "Maximum tracked first-leg entry blocks", minval=5, maxval=30, group=G4)
 int maxFirstLegEntryBlockLifeBars = input.int(300, "Expire entry order blocks after bars", minval=20, maxval=5000, group=G4)
-string setupQualificationPath = input.string("Option A + Option B", "Setup qualification path", options=["Option A + Option B", "Option A only", "Option B only"], group=G4, tooltip="Option A: first-leg momentum plus BOS in either leg. Option B: first leg has neither momentum nor BOS; second leg must have both, with its protected extreme intact.") 
+string setupQualificationPath = input.string("Option A + Option B", "Setup qualification path", options=["Option A + Option B", "Option A only", "Option B only"], group=G4, tooltip="Both options require an intermediate/long-term liquidity sweep and the same confirmed two-leg structure. Option A: first-leg momentum is mandatory; BOS may be in leg one OR leg two (either is sufficient). Entry OB comes from leg one. Option B: leg one has neither momentum nor BOS; leg two must have momentum AND BOS, and its higher-low/lower-high must remain protected. Entry OB comes from leg two.") 
 int maxProtectedSecondLegBars = input.int(500, "Maximum second-leg protection scan bars", minval=20, maxval=2000, group=G4)
 bool watchOptionBSupportLiquidity = input.bool(true, "Track liquidity below / above Option B second leg", group=G4)
 
@@ -1573,8 +1573,9 @@ if oneNewPivot
         bool bullBreakInEitherLeg = bullBreakInFirstLeg or bullBreakInSecondLeg
         bool bearBreakInEitherLeg = bearBreakInFirstLeg or bearBreakInSecondLeg
 
-        // Option B protects the second-leg higher low / lower high. Any violation
-        // between that pivot and the fourth-pivot confirmation rejects the setup.
+        // Option A requires first-leg momentum and one BOS in either directional leg.
+        // Option B requires no first-leg momentum/BOS, then second-leg momentum+BOS.
+        // Its second-leg higher low / lower high must remain protected.
         int bullSecondLegProtectionOffset = bar_index - b2
         int bearSecondLegProtectionOffset = bar_index - b2
         bool bullSecondLegProtected = bullSecondLegProtectionOffset <= maxProtectedSecondLegBars and bullSecondLegProtectionOffset <= 4997
@@ -1676,14 +1677,14 @@ if oneNewPivot
                 if bullUseOptionB and not na(bullSupportLevelId)
                     f_add_label(bullChosenObOriginBar, v2, "Protected HL · " + bullSupportLevelKind + " #" + str.tostring(bullSupportLevelId) + " at " + str.tostring(bullSupportLevelPrice, format.mintick), true, true)
             if bullObInitialState == 1 and showDoubleLegs
-                f_add_label(bullObResolutionBar, bullChosenObTop, "First-leg OB #" + str.tostring(bullEntryObId) + " · already retested", true, false)
+                f_add_label(bullObResolutionBar, bullChosenObTop, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · already retested", true, false)
             if bullObInitialState == 2 and showDoubleLegs
                 f_add_label(bullObResolutionBar, bullChosenObBottom, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · already invalidated", true, false)
             float firstLegRange = v1 - v0
             float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
             float retracePrice = v1 - firstLegRange * retracementRatio
             if showDoubleLegs
-                f_add_label(b3, v3, bullUseOptionB ? "Bull Option B · second-leg momentum + BOS" : "Bull Option A · first-leg momentum + BOS", true, false)
+                f_add_label(b3, v3, bullUseOptionB ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg", true, false)
             int createdBullFvgs = f_scan_first_leg(b0, b1, b3, 1, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBullFvgCreated := createdBullFvgs > 0
             if bullUseOptionB
@@ -1769,14 +1770,14 @@ if oneNewPivot
                 if bearUseOptionB and not na(bearSupportLevelId)
                     f_add_label(bearChosenObOriginBar, v2, "Protected LH · " + bearSupportLevelKind + " #" + str.tostring(bearSupportLevelId) + " at " + str.tostring(bearSupportLevelPrice, format.mintick), false, true)
             if bearObInitialState == 1 and showDoubleLegs
-                f_add_label(bearObResolutionBar, bearChosenObBottom, "First-leg OB #" + str.tostring(bearEntryObId) + " · already retested", false, false)
+                f_add_label(bearObResolutionBar, bearChosenObBottom, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · already retested", false, false)
             if bearObInitialState == 2 and showDoubleLegs
                 f_add_label(bearObResolutionBar, bearChosenObTop, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · already invalidated", false, false)
             float firstLegRange = v0 - v1
             float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
             float retracePrice = v1 + firstLegRange * retracementRatio
             if showDoubleLegs
-                f_add_label(b3, v3, bearUseOptionB ? "Bear Option B · second-leg momentum + BOS" : "Bear Option A · first-leg momentum + BOS", false, false)
+                f_add_label(b3, v3, bearUseOptionB ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg", false, false)
             int createdBearFvgs = f_scan_first_leg(b0, b1, b3, -1, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBearFvgCreated := createdBearFvgs > 0
             if bearUseOptionB
