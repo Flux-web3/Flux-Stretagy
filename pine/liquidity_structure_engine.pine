@@ -49,6 +49,8 @@ var bool highCloseDone = false
 var bool lowWickDone = false
 var bool lowCloseDone = false
 var int swingBias = 0
+var int lastBullBreakBar = na
+var int lastBearBreakBar = na
 
 if not na(pHigh)
     priorHigh := lastHigh
@@ -76,21 +78,25 @@ bool swCloseDown = showSwing and not na(lastLow) and not lowCloseDone and close 
 int biasBeforeCurrentBreaks = swingBias
 
 if swWickUp
+    lastBullBreakBar := bar_index
     highWickDone := true
     string eventText = biasBeforeCurrentBreaks == -1 and showChoch ? "Wick CHoCH ↑" : "Wick BOS ↑"
     f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swCloseUp
+    lastBullBreakBar := bar_index
     highCloseDone := true
     string eventText = biasBeforeCurrentBreaks == -1 and showChoch ? "Close CHoCH ↑" : "Close BOS ↑"
     f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swWickDown
+    lastBearBreakBar := bar_index
     lowWickDone := true
     string eventText = biasBeforeCurrentBreaks == 1 and showChoch ? "Wick CHoCH ↓" : "Wick BOS ↓"
     f_add_label(bar_index, low, eventText, false, false)
     swingBias := -1
 if swCloseDown
+    lastBearBreakBar := bar_index
     lowCloseDone := true
     string eventText = biasBeforeCurrentBreaks == 1 and showChoch ? "Close CHoCH ↓" : "Close BOS ↓"
     f_add_label(bar_index, low, eventText, false, false)
@@ -138,6 +144,73 @@ if inCloseDown
     iLowCloseDone := true
     if showCloseBreaks
         f_add_label(bar_index, low, "Internal close BOS ↓", false, false)
+
+
+// Double-leg sequence engine (confirmed swing pivots only).
+// Pivot types: +1 = high, -1 = low. A simultaneous high+low pivot is
+// deliberately not ordered because OHLC data cannot establish intrabar order.
+string G4 = "04 · Double-Leg Moves"
+bool showDoubleLegs = input.bool(true, "Show confirmed double-leg patterns", group=G4)
+bool showFirstLegRetracement = input.bool(true, "Show first-leg retracement", group=G4)
+float retracementRatio = input.float(0.50, "First-leg retracement ratio", minval=0.10, maxval=0.90, step=0.05, group=G4)
+int maxPivotMemory = input.int(12, "Stored confirmed pivots", minval=4, maxval=40, group=G4)
+
+var array<int> dlTypes = array.new<int>()
+var array<float> dlPrices = array.new<float>()
+var array<int> dlBars = array.new<int>()
+var int lastBullPatternEnd = na
+var int lastBearPatternEnd = na
+
+bool oneNewPivot = (not na(pHigh) and na(pLow)) or (not na(pLow) and na(pHigh))
+if oneNewPivot
+    int newType = not na(pHigh) ? 1 : -1
+    float newPrice = not na(pHigh) ? pHigh : pLow
+    int newBar = bar_index - pivotLength
+    array.push(dlTypes, newType)
+    array.push(dlPrices, newPrice)
+    array.push(dlBars, newBar)
+    while array.size(dlTypes) > maxPivotMemory
+        array.shift(dlTypes)
+        array.shift(dlPrices)
+        array.shift(dlBars)
+
+    int n = array.size(dlTypes)
+    if n >= 4
+        int t0 = array.get(dlTypes, n - 4)
+        int t1 = array.get(dlTypes, n - 3)
+        int t2 = array.get(dlTypes, n - 2)
+        int t3 = array.get(dlTypes, n - 1)
+        float v0 = array.get(dlPrices, n - 4)
+        float v1 = array.get(dlPrices, n - 3)
+        float v2 = array.get(dlPrices, n - 2)
+        float v3 = array.get(dlPrices, n - 1)
+        int b0 = array.get(dlBars, n - 4)
+        int b3 = array.get(dlBars, n - 1)
+        bool bullishSequence = t0 == -1 and t1 == 1 and t2 == -1 and t3 == 1 and v2 > v0 and v3 > v1
+        bool bearishSequence = t0 == 1 and t1 == -1 and t2 == 1 and t3 == -1 and v2 < v0 and v3 < v1
+        bool bullBreakInEitherLeg = not na(lastBullBreakBar) and lastBullBreakBar >= b0 and lastBullBreakBar <= bar_index
+        bool bearBreakInEitherLeg = not na(lastBearBreakBar) and lastBearBreakBar >= b0 and lastBearBreakBar <= bar_index
+        // The pattern is confirmed only when the fourth pivot itself is confirmed.
+        // A break can occur during either leg; this is intentionally not restricted to leg two.
+        if showDoubleLegs and bullishSequence and bullBreakInEitherLeg and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
+            lastBullPatternEnd := b3
+            float firstLegRange = v1 - v0
+            float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
+            float retracePrice = v1 - firstLegRange * retracementRatio
+            f_add_label(b3, v3, "Bull double-leg · BOS in leg 1 or 2", true, false)
+            if showFirstLegRetracement and not na(firstLegRetracement)
+                f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
+        if showDoubleLegs and bearishSequence and bearBreakInEitherLeg and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
+            lastBearPatternEnd := b3
+            float firstLegRange = v0 - v1
+            float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
+            float retracePrice = v1 + firstLegRange * retracementRatio
+            f_add_label(b3, v3, "Bear double-leg · BOS in leg 1 or 2", false, false)
+            if showFirstLegRetracement and not na(firstLegRetracement)
+                f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · LH retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", false, true)
+
+alertcondition(showDoubleLegs and not na(lastBullPatternEnd) and bar_index == lastBullPatternEnd + pivotLength, "Bullish double-leg confirmed", "Bullish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
+alertcondition(showDoubleLegs and not na(lastBearPatternEnd) and bar_index == lastBearPatternEnd + pivotLength, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 
 alertcondition(swWickUp, "Swing bullish wick break", "Swing bullish wick break: {{ticker}} {{interval}}")
 alertcondition(swCloseUp, "Swing bullish close break", "Swing bullish close break: {{ticker}} {{interval}}")
