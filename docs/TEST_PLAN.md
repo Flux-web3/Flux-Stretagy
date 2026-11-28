@@ -124,6 +124,12 @@ The cases below are planned validation scenarios, not completed TradingView test
 - M-20: Source box is anchored to the source pivot candle, but creation/alert occurs only after the pivot-confirmation wait.
 - M-21: Every source-to-target label and record identifies both source ID and target type/ID; links never depend on mutable array positions.
 - M-22: A single candle that both exits and re-enters the source pivot's full range before a confirmed departure is established is rejected as ambiguous; the engine does not invent intrabar ordering.
+- M-23: The first valid retest of a selected Option A first-leg entry OB queues that entry OB as a mitigation target with its run-scoped target ID, `Entry OB` type, creation bar, retest bar and counter-approach direction.
+- M-24: The first valid retest of a selected Option B second-leg entry OB queues that entry OB as a mitigation target with its run-scoped target ID and the same temporal/directional metadata.
+- M-25: If an entry OB is invalidated and touched on the same chart bar, invalidation takes precedence and no mitigation target is queued.
+- M-26: An entry OB cannot queue itself as mitigated on its creation/confirmation bar; the qualifying retest must occur on a later chart bar.
+- M-27: A causal source pivot for an entry-OB target must be strictly after the entry OB creation bar and strictly before its first retest, with a confirmed pivot type matching the approach direction.
+- M-28: The pending queue retains the entry-OB target ID/type after the target's active drawing record is removed or shifted; source linkage never depends on a mutable array index.
 
 ## Liquidity — implemented first pass, not replay-tested; extensions remain pending
 - L-01: Confirmed intermediate- and long-term swing highs/lows are stored as eligible parent setup liquidity references.
@@ -157,7 +163,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - T-05: The configured LTF timeframe must be lower than or equal to the chart timeframe; invalid input is rejected and visibly reported.
 - T-06: Available `request.security_lower_tf()` intrabars are processed in timestamp order, and each timestamp is processed only once across host-bar updates.
 - T-07: LTF scanning arms only after the selected parent entry OB is reached; it stops when that parent OB is invalidated, expires or disappears from bounded storage.
-- T-08: LTF confirmation requires a fresh short-term liquidity sweep, a valid four-pivot two-leg sequence, first-leg LTF momentum and a matching swing/internal BOS in either LTF directional leg; BOS only in the intervening pullback is insufficient.
+- T-08: LTF confirmation requires a fresh short-term pivot sweep before or on the first pivot of a valid four-pivot two-leg sequence, first-leg LTF momentum and a short-term pivot-structure BOS in either LTF directional leg; BOS only in the intervening pullback is insufficient. LTF uses its own short-term pivot stream; it is not a separate swing/internal structure engine.
 - T-09: Select the matching LTF FVG boundary when its stop distance is non-negative and within the configured LTF ATR threshold; otherwise use the parent OB boundary when that boundary meets the same threshold.
 - T-10: If neither LTF FVG nor parent OB boundary meets the stop-distance threshold, report the sequence but do not display an entry price.
 - T-11: LTF scan expires after the configured maximum number of processed intrabars and reports expiration.
@@ -171,6 +177,13 @@ The cases below are planned validation scenarios, not completed TradingView test
 - T-19: HTF liquidity classification defaults to Context only; explicitly promoting a slot to Intermediate/Long-term allows eligible high/low sweeps to qualify as parent anchors.
 - T-20: Hiding an HTF slot's lines does not disable reference tracking, IDs or sweep detection; changing another slot does not alter it.
 - T-21: Each HTF slot retrieves its pivot price/time tuple in one request; combined tuple elements and unique request contexts remain within TradingView limits.
+- T-22: Each confirmed LTF short-term pivot may generate at most one wick-sweep event; a pivot already close-broken or swept cannot be reused for another sweep event.
+- T-23: For each candidate pattern, select the most recent eligible sweep at or before its first pivot and within the configured age; a later sweep after the first pivot cannot overwrite the valid earlier sweep.
+- T-24: Bullish and bearish sweep association is mirrored; no setup confirms without a direction-matched pre-leg sweep.
+- T-25: The selected LTF FVG must be direction-matched and inside the first directional leg; choose the latest eligible first-leg FVG, and do not let a later second-leg FVG overwrite the candidate.
+- T-26: If the selected first-leg FVG end boundary fails the stop-distance filter, use the parent entry-OB boundary only if it passes; if neither passes, show no entry price.
+- T-27: LTF sweep histories are capped at 200 per direction; FVG sequence/top/bottom arrays are capped at 200 per direction and remain index-aligned during oldest-record eviction and parent-OB reset.
+- T-28: LTF confirmation still accepts BOS in either directional leg, rejects pullback-only BOS, and mirrors the parent direction; the parent Option A/Option B BOS rules remain unchanged.
 - A-01: Annotation families have independent visibility controls.
 - A-02: Supported text/style inputs update drawings without changing detection.
 - A-03: Cleanup removes resolved automatic annotations.
@@ -178,7 +191,8 @@ The cases below are planned validation scenarios, not completed TradingView test
 - A-05: The maximum box configuration is bounded at 300 total: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB; liquidity lines remain at or below 200 and managed labels at or below 280.
 - A-06: Documentation does not promise native click-to-clone.
 - A-07: All plot-generating calls, including `alertcondition()`, remain at or below TradingView's 64 plot-count limit. Current source has 63 alert conditions and one count of headroom.
-- A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 11 `request.security()` calls, one `request.security_lower_tf()` call and 18 combined tuple elements.
+- A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 11 `request.security()` calls and one `request.security_lower_tf()` call, returning 18 combined tuple elements across requests.
+- A-09: LTF history arrays remain bounded at 200 entries per direction for sweeps and FVG records; FVG sequence/top/bottom arrays are pushed, shifted and reset together. These arrays must not create additional drawing or plot counts.
 
 ## Release gate
 
