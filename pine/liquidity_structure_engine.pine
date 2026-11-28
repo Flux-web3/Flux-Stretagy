@@ -169,17 +169,21 @@ bool swCloseUp = barstate.isconfirmed and not na(lastHigh) and not highCloseDone
 bool swWickDown = barstate.isconfirmed and not na(lastLow) and not lowWickDone and low < lastLow
 bool swCloseDown = barstate.isconfirmed and not na(lastLow) and not lowCloseDone and close < lastLow
 int biasBeforeCurrentBreaks = swingBias
+bool swingTwoSidedWick = swWickUp and swWickDown
+bool swWickUpValid = swWickUp and not swingTwoSidedWick
+bool swWickDownValid = swWickDown and not swingTwoSidedWick
 
 if swWickUp
-    if biasBeforeCurrentBreaks != -1
-        array.push(bullBreakBars, bar_index)
-        if array.size(bullBreakBars) > maxBreakMemory
-            array.shift(bullBreakBars)
     highWickDone := true
-    if showSwing and showWickBreaks and (showChoch or biasBeforeCurrentBreaks != -1)
-        string eventText = biasBeforeCurrentBreaks == -1 ? "Wick CHoCH ↑" : "Wick BOS ↑"
-        f_add_label(bar_index, high, eventText, true, false)
-    swingBias := 1
+    if swWickUpValid
+        if biasBeforeCurrentBreaks != -1
+            array.push(bullBreakBars, bar_index)
+            if array.size(bullBreakBars) > maxBreakMemory
+                array.shift(bullBreakBars)
+        if showSwing and showWickBreaks and (showChoch or biasBeforeCurrentBreaks != -1)
+            string eventText = biasBeforeCurrentBreaks == -1 ? "Wick CHoCH ↑" : "Wick BOS ↑"
+            f_add_label(bar_index, high, eventText, true, false)
+        swingBias := 1
 if swCloseUp
     if biasBeforeCurrentBreaks != -1
         array.push(bullBreakBars, bar_index)
@@ -191,15 +195,16 @@ if swCloseUp
         f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swWickDown
-    if biasBeforeCurrentBreaks != 1
-        array.push(bearBreakBars, bar_index)
-        if array.size(bearBreakBars) > maxBreakMemory
-            array.shift(bearBreakBars)
     lowWickDone := true
-    if showSwing and showWickBreaks and (showChoch or biasBeforeCurrentBreaks != 1)
-        string eventText = biasBeforeCurrentBreaks == 1 ? "Wick CHoCH ↓" : "Wick BOS ↓"
-        f_add_label(bar_index, low, eventText, false, false)
-    swingBias := -1
+    if swWickDownValid
+        if biasBeforeCurrentBreaks != 1
+            array.push(bearBreakBars, bar_index)
+            if array.size(bearBreakBars) > maxBreakMemory
+                array.shift(bearBreakBars)
+        if showSwing and showWickBreaks and (showChoch or biasBeforeCurrentBreaks != 1)
+            string eventText = biasBeforeCurrentBreaks == 1 ? "Wick CHoCH ↓" : "Wick BOS ↓"
+            f_add_label(bar_index, low, eventText, false, false)
+        swingBias := -1
 if swCloseDown
     if biasBeforeCurrentBreaks != 1
         array.push(bearBreakBars, bar_index)
@@ -210,6 +215,9 @@ if swCloseDown
         string eventText = biasBeforeCurrentBreaks == 1 ? "Close CHoCH ↓" : "Close BOS ↓"
         f_add_label(bar_index, low, eventText, false, false)
     swingBias := -1
+
+if swingTwoSidedWick and showSwing and showWickBreaks
+    f_add_label(bar_index, high, "Two-sided wick break · ambiguous", false, false)
 
 // Internal structure uses a shorter pivot window and independent break state.
 int internalLength = math.max(1, int(math.floor(pivotLength / 2.0)))
@@ -248,17 +256,21 @@ bool inCloseUp = barstate.isconfirmed and not na(lastIHigh) and not iHighCloseDo
 bool inWickDown = barstate.isconfirmed and not na(lastILow) and not iLowWickDone and low < lastILow
 bool inCloseDown = barstate.isconfirmed and not na(lastILow) and not iLowCloseDone and close < lastILow
 int internalBiasBeforeCurrentBreaks = internalBias
+bool internalTwoSidedWick = inWickUp and inWickDown
+bool inWickUpValid = inWickUp and not internalTwoSidedWick
+bool inWickDownValid = inWickDown and not internalTwoSidedWick
 
 if inWickUp
-    if internalBiasBeforeCurrentBreaks != -1
-        array.push(internalBullBreakBars, bar_index)
-        if array.size(internalBullBreakBars) > maxBreakMemory
-            array.shift(internalBullBreakBars)
     iHighWickDone := true
-    if showInternal and showWickBreaks and (showChoch or internalBiasBeforeCurrentBreaks != -1)
-        string internalEventText = internalBiasBeforeCurrentBreaks == -1 ? "Internal wick CHoCH ↑" : "Internal wick BOS ↑"
-        f_add_label(bar_index, high, internalEventText, true, false)
-    internalBias := 1
+    if inWickUpValid
+        if internalBiasBeforeCurrentBreaks != -1
+            array.push(internalBullBreakBars, bar_index)
+            if array.size(internalBullBreakBars) > maxBreakMemory
+                array.shift(internalBullBreakBars)
+        if showInternal and showWickBreaks and (showChoch or internalBiasBeforeCurrentBreaks != -1)
+            string internalEventText = internalBiasBeforeCurrentBreaks == -1 ? "Internal wick CHoCH ↑" : "Internal wick BOS ↑"
+            f_add_label(bar_index, high, internalEventText, true, false)
+        internalBias := 1
 if inCloseUp
     if internalBiasBeforeCurrentBreaks != -1
         array.push(internalBullBreakBars, bar_index)
@@ -270,15 +282,16 @@ if inCloseUp
         f_add_label(bar_index, high, internalEventText, true, false)
     internalBias := 1
 if inWickDown
-    if internalBiasBeforeCurrentBreaks != 1
-        array.push(internalBearBreakBars, bar_index)
-        if array.size(internalBearBreakBars) > maxBreakMemory
-            array.shift(internalBearBreakBars)
     iLowWickDone := true
-    if showInternal and showWickBreaks and (showChoch or internalBiasBeforeCurrentBreaks != 1)
-        string internalEventText = internalBiasBeforeCurrentBreaks == 1 ? "Internal wick CHoCH ↓" : "Internal wick BOS ↓"
-        f_add_label(bar_index, low, internalEventText, false, false)
-    internalBias := -1
+    if inWickDownValid
+        if internalBiasBeforeCurrentBreaks != 1
+            array.push(internalBearBreakBars, bar_index)
+            if array.size(internalBearBreakBars) > maxBreakMemory
+                array.shift(internalBearBreakBars)
+        if showInternal and showWickBreaks and (showChoch or internalBiasBeforeCurrentBreaks != 1)
+            string internalEventText = internalBiasBeforeCurrentBreaks == 1 ? "Internal wick CHoCH ↓" : "Internal wick BOS ↓"
+            f_add_label(bar_index, low, internalEventText, false, false)
+        internalBias := -1
 if inCloseDown
     if internalBiasBeforeCurrentBreaks != 1
         array.push(internalBearBreakBars, bar_index)
@@ -293,6 +306,9 @@ if inCloseDown
 
 
  
+if internalTwoSidedWick and showInternal and showWickBreaks
+    f_add_label(bar_index, high, "Internal two-sided wick break · ambiguous", false, false)
+
 // Breaker blocks: user-defined origin block of the impulse that breaks structure.
 // The confirmed swing-pivot candle is preferred; an oversized range falls back to
 // the latest opposing candle between that pivot and the structural break.
@@ -348,7 +364,7 @@ if barstate.isconfirmed and not na(pLow)
 
 // One block per latest confirmed swing-origin level. Swing or internal structure breaks qualify; wick and close events on one bar create once.
 // max_bars_back is 5000; keep source-candle history offsets within a conservative 4997-bar window.
-bool bullishBreakerTrigger = barstate.isconfirmed and (swWickUp or swCloseUp or inWickUp or inCloseUp) and not bullBlockCreatedForHigh and not na(lastLowBar) and lastLowBar < bar_index
+bool bullishBreakerTrigger = barstate.isconfirmed and (swWickUpValid or swCloseUp or inWickUpValid or inCloseUp) and not bullBlockCreatedForHigh and not na(lastLowBar) and lastLowBar < bar_index
 if bullishBreakerTrigger and bar_index - lastLowBar > 4997
     breakerOriginUnavailable := true
     bullBlockCreatedForHigh := true
@@ -389,7 +405,7 @@ if bullishBreakerTrigger and bar_index - lastLowBar <= 4997
     bullBlockCreatedForHigh := true
 
 
-bool bearishBreakerTrigger = barstate.isconfirmed and (swWickDown or swCloseDown or inWickDown or inCloseDown) and not bearBlockCreatedForLow and not na(lastHighBar) and lastHighBar < bar_index
+bool bearishBreakerTrigger = barstate.isconfirmed and (swWickDownValid or swCloseDown or inWickDownValid or inCloseDown) and not bearBlockCreatedForLow and not na(lastHighBar) and lastHighBar < bar_index
 if bearishBreakerTrigger and bar_index - lastHighBar > 4997
     breakerOriginUnavailable := true
     bearBlockCreatedForLow := true
@@ -488,8 +504,8 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                 float priorPostHigh = array.get(breakerPostHighs, blockIndex)
                 float priorPostLow = array.get(breakerPostLows, blockIndex)
                 int flippedDirection = -originDirection
-                bool swingContinuationBos = flippedDirection == 1 ? ((swWickUp or swCloseUp) and biasBeforeCurrentBreaks != -1) : ((swWickDown or swCloseDown) and biasBeforeCurrentBreaks != 1)
-                bool internalContinuationBos = flippedDirection == 1 ? ((inWickUp or inCloseUp) and internalBiasBeforeCurrentBreaks != -1) : ((inWickDown or inCloseDown) and internalBiasBeforeCurrentBreaks != 1)
+                bool swingContinuationBos = flippedDirection == 1 ? ((swWickUpValid or swCloseUp) and biasBeforeCurrentBreaks != -1) : ((swWickDownValid or swCloseDown) and biasBeforeCurrentBreaks != 1)
+                bool internalContinuationBos = flippedDirection == 1 ? ((inWickUpValid or inCloseUp) and internalBiasBeforeCurrentBreaks != -1) : ((inWickDownValid or inCloseDown) and internalBiasBeforeCurrentBreaks != 1)
                 bool continuationBos = swingContinuationBos or internalContinuationBos
                 bool failedRetest = flippedDirection == 1 ? (blockBreakRule == "Wick" ? low < priorPostLow : close < priorPostLow) : (blockBreakRule == "Wick" ? high > priorPostHigh : close > priorPostHigh)
                 bool farBoundaryReclaimed = originDirection == 1 ? (blockBreakRule == "Wick" ? high > blockTop : close > blockTop) : (blockBreakRule == "Wick" ? low < blockBottom : close < blockBottom)
@@ -655,20 +671,22 @@ alertcondition(not na(lastBullPatternEnd) and bar_index == lastBullPatternEnd + 
 alertcondition(not na(lastBearPatternEnd) and bar_index == lastBearPatternEnd + pivotLength, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 
 
-alertcondition(swWickUp and biasBeforeCurrentBreaks == -1, "Swing bullish wick CHoCH", "Swing bullish wick CHoCH: {{ticker}} {{interval}}")
+alertcondition(swWickUpValid and biasBeforeCurrentBreaks == -1, "Swing bullish wick CHoCH", "Swing bullish wick CHoCH: {{ticker}} {{interval}}")
 alertcondition(swCloseUp and biasBeforeCurrentBreaks == -1, "Swing bullish close CHoCH", "Swing bullish close CHoCH: {{ticker}} {{interval}}")
-alertcondition(swWickDown and biasBeforeCurrentBreaks == 1, "Swing bearish wick CHoCH", "Swing bearish wick CHoCH: {{ticker}} {{interval}}")
+alertcondition(swWickDownValid and biasBeforeCurrentBreaks == 1, "Swing bearish wick CHoCH", "Swing bearish wick CHoCH: {{ticker}} {{interval}}")
 alertcondition(swCloseDown and biasBeforeCurrentBreaks == 1, "Swing bearish close CHoCH", "Swing bearish close CHoCH: {{ticker}} {{interval}}")
-alertcondition(inWickUp and internalBiasBeforeCurrentBreaks == -1, "Internal bullish wick CHoCH", "Internal bullish wick CHoCH: {{ticker}} {{interval}}")
+alertcondition(inWickUpValid and internalBiasBeforeCurrentBreaks == -1, "Internal bullish wick CHoCH", "Internal bullish wick CHoCH: {{ticker}} {{interval}}")
 alertcondition(inCloseUp and internalBiasBeforeCurrentBreaks == -1, "Internal bullish close CHoCH", "Internal bullish close CHoCH: {{ticker}} {{interval}}")
-alertcondition(inWickDown and internalBiasBeforeCurrentBreaks == 1, "Internal bearish wick CHoCH", "Internal bearish wick CHoCH: {{ticker}} {{interval}}")
+alertcondition(inWickDownValid and internalBiasBeforeCurrentBreaks == 1, "Internal bearish wick CHoCH", "Internal bearish wick CHoCH: {{ticker}} {{interval}}")
 alertcondition(inCloseDown and internalBiasBeforeCurrentBreaks == 1, "Internal bearish close CHoCH", "Internal bearish close CHoCH: {{ticker}} {{interval}}")
 
-alertcondition(swWickUp, "Swing bullish wick break", "Swing bullish wick break: {{ticker}} {{interval}}")
+alertcondition(swWickUpValid, "Swing bullish wick break", "Swing bullish wick break: {{ticker}} {{interval}}")
+alertcondition(swingTwoSidedWick, "Swing two-sided wick break ambiguous", "Both swing reference extremes were wicked in one candle; direction is ambiguous: {{ticker}} {{interval}}")
 alertcondition(swCloseUp, "Swing bullish close break", "Swing bullish close break: {{ticker}} {{interval}}")
-alertcondition(swWickDown, "Swing bearish wick break", "Swing bearish wick break: {{ticker}} {{interval}}")
+alertcondition(swWickDownValid, "Swing bearish wick break", "Swing bearish wick break: {{ticker}} {{interval}}")
 alertcondition(swCloseDown, "Swing bearish close break", "Swing bearish close break: {{ticker}} {{interval}}")
-alertcondition(inWickUp, "Internal bullish wick break", "Internal bullish wick break: {{ticker}} {{interval}}")
+alertcondition(inWickUpValid, "Internal bullish wick break", "Internal bullish wick break: {{ticker}} {{interval}}")
+alertcondition(internalTwoSidedWick, "Internal two-sided wick break ambiguous", "Both internal reference extremes were wicked in one candle; direction is ambiguous: {{ticker}} {{interval}}")
 alertcondition(inCloseUp, "Internal bullish close break", "Internal bullish close break: {{ticker}} {{interval}}")
-alertcondition(inWickDown, "Internal bearish wick break", "Internal bearish wick break: {{ticker}} {{interval}}")
+alertcondition(inWickDownValid, "Internal bearish wick break", "Internal bearish wick break: {{ticker}} {{interval}}")
 alertcondition(inCloseDown, "Internal bearish close break", "Internal bearish close break: {{ticker}} {{interval}}")
