@@ -560,6 +560,7 @@ int maxEntryTimeframePatternBars = input.int(1200, "Maximum lower-timeframe bars
 bool showEntryTimeframeLabels = input.bool(true, "Show lower-timeframe confirmation labels", group=G8)
 float entryTimeframeDisplacementAtrMultiple = input.float(1.0, "Lower-timeframe displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G8)
 float entryTimeframeDisplacementBodyShare = input.float(0.65, "Lower-timeframe minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=G8)
+float maxEntryStopDistanceAtr = input.float(2.0, "Maximum preferred entry stop distance (LTF ATR)", minval=0.25, maxval=10.0, step=0.25, group=G8)
 
 bool entryTimeframeValid = not na(timeframe.in_seconds(entryLowerTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe) <= timeframe.in_seconds(timeframe.period)
 [entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr] = request.security_lower_tf(syminfo.tickerid, entryLowerTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
@@ -585,6 +586,11 @@ var array<float> entryLtfPivotWindowLows = array.new<float>()
 var array<int> entryLtfPivotWindowSequences = array.new<int>()
 var array<float> entryLtfRecentHighs = array.new<float>()
 var array<float> entryLtfRecentLows = array.new<float>()
+var array<float> entryLtfRecentOpens = array.new<float>()
+var array<float> entryLtfRecentCloses = array.new<float>()
+var array<float> entryLtfRecentAtrs = array.new<float>()
+var array<int> entryLtfRecentSequences = array.new<int>()
+var array<int> entryLtfRecentTimes = array.new<int>()
 var array<int> entryLtfPivotTypes = array.new<int>()
 var array<float> entryLtfPivotPrices = array.new<float>()
 var array<int> entryLtfPivotSequences = array.new<int>()
@@ -593,6 +599,22 @@ var array<int> entryLtfBearBosSequences = array.new<int>()
 var array<int> entryLtfBullMomentumSequences = array.new<int>()
 var array<int> entryLtfBearMomentumSequences = array.new<int>()
 var int entryLtfProcessedBars = 0
+var int entryLtfLastBullMomentumSequence = na
+var int entryLtfLastBearMomentumSequence = na
+var float entryLtfLastBullFvgTop = na
+var float entryLtfLastBullFvgBottom = na
+var float entryLtfLastBearFvgTop = na
+var float entryLtfLastBearFvgBottom = na
+var float armedEntryObTop = na
+var float armedEntryObBottom = na
+var float armedEntryStopReference = na
+var int armedEntryObId = na
+var int armedEntryObLegNumber = na
+var int armedEntryLtfAge = 0
+bool entryLtfPatternConfirmedThisBar = false
+bool entryLtfFvgBoundarySelectedThisBar = false
+bool entryLtfStopTooLargeThisBar = false
+bool entryLtfTimeframeInvalidThisBar = not entryTimeframeValid
 
 float intermediateLiquidityHigh = ta.pivothigh(high, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
 float intermediateLiquidityLow = ta.pivotlow(low, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
@@ -1424,6 +1446,7 @@ var array<int> firstLegEntryObDirections = array.new<int>()
 var array<float> firstLegEntryObTops = array.new<float>()
 var array<float> firstLegEntryObBottoms = array.new<float>()
 var array<int> firstLegEntryObCreatedBars = array.new<int>()
+var array<int> firstLegEntryObResolutionBars = array.new<int>()
 var array<int> firstLegEntryObStates = array.new<int>() // 0 waiting, 1 retested, 2 invalidated, 3 expired
 var int nextFirstLegEntryObId = 1
 bool firstLegEntryObCreated = false
