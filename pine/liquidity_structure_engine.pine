@@ -1048,6 +1048,8 @@ int htfBiasPivotLength = input.int(3, "HTF bias swing pivot length", minval=1, m
 int htfEvidenceLookback = input.int(12, "HTF evidence lookback (HTF bars)", minval=2, maxval=100, group=G9B)
 float htfMomentumAtrMultiple = input.float(1.0, "HTF displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G9B)
 float htfMomentumBodyShare = input.float(0.65, "HTF minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=G9B)
+bool allowCountertrendScalps = input.bool(true, "Allow exceptional countertrend scalp setups", group=G9B, tooltip="When disabled, all setups against an established strong HTF regime are rejected, even if reversal evidence is present.")
+bool showHtfRegimeDiagnostics = input.bool(true, "Show HTF acceptance / rejection diagnostics", group=G9B, tooltip="Annotates aligned continuation, neutral acceptance, scalp-only countertrend acceptance and HTF-gate rejection reasons.")
 
 string G9 = "09 · Higher-timeframe liquidity projection"
 int htfLiquidityPivotLength = input.int(3, "Shared HTF swing pivot length", minval=1, maxval=20, group=G9, tooltip="Shared by HTF liquidity and structure pivots. Internal HTF pivot length is max(1, floor(length / 2)).")
@@ -2555,12 +2557,19 @@ if oneNewPivot
         bool bullSetupQualifiedRaw = bullOptionAQualified or bullOptionBQualified
         bool bearSetupQualifiedRaw = bearOptionAQualified or bearOptionBQualified
         bool htfBiasConfigurationValid = not enableHtfRegimeFilter or htfBiasIsHigher
-        bool bullCountertrendScalp = enableHtfRegimeFilter and htfStrongDirection == -1 and htfBullishReversalEvidence
-        bool bearCountertrendScalp = enableHtfRegimeFilter and htfStrongDirection == 1 and htfBearishReversalEvidence
+        bool bullCountertrendScalp = enableHtfRegimeFilter and allowCountertrendScalps and htfStrongDirection == -1 and htfBullishReversalEvidence
+        bool bearCountertrendScalp = enableHtfRegimeFilter and allowCountertrendScalps and htfStrongDirection == 1 and htfBearishReversalEvidence
         bool bullHtfAllowed = not enableHtfRegimeFilter or (htfBiasIsHigher and (htfStrongDirection == 0 or htfStrongDirection == 1 or bullCountertrendScalp))
         bool bearHtfAllowed = not enableHtfRegimeFilter or (htfBiasIsHigher and (htfStrongDirection == 0 or htfStrongDirection == -1 or bearCountertrendScalp))
         bool bullSetupQualified = bullSetupQualifiedRaw and htfBiasConfigurationValid and bullHtfAllowed
         bool bearSetupQualified = bearSetupQualifiedRaw and htfBiasConfigurationValid and bearHtfAllowed
+        // Annotate otherwise-qualified parent patterns rejected by the separate HTF regime gate.
+        if enableHtfRegimeFilter and showHtfRegimeDiagnostics and bullSetupQualifiedRaw and not bullHtfAllowed
+            string bullHtfRejectReason = not htfBiasIsHigher ? "invalid HTF bias timeframe" : not allowCountertrendScalps ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
+            f_add_label(b3, v3, "BULLISH OPTION " + (bullOptionBQualified ? "B" : "A") + " REJECTED · " + bullHtfRejectReason + " · strong HTF bias " + (htfStrongDirection == -1 ? "bearish" : "unavailable/invalid"), true, false)
+        if enableHtfRegimeFilter and showHtfRegimeDiagnostics and bearSetupQualifiedRaw and not bearHtfAllowed
+            string bearHtfRejectReason = not htfBiasIsHigher ? "invalid HTF bias timeframe" : not allowCountertrendScalps ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
+            f_add_label(b3, v3, "BEARISH OPTION " + (bearOptionBQualified ? "B" : "A") + " REJECTED · " + bearHtfRejectReason + " · strong HTF bias " + (htfStrongDirection == 1 ? "bullish" : "unavailable/invalid"), false, false)
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
         // A BOS must occur inside leg one or leg two, not only during the intervening retracement.
         if bullSetupQualified and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
@@ -2662,7 +2671,8 @@ if oneNewPivot
             float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
             float retracePrice = v1 - firstLegRange * retracementRatio
             if showDoubleLegs
-                f_add_label(b3, v3, (bullCountertrendScalp ? "COUNTERTREND SCALP-ONLY · " : htfStrongDirection == 1 ? "HTF-ALIGNED CONTINUATION · " : "") + (bullUseOptionB ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg"), true, false)
+                string bullHtfClassification = bullCountertrendScalp ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : enableHtfRegimeFilter ? (htfStrongDirection == 1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
+                f_add_label(b3, v3, (showHtfRegimeDiagnostics ? bullHtfClassification : "") + (bullUseOptionB ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg"), true, false)
             int bullProjectionLegNumber = bullUseOptionB ? 2 : 1
             if trackLtf1Projection and ltf1ProjectionValid
                 f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, 1, ltf1ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
@@ -2776,7 +2786,8 @@ if oneNewPivot
             float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
             float retracePrice = v1 + firstLegRange * retracementRatio
             if showDoubleLegs
-                f_add_label(b3, v3, (bearCountertrendScalp ? "COUNTERTREND SCALP-ONLY · " : htfStrongDirection == -1 ? "HTF-ALIGNED CONTINUATION · " : "") + (bearUseOptionB ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg"), false, false)
+                string bearHtfClassification = bearCountertrendScalp ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : enableHtfRegimeFilter ? (htfStrongDirection == -1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
+                f_add_label(b3, v3, (showHtfRegimeDiagnostics ? bearHtfClassification : "") + (bearUseOptionB ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg"), false, false)
             int bearProjectionLegNumber = bearUseOptionB ? 2 : 1
             if trackLtf1Projection and ltf1ProjectionValid
                 f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, 1, ltf1ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
