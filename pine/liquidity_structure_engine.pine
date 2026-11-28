@@ -2183,6 +2183,7 @@ var array<int> nextLtfProjectedZoneId = array.new<int>(1, 1)
 var array<box> ltfProjectedFvgBoxes = array.new<box>()
 var array<int> ltfProjectedFvgIds = array.new<int>()
 var array<int> ltfProjectedFvgSlots = array.new<int>()
+var array<string> ltfProjectedFvgTimeframes = array.new<string>()
 var array<int> ltfProjectedFvgDirections = array.new<int>()
 var array<float> ltfProjectedFvgTops = array.new<float>()
 var array<float> ltfProjectedFvgBottoms = array.new<float>()
@@ -2473,7 +2474,7 @@ if oneNewPivot
                 f_add_label(b3, v3, bullUseOptionB ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg", true, false)
             int bullProjectionLegNumber = bullUseOptionB ? 2 : 1
             if trackLtf1Projection and ltf1ProjectionValid
-                f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, ltf1CandidateMitigatedTimes, 1, ltf1ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+                f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, ltf1CandidateMitigatedTimes, 1, ltf1ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             if trackLtf2Projection and ltf2ProjectionValid
                 f_associate_ltf_fvgs(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, ltf2CandidateMitigatedTimes, 2, ltf2ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf2Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             if trackLtf3Projection and ltf3ProjectionValid
