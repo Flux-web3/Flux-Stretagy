@@ -1,0 +1,78 @@
+# Product Requirements
+
+## Product
+A Pine Script v6 overlay indicator for multi-market, multi-timeframe analysis. It connects structure, double-legged moves, first-leg momentum zones, block origins, liquidity sweeps and lower-timeframe context. It does not execute trades.
+
+## Functional requirements
+
+### Market structure
+- Internal and swing structure; configurable pivot length, default 3.
+- HH, HL, LH, LL, BOS and CHoCH.
+- Wick BOS and candle-close BOS are distinct events and labels.
+- Confirmed and developing events are visually distinguishable.
+
+### Double-legged moves
+- Detect bullish and bearish two-leg sequences.
+- Either leg may break established structure.
+- Measure retracement of the first leg only.
+- Scan the first leg for FVGs, imbalances, displacement and configurable momentum zones.
+- Project first-leg momentum zones onto user-selected lower timeframes as candidate entry context.
+
+### Breaker blocks — owner definition
+A breaker block is the origin zone of a move that actually breaks market structure. It is not qualified merely because it is the last opposing candle.
+- Qualify only after the originating move achieves a structural break.
+- Track source move, broken structure, block bounds and direction.
+- Track subsequent break of the relevant block boundary.
+- Detect opposite-side mitigation/retest as a potential continuation in the opposite direction.
+- A retest without BOS remains a valid, separately labelled event.
+
+### Failed breaker reversal
+After a breaker boundary is broken and price returns to mitigate it:
+- Monitor whether a qualifying BOS occurs in the new direction.
+- If not, identify the newly formed opposing swing/extreme.
+- If price takes that extreme, flag potential reversal/continuation in the original breaker direction.
+- Keep this separate from ordinary breaker retest and define timeout/invalidation rules.
+
+### Mitigation blocks — owner definition
+A mitigation block is the origin block of a move that causes price to mitigate another block. Record the source block, target block and causal relationship. A last-opposing-candle heuristic alone is insufficient.
+
+### Additional blocks
+Optional, independently toggleable conventional order blocks, rejection blocks, reclaimed blocks and FVG-associated blocks. Each has a documented qualification rule and its own lifecycle.
+
+### Block lifecycle
+Display zones before retest. Track detected, qualified, active, broken, awaiting opposite-side retest, retested, resolved, expired and invalidated states. Broken blocks remain tracked while a valid retest opportunity exists.
+
+### Liquidity
+Support current/prior daily levels, weekly/monthly levels, Asian/London/New York sessions, opens, overlaps, custom sessions, equal highs/lows and custom references. Distinguish wick sweep/reclaim, wick break/hold, close breakout and sweep followed by displacement/BOS.
+
+### Persistent actionable sweep zones
+A sweep consumes the reference liquidity level but creates a separate actionable sweep zone. Do not delete that zone merely because the reference was swept. Keep recent sweep zones visible until their configured tradeability lifecycle ends. Track sweep time, extreme, bounds, direction, related structure/block, mitigation, resolution, invalidation and expiry.
+
+### Prior highs/lows
+Track previous daily highs and lows independently. Taking PDH does not remove PDL. Once taken, remove the reference from untouched-liquidity display while retaining its actionable sweep zone as required.
+
+### Multi-timeframe
+User selects one or more timeframes. Each timeframe has independent controls for structure, double legs, momentum zones, blocks and liquidity. Calculate from the selected timeframe's own data; distinguish confirmed and developing HTF events.
+
+### Confluence
+Transparent configurable component weights and score breakdown. Distinguish developing, potential and confirmed setups. A score is not a guarantee.
+
+### Annotation controls and preservation
+Every annotation family has independent toggles. Where supported, edit text, colour, size, style, width, extension, placement and transparency. Automatic cleanup must not delete preserved annotations.
+Platform constraint: Pine Script has no per-object mouse-click callback and cannot convert a script drawing into a native user-owned drawing on click. Provide the closest honest preservation workflow (stable IDs and user-controlled keep list or native TradingView recreation); do not promise literal click-to-clone.
+
+### Sessions and alerts
+Standard timezone-aware sessions enabled by default, custom sessions supported, with a reset-to-default checkbox. Provide individually configurable alerts for structure, sweeps, zone interactions, block qualification/break/retest, failed breaker reversal, mitigation, invalidation and score thresholds.
+
+## Non-functional requirements
+- Pine Script v6; no live execution.
+- Confirmed historical events must not repaint; no future leakage.
+- Developing events explicitly provisional.
+- Bounded arrays/drawings and efficient MTF requests.
+- Deterministic lifecycle transitions, test scenarios and readable modular code.
+
+## Defaults
+All markets; internal and swing; wick and close BOS separately; pivot length 3; active/valid-only display except recent actionable sweep zones; FVG 50% mitigation; standard automatic sessions with reset; user-selected MTF; confluence enabled.
+
+## Acceptance
+A feature is complete only with a qualification rule, lifecycle/invalidation rule, confirmation policy, deterministic test scenario, toggle/style control, alert where relevant, object-budget behaviour and documented platform limitations.
