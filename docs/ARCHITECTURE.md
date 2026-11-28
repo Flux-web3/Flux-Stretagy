@@ -61,5 +61,6 @@ Set maximum active objects per family, bound arrays, reuse/delete drawing handle
 - Either-leg swing break association, constrained to the first-to-fourth pivot interval.
 - First-leg retracement calculation at the third pivot with configurable ratio (default 0.50).
 - Bounded pivot and swing-break history arrays.
+- First-leg bullish/bearish FVG scan with bounded history offsets, pre-confirmation mitigation check, active box cap and 50% mitigation cleanup.
 
-The current implementation is a first pass. The double-leg detector does not yet scan the first leg for FVG/imbalance/displacement zones, nor project zones to lower timeframes. TradingView compilation and Bar Replay validation remain outstanding.
+The current implementation is a first pass. The double-leg detector now scans the first leg for bullish and bearish three-candle FVGs and tracks active zones to 50% mitigation. It does not yet classify broader imbalance/displacement zones or project zones to lower timeframes. TradingView compilation and Bar Replay validation remain outstanding.
