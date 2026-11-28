@@ -1,5 +1,5 @@
 //@version=6
-indicator("Liquidity & Market Structure Engine", shorttitle="LMS Engine", overlay=true, max_labels_count=300, max_lines_count=300, max_boxes_count=300, max_bars_back=5000)
+indicator("Liquidity & Market Structure Engine", shorttitle="LMS Engine", overlay=true, max_labels_count=300, max_lines_count=300, max_boxes_count=400, max_bars_back=5000)
 
 // Phase 1 foundation: confirmed swing/internal pivots and separate wick/close breaks.
 // Pivot labels are back-plotted to the pivot candle, but only become knowable after right bars.
@@ -70,7 +70,7 @@ f_htf_event_flag(int eventMask, int flag) =>
 
 // Each request call evaluates this state machine in its own source-timeframe context.
 // The return tuple is offset by one source bar; callers use lookahead_on.
-f_confirmed_htf_structure(int length) =>
+f_confirmed_htf_context(int length) =>
     int internalLength = math.max(1, int(math.floor(length / 2.0)))
     float pivotHigh = ta.pivothigh(high, length, length)
     float pivotLow = ta.pivotlow(low, length, length)
@@ -172,7 +172,17 @@ f_confirmed_htf_structure(int length) =>
     if internalTwoSidedWick
         internalEventMask += 256
 
-    [latestHigh[1], latestLow[1], latestHighTime[1], latestLowTime[1], priorHigh[1], priorLow[1], latestInternalHigh[1], latestInternalLow[1], latestInternalHighTime[1], latestInternalLowTime[1], priorInternalHigh[1], priorInternalLow[1], swingEventMask[1], internalEventMask[1], time[1], high[1], low[1]]
+    // Three-candle FVG detection is evaluated in the source timeframe. The
+    // returned values are shifted one source bar with the rest of this tuple.
+    bool bullishFvg = low > high[2]
+    bool bearishFvg = low[2] > high
+    float htfFvgTop = bullishFvg ? low : bearishFvg ? low[2] : na
+    float htfFvgBottom = bullishFvg ? high[2] : bearishFvg ? high : na
+    int htfFvgDirection = bullishFvg ? 1 : bearishFvg ? -1 : 0
+    int htfFvgLeftTime = bullishFvg or bearishFvg ? time[2] : na
+    int htfFvgConfirmedTime = bullishFvg or bearishFvg ? time_close : na
+
+    [latestHigh[1], latestLow[1], latestHighTime[1], latestLowTime[1], priorHigh[1], priorLow[1], latestInternalHigh[1], latestInternalLow[1], latestInternalHighTime[1], latestInternalLowTime[1], priorInternalHigh[1], priorInternalLow[1], swingEventMask[1], internalEventMask[1], time[1], high[1], low[1], htfFvgTop[1], htfFvgBottom[1], htfFvgDirection[1], htfFvgLeftTime[1], htfFvgConfirmedTime[1]]
 
 // Event labels follow visibility settings; alert text is generated independently.
 f_render_htf_event_mask(int eventMask, float sourceHigh, float sourceLow, string slotName, string sourceTimeframe, bool showLabels, bool isInternal) =>
@@ -228,6 +238,30 @@ f_render_htf_event_mask(int eventMask, float sourceHigh, float sourceLow, string
             f_add_label(bar_index, sourceHigh + verticalStep * upStack, labelPrefix + "two-sided wick ambiguous", false, false)
         alertMessages += slotName + " " + sourceTimeframe + " " + structureName + " two-sided wick ambiguity; "
     alertMessages
+
+f_store_htf_fvg(array<box> boxes, array<int> ids, array<int> slots, array<int> directions, array<float> tops, array<float> bottoms, array<float> mids, array<int> createdBars, array<int> sourceCreatedTimes, int zoneId, int slot, int direction, float top, float bottom, int leftTime, int sourceCreatedTime, int hostTime, bool visible, int maxCount) =>
+    color baseColor = direction == 1 ? bullColor : bearColor
+    box newZone = box.new(left=leftTime, top=top, right=hostTime, bottom=bottom, xloc=xloc.bar_time, extend=extend.right, bgcolor=visible ? color.new(baseColor, 87) : color.new(baseColor, 100), border_color=visible ? color.new(baseColor, 28) : color.new(baseColor, 100))
+    array.push(boxes, newZone)
+    array.push(ids, zoneId)
+    array.push(slots, slot)
+    array.push(directions, direction)
+    array.push(tops, top)
+    array.push(bottoms, bottom)
+    array.push(mids, (top + bottom) / 2.0)
+    array.push(createdBars, bar_index)
+    array.push(sourceCreatedTimes, sourceCreatedTime)
+    while array.size(boxes) > maxCount
+        box.delete(array.shift(boxes))
+        array.shift(ids)
+        array.shift(slots)
+        array.shift(directions)
+        array.shift(tops)
+        array.shift(bottoms)
+        array.shift(mids)
+        array.shift(createdBars)
+        array.shift(sourceCreatedTimes)
+    newZone
 
 f_store_liquidity_level(array<line> lines, array<int> ids, array<float> prices, array<int> directions, array<string> kinds, array<string> classes, array<int> states, array<int> createdBars, int levelId, int leftBar, float price, int direction, string kind, color lineColor, bool visible, bool showLabel, int maxCount) =>
     line newLine = na
@@ -797,6 +831,17 @@ bool showHtf3StructurePivots = input.bool(true, "Pivot labels", group=G10, inlin
 bool showHtf3StructureBreaks = input.bool(true, "BOS/CHoCH labels", group=G10)
 bool enableHtfStructureAlerts = input.bool(true, "Enable confirmed HTF structure alert() events", group=G10, tooltip="Create a TradingView alert using Any alert() function call. Messages are emitted at the host chart bar close after the confirmed HTF event becomes available.")
 
+string G11 = "11 · Higher-timeframe FVG projection"
+bool trackHtf1Fvgs = input.bool(true, "Track HTF 1 FVGs", group=G11, inline="hf1")
+bool showHtf1FvgZones = input.bool(true, "Show zones", group=G11, inline="hf1")
+bool trackHtf2Fvgs = input.bool(true, "Track HTF 2 FVGs", group=G11, inline="hf2")
+bool showHtf2FvgZones = input.bool(true, "Show zones", group=G11, inline="hf2")
+bool trackHtf3Fvgs = input.bool(false, "Track HTF 3 FVGs", group=G11, inline="hf3")
+bool showHtf3FvgZones = input.bool(true, "Show zones", group=G11, inline="hf3")
+bool showHtfFvgLabels = input.bool(true, "Show FVG lifecycle labels", group=G11)
+bool enableHtfFvgAlerts = input.bool(true, "Enable confirmed HTF FVG alert() events", group=G11, tooltip="Uses Any alert() function call. FVG creation and midpoint mitigation are reported only after the host chart bar confirms.")
+int maxActiveHtfFvgZones = input.int(30, "Maximum active HTF FVG zones (all slots)", minval=5, maxval=60, group=G11, tooltip="One combined cap across all three HTF slots. Oldest active HTF FVG is evicted first.")
+
 bool entryTimeframeValid = not na(timeframe.in_seconds(entryLowerTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe) <= timeframe.in_seconds(timeframe.period)
 [entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr] = request.security_lower_tf(syminfo.tickerid, entryLowerTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 
@@ -891,8 +936,21 @@ var int lastHtf3StructureSwingLowTime = na
 var int lastHtf3StructureInternalHighTime = na
 var int lastHtf3StructureInternalLowTime = na
 var int lastHtf3StructureEventTime = na
+var int lastHtf1FvgCreatedTime = na
+var int lastHtf2FvgCreatedTime = na
+var int lastHtf3FvgCreatedTime = na
+var int nextHtfFvgId = 1
+var array<box> htfFvgBoxes = array.new<box>()
+var array<int> htfFvgIds = array.new<int>()
+var array<int> htfFvgSlots = array.new<int>()
+var array<int> htfFvgDirections = array.new<int>()
+var array<float> htfFvgTops = array.new<float>()
+var array<float> htfFvgBottoms = array.new<float>()
+var array<float> htfFvgMidpoints = array.new<float>()
+var array<int> htfFvgCreatedBars = array.new<int>()
+var array<int> htfFvgSourceCreatedTimes = array.new<int>()
 bool htfLiquidityReferenceCreated = false
-string htfStructureAlertMessages = ""
+string htfContextAlertMessages = ""
 
 var array<box> actionableSweepBoxes = array.new<box>()
 var array<int> actionableSweepIds = array.new<int>()
@@ -936,9 +994,15 @@ bool htf1IsHigher = not na(timeframe.in_seconds(htf1Timeframe)) and timeframe.in
 bool htf2IsHigher = not na(timeframe.in_seconds(htf2Timeframe)) and timeframe.in_seconds(htf2Timeframe) > timeframe.in_seconds(timeframe.period)
 bool htf3IsHigher = not na(timeframe.in_seconds(htf3Timeframe)) and timeframe.in_seconds(htf3Timeframe) > timeframe.in_seconds(timeframe.period)
 
-[htf1HighPrice, htf1LowPrice, htf1HighTime, htf1LowTime, htf1PriorHighPrice, htf1PriorLowPrice, htf1InternalHighPrice, htf1InternalLowPrice, htf1InternalHighTime, htf1InternalLowTime, htf1InternalPriorHighPrice, htf1InternalPriorLowPrice, htf1SwingEventMask, htf1InternalEventMask, htf1StructureEventTime, htf1StructureEventHigh, htf1StructureEventLow] = request.security(syminfo.tickerid, htf1Timeframe, f_confirmed_htf_structure(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-[htf2HighPrice, htf2LowPrice, htf2HighTime, htf2LowTime, htf2PriorHighPrice, htf2PriorLowPrice, htf2InternalHighPrice, htf2InternalLowPrice, htf2InternalHighTime, htf2InternalLowTime, htf2InternalPriorHighPrice, htf2InternalPriorLowPrice, htf2SwingEventMask, htf2InternalEventMask, htf2StructureEventTime, htf2StructureEventHigh, htf2StructureEventLow] = request.security(syminfo.tickerid, htf2Timeframe, f_confirmed_htf_structure(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-[htf3HighPrice, htf3LowPrice, htf3HighTime, htf3LowTime, htf3PriorHighPrice, htf3PriorLowPrice, htf3InternalHighPrice, htf3InternalLowPrice, htf3InternalHighTime, htf3InternalLowTime, htf3InternalPriorHighPrice, htf3InternalPriorLowPrice, htf3SwingEventMask, htf3InternalEventMask, htf3StructureEventTime, htf3StructureEventHigh, htf3StructureEventLow] = request.security(syminfo.tickerid, htf3Timeframe, f_confirmed_htf_structure(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+// Invalid or non-HTF selections fall back to the chart timeframe for the request itself;
+// their results are not consumed while the corresponding htfXIsHigher flag is false.
+string htf1RequestTimeframe = htf1IsHigher ? htf1Timeframe : timeframe.period
+string htf2RequestTimeframe = htf2IsHigher ? htf2Timeframe : timeframe.period
+string htf3RequestTimeframe = htf3IsHigher ? htf3Timeframe : timeframe.period
+
+[htf1HighPrice, htf1LowPrice, htf1HighTime, htf1LowTime, htf1PriorHighPrice, htf1PriorLowPrice, htf1InternalHighPrice, htf1InternalLowPrice, htf1InternalHighTime, htf1InternalLowTime, htf1InternalPriorHighPrice, htf1InternalPriorLowPrice, htf1SwingEventMask, htf1InternalEventMask, htf1StructureEventTime, htf1StructureEventHigh, htf1StructureEventLow, htf1FvgTop, htf1FvgBottom, htf1FvgDirection, htf1FvgLeftTime, htf1FvgCreatedTime] = request.security(syminfo.tickerid, htf1RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[htf2HighPrice, htf2LowPrice, htf2HighTime, htf2LowTime, htf2PriorHighPrice, htf2PriorLowPrice, htf2InternalHighPrice, htf2InternalLowPrice, htf2InternalHighTime, htf2InternalLowTime, htf2InternalPriorHighPrice, htf2InternalPriorLowPrice, htf2SwingEventMask, htf2InternalEventMask, htf2StructureEventTime, htf2StructureEventHigh, htf2StructureEventLow, htf2FvgTop, htf2FvgBottom, htf2FvgDirection, htf2FvgLeftTime, htf2FvgCreatedTime] = request.security(syminfo.tickerid, htf2RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[htf3HighPrice, htf3LowPrice, htf3HighTime, htf3LowTime, htf3PriorHighPrice, htf3PriorLowPrice, htf3InternalHighPrice, htf3InternalLowPrice, htf3InternalHighTime, htf3InternalLowTime, htf3InternalPriorHighPrice, htf3InternalPriorLowPrice, htf3SwingEventMask, htf3InternalEventMask, htf3StructureEventTime, htf3StructureEventHigh, htf3StructureEventLow, htf3FvgTop, htf3FvgBottom, htf3FvgDirection, htf3FvgLeftTime, htf3FvgCreatedTime] = request.security(syminfo.tickerid, htf3RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 
 bool newDayPeriod = barstate.isfirst or timeframe.change("D")
 bool newWeekPeriod = barstate.isfirst or timeframe.change("W")
@@ -1114,9 +1178,11 @@ if barstate.isconfirmed and trackHtf1Structure and htf1IsHigher
     int htf1InternalMask = nz(htf1InternalEventMask, 0)
     bool htf1NewEvent = (htf1SwingMask != 0 or htf1InternalMask != 0) and not na(htf1StructureEventTime) and (na(lastHtf1StructureEventTime) or htf1StructureEventTime != lastHtf1StructureEventTime)
     if htf1NewEvent
-        htfStructureAlertMessages += "HTF 1 " + htf1Timeframe + " source-time " + str.tostring(htf1StructureEventTime) + ": "
-        htfStructureAlertMessages += f_render_htf_event_mask(htf1SwingMask, htf1StructureEventHigh, htf1StructureEventLow, "HTF 1", htf1Timeframe, showHtf1StructureBreaks, false)
-        htfStructureAlertMessages += f_render_htf_event_mask(htf1InternalMask, htf1StructureEventHigh, htf1StructureEventLow, "HTF 1", htf1Timeframe, showHtf1StructureBreaks, true)
+        string htf1SwingAlertText = f_render_htf_event_mask(htf1SwingMask, htf1StructureEventHigh, htf1StructureEventLow, "HTF 1", htf1Timeframe, showHtf1StructureBreaks, false)
+        string htf1InternalAlertText = f_render_htf_event_mask(htf1InternalMask, htf1StructureEventHigh, htf1StructureEventLow, "HTF 1", htf1Timeframe, showHtf1StructureBreaks, true)
+        if enableHtfStructureAlerts
+            htfContextAlertMessages += "HTF 1 " + htf1Timeframe + " source-time " + str.tostring(htf1StructureEventTime) + ": "
+            htfContextAlertMessages += htf1SwingAlertText + htf1InternalAlertText
         lastHtf1StructureEventTime := htf1StructureEventTime
 
 if barstate.isconfirmed and trackHtf2Structure and htf2IsHigher
@@ -1144,9 +1210,11 @@ if barstate.isconfirmed and trackHtf2Structure and htf2IsHigher
     int htf2InternalMask = nz(htf2InternalEventMask, 0)
     bool htf2NewEvent = (htf2SwingMask != 0 or htf2InternalMask != 0) and not na(htf2StructureEventTime) and (na(lastHtf2StructureEventTime) or htf2StructureEventTime != lastHtf2StructureEventTime)
     if htf2NewEvent
-        htfStructureAlertMessages += "HTF 2 " + htf2Timeframe + " source-time " + str.tostring(htf2StructureEventTime) + ": "
-        htfStructureAlertMessages += f_render_htf_event_mask(htf2SwingMask, htf2StructureEventHigh, htf2StructureEventLow, "HTF 2", htf2Timeframe, showHtf2StructureBreaks, false)
-        htfStructureAlertMessages += f_render_htf_event_mask(htf2InternalMask, htf2StructureEventHigh, htf2StructureEventLow, "HTF 2", htf2Timeframe, showHtf2StructureBreaks, true)
+        string htf2SwingAlertText = f_render_htf_event_mask(htf2SwingMask, htf2StructureEventHigh, htf2StructureEventLow, "HTF 2", htf2Timeframe, showHtf2StructureBreaks, false)
+        string htf2InternalAlertText = f_render_htf_event_mask(htf2InternalMask, htf2StructureEventHigh, htf2StructureEventLow, "HTF 2", htf2Timeframe, showHtf2StructureBreaks, true)
+        if enableHtfStructureAlerts
+            htfContextAlertMessages += "HTF 2 " + htf2Timeframe + " source-time " + str.tostring(htf2StructureEventTime) + ": "
+            htfContextAlertMessages += htf2SwingAlertText + htf2InternalAlertText
         lastHtf2StructureEventTime := htf2StructureEventTime
 
 if barstate.isconfirmed and trackHtf3Structure and htf3IsHigher
@@ -1174,13 +1242,83 @@ if barstate.isconfirmed and trackHtf3Structure and htf3IsHigher
     int htf3InternalMask = nz(htf3InternalEventMask, 0)
     bool htf3NewEvent = (htf3SwingMask != 0 or htf3InternalMask != 0) and not na(htf3StructureEventTime) and (na(lastHtf3StructureEventTime) or htf3StructureEventTime != lastHtf3StructureEventTime)
     if htf3NewEvent
-        htfStructureAlertMessages += "HTF 3 " + htf3Timeframe + " source-time " + str.tostring(htf3StructureEventTime) + ": "
-        htfStructureAlertMessages += f_render_htf_event_mask(htf3SwingMask, htf3StructureEventHigh, htf3StructureEventLow, "HTF 3", htf3Timeframe, showHtf3StructureBreaks, false)
-        htfStructureAlertMessages += f_render_htf_event_mask(htf3InternalMask, htf3StructureEventHigh, htf3StructureEventLow, "HTF 3", htf3Timeframe, showHtf3StructureBreaks, true)
+        string htf3SwingAlertText = f_render_htf_event_mask(htf3SwingMask, htf3StructureEventHigh, htf3StructureEventLow, "HTF 3", htf3Timeframe, showHtf3StructureBreaks, false)
+        string htf3InternalAlertText = f_render_htf_event_mask(htf3InternalMask, htf3StructureEventHigh, htf3StructureEventLow, "HTF 3", htf3Timeframe, showHtf3StructureBreaks, true)
+        if enableHtfStructureAlerts
+            htfContextAlertMessages += "HTF 3 " + htf3Timeframe + " source-time " + str.tostring(htf3StructureEventTime) + ": "
+            htfContextAlertMessages += htf3SwingAlertText + htf3InternalAlertText
         lastHtf3StructureEventTime := htf3StructureEventTime
 
-if barstate.isconfirmed and enableHtfStructureAlerts and str.length(htfStructureAlertMessages) > 0
-    alert("Confirmed HTF structure | " + syminfo.tickerid + " | " + htfStructureAlertMessages, alert.freq_all)
+// Consume each confirmed HTF FVG source event once per slot. Tracking is separate
+// from rendering: transparent boxes retain lifecycle state when a slot's zones are hidden.
+if barstate.isconfirmed and htf1IsHigher and not na(htf1FvgCreatedTime) and (na(lastHtf1FvgCreatedTime) or htf1FvgCreatedTime != lastHtf1FvgCreatedTime)
+    if trackHtf1Fvgs and not na(htf1FvgTop) and not na(htf1FvgBottom) and (htf1FvgDirection == 1 or htf1FvgDirection == -1)
+        int htf1FvgId = nextHtfFvgId
+        nextHtfFvgId += 1
+        f_store_htf_fvg(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes, htf1FvgId, 1, htf1FvgDirection, htf1FvgTop, htf1FvgBottom, htf1FvgLeftTime, htf1FvgCreatedTime, time, showHtf1FvgZones, maxActiveHtfFvgZones)
+        if showHtfFvgLabels
+            f_add_label(bar_index, (htf1FvgTop + htf1FvgBottom) / 2.0, "HTF 1 · " + htf1Timeframe + " " + (htf1FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf1FvgId), htf1FvgDirection == 1, false)
+        if enableHtfFvgAlerts
+            htfContextAlertMessages += "HTF 1 " + htf1Timeframe + " " + (htf1FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf1FvgId) + " created; bounds " + str.tostring(htf1FvgBottom, format.mintick) + "–" + str.tostring(htf1FvgTop, format.mintick) + "; source close " + str.tostring(htf1FvgCreatedTime) + ". "
+    lastHtf1FvgCreatedTime := htf1FvgCreatedTime
+
+if barstate.isconfirmed and htf2IsHigher and not na(htf2FvgCreatedTime) and (na(lastHtf2FvgCreatedTime) or htf2FvgCreatedTime != lastHtf2FvgCreatedTime)
+    if trackHtf2Fvgs and not na(htf2FvgTop) and not na(htf2FvgBottom) and (htf2FvgDirection == 1 or htf2FvgDirection == -1)
+        int htf2FvgId = nextHtfFvgId
+        nextHtfFvgId += 1
+        f_store_htf_fvg(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes, htf2FvgId, 2, htf2FvgDirection, htf2FvgTop, htf2FvgBottom, htf2FvgLeftTime, htf2FvgCreatedTime, time, showHtf2FvgZones, maxActiveHtfFvgZones)
+        if showHtfFvgLabels
+            f_add_label(bar_index, (htf2FvgTop + htf2FvgBottom) / 2.0, "HTF 2 · " + htf2Timeframe + " " + (htf2FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf2FvgId), htf2FvgDirection == 1, false)
+        if enableHtfFvgAlerts
+            htfContextAlertMessages += "HTF 2 " + htf2Timeframe + " " + (htf2FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf2FvgId) + " created; bounds " + str.tostring(htf2FvgBottom, format.mintick) + "–" + str.tostring(htf2FvgTop, format.mintick) + "; source close " + str.tostring(htf2FvgCreatedTime) + ". "
+    lastHtf2FvgCreatedTime := htf2FvgCreatedTime
+
+if barstate.isconfirmed and htf3IsHigher and not na(htf3FvgCreatedTime) and (na(lastHtf3FvgCreatedTime) or htf3FvgCreatedTime != lastHtf3FvgCreatedTime)
+    if trackHtf3Fvgs and not na(htf3FvgTop) and not na(htf3FvgBottom) and (htf3FvgDirection == 1 or htf3FvgDirection == -1)
+        int htf3FvgId = nextHtfFvgId
+        nextHtfFvgId += 1
+        f_store_htf_fvg(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes, htf3FvgId, 3, htf3FvgDirection, htf3FvgTop, htf3FvgBottom, htf3FvgLeftTime, htf3FvgCreatedTime, time, showHtf3FvgZones, maxActiveHtfFvgZones)
+        if showHtfFvgLabels
+            f_add_label(bar_index, (htf3FvgTop + htf3FvgBottom) / 2.0, "HTF 3 · " + htf3Timeframe + " " + (htf3FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf3FvgId), htf3FvgDirection == 1, false)
+        if enableHtfFvgAlerts
+            htfContextAlertMessages += "HTF 3 " + htf3Timeframe + " " + (htf3FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf3FvgId) + " created; bounds " + str.tostring(htf3FvgBottom, format.mintick) + "–" + str.tostring(htf3FvgTop, format.mintick) + "; source close " + str.tostring(htf3FvgCreatedTime) + ". "
+    lastHtf3FvgCreatedTime := htf3FvgCreatedTime
+
+bool htfFvgZoneMitigated = false
+if barstate.isconfirmed and array.size(htfFvgBoxes) > 0
+    for htfFvgIndex = array.size(htfFvgBoxes) - 1 to 0 by -1
+        int zoneId = array.get(htfFvgIds, htfFvgIndex)
+        int slot = array.get(htfFvgSlots, htfFvgIndex)
+        int direction = array.get(htfFvgDirections, htfFvgIndex)
+        float zoneTop = array.get(htfFvgTops, htfFvgIndex)
+        float zoneBottom = array.get(htfFvgBottoms, htfFvgIndex)
+        float zoneMidpoint = array.get(htfFvgMidpoints, htfFvgIndex)
+        int zoneCreatedBar = array.get(htfFvgCreatedBars, htfFvgIndex)
+        int sourceCreatedTime = array.get(htfFvgSourceCreatedTimes, htfFvgIndex)
+        // A host bar that straddles the source confirmation time is not ordered
+        // relative to FVG creation, so defer its midpoint decision to a later bar.
+        bool postCreationBar = bar_index > zoneCreatedBar or (bar_index == zoneCreatedBar and time >= sourceCreatedTime)
+        if postCreationBar
+            bool midpointReached = direction == 1 ? low <= zoneMidpoint : high >= zoneMidpoint
+            if midpointReached
+                htfFvgZoneMitigated := true
+                if showHtfFvgLabels
+                    f_add_label(bar_index, zoneMidpoint, "HTF " + str.tostring(slot) + " FVG #" + str.tostring(zoneId) + " · 50% mitigated", direction == 1, false)
+                if enableHtfFvgAlerts
+                    htfContextAlertMessages += "HTF " + str.tostring(slot) + " FVG #" + str.tostring(zoneId) + " reached 50% mitigation at " + str.tostring(zoneMidpoint, format.mintick) + ". "
+                box.delete(array.get(htfFvgBoxes, htfFvgIndex))
+                array.remove(htfFvgBoxes, htfFvgIndex)
+                array.remove(htfFvgIds, htfFvgIndex)
+                array.remove(htfFvgSlots, htfFvgIndex)
+                array.remove(htfFvgDirections, htfFvgIndex)
+                array.remove(htfFvgTops, htfFvgIndex)
+                array.remove(htfFvgBottoms, htfFvgIndex)
+                array.remove(htfFvgMidpoints, htfFvgIndex)
+                array.remove(htfFvgCreatedBars, htfFvgIndex)
+                array.remove(htfFvgSourceCreatedTimes, htfFvgIndex)
+
+if barstate.isconfirmed and str.length(htfContextAlertMessages) > 0
+    alert("Confirmed HTF context | " + syminfo.tickerid + " | " + htfContextAlertMessages, alert.freq_all)
 
 if barstate.isfirst
     if (trackHtf1Liquidity or trackHtf1Structure) and not htf1IsHigher
