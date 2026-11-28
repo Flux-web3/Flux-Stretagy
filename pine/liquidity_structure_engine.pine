@@ -1211,10 +1211,10 @@ bool entrySlot2Lower = not na(timeframe.in_seconds(entryLowerTimeframe2)) and no
 bool entrySlot3Lower = not na(timeframe.in_seconds(entryLowerTimeframe3)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe3) < timeframe.in_seconds(timeframe.period)
 bool entrySlot4Lower = not na(timeframe.in_seconds(entryLowerTimeframe4)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe4) < timeframe.in_seconds(timeframe.period)
 bool entrySlot5Lower = not na(timeframe.in_seconds(entryLowerTimeframe5)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe5) < timeframe.in_seconds(timeframe.period)
-bool entrySlot2Duplicate = enableEntryLtf2 and entryTimeframeValid1 and entryLowerTimeframe2 == entryLowerTimeframe1
-bool entrySlot3Duplicate = enableEntryLtf3 and ((entryTimeframeValid1 and entryLowerTimeframe3 == entryLowerTimeframe1) or (enableEntryLtf2 and entrySlot2Lower and entryLowerTimeframe3 == entryLowerTimeframe2))
-bool entrySlot4Duplicate = enableEntryLtf4 and ((entryTimeframeValid1 and entryLowerTimeframe4 == entryLowerTimeframe1) or (enableEntryLtf2 and entrySlot2Lower and entryLowerTimeframe4 == entryLowerTimeframe2) or (enableEntryLtf3 and entrySlot3Lower and entryLowerTimeframe4 == entryLowerTimeframe3))
-bool entrySlot5Duplicate = enableEntryLtf5 and ((entryTimeframeValid1 and entryLowerTimeframe5 == entryLowerTimeframe1) or (enableEntryLtf2 and entrySlot2Lower and entryLowerTimeframe5 == entryLowerTimeframe2) or (enableEntryLtf3 and entrySlot3Lower and entryLowerTimeframe5 == entryLowerTimeframe3) or (enableEntryLtf4 and entrySlot4Lower and entryLowerTimeframe5 == entryLowerTimeframe4))
+bool entrySlot2Duplicate = enableEntryLtf2 and entryTimeframeValid1 and timeframe.in_seconds(entryLowerTimeframe2) == timeframe.in_seconds(entryLowerTimeframe1)
+bool entrySlot3Duplicate = enableEntryLtf3 and ((entryTimeframeValid1 and timeframe.in_seconds(entryLowerTimeframe3) == timeframe.in_seconds(entryLowerTimeframe1)) or (entryTimeframeValid2 and timeframe.in_seconds(entryLowerTimeframe3) == timeframe.in_seconds(entryLowerTimeframe2)))
+bool entrySlot4Duplicate = enableEntryLtf4 and ((entryTimeframeValid1 and timeframe.in_seconds(entryLowerTimeframe4) == timeframe.in_seconds(entryLowerTimeframe1)) or (entryTimeframeValid2 and timeframe.in_seconds(entryLowerTimeframe4) == timeframe.in_seconds(entryLowerTimeframe2)) or (entryTimeframeValid3 and timeframe.in_seconds(entryLowerTimeframe4) == timeframe.in_seconds(entryLowerTimeframe3)))
+bool entrySlot5Duplicate = enableEntryLtf5 and ((entryTimeframeValid1 and timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe1)) or (entryTimeframeValid2 and timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe2)) or (entryTimeframeValid3 and timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe3)) or (entryTimeframeValid4 and timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe4)))
 bool entryTimeframeValid2 = enableEntryLtf2 and entrySlot2Lower and not entrySlot2Duplicate
 bool entryTimeframeValid3 = enableEntryLtf3 and entrySlot3Lower and not entrySlot3Duplicate
 bool entryTimeframeValid4 = enableEntryLtf4 and entrySlot4Lower and not entrySlot4Duplicate
@@ -1693,10 +1693,10 @@ bool htfBias3Higher = not na(timeframe.in_seconds(htfBiasTimeframe3)) and not na
 bool htfBias4Higher = not na(timeframe.in_seconds(htfBiasTimeframe4)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe4) > timeframe.in_seconds(timeframe.period)
 bool htfBias5Higher = not na(timeframe.in_seconds(htfBiasTimeframe5)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe5) > timeframe.in_seconds(timeframe.period)
 bool htfBias1Duplicate = false
-bool htfBias2Duplicate = enableHtfBias2 and ((enableHtfBias1 and htfBias1Higher and htfBiasTimeframe2 == htfBiasTimeframe1))
-bool htfBias3Duplicate = enableHtfBias3 and ((enableHtfBias1 and htfBias1Higher and htfBiasTimeframe3 == htfBiasTimeframe1) or (enableHtfBias2 and htfBias2Higher and htfBiasTimeframe3 == htfBiasTimeframe2))
-bool htfBias4Duplicate = enableHtfBias4 and ((enableHtfBias1 and htfBias1Higher and htfBiasTimeframe4 == htfBiasTimeframe1) or (enableHtfBias2 and htfBias2Higher and htfBiasTimeframe4 == htfBiasTimeframe2) or (enableHtfBias3 and htfBias3Higher and htfBiasTimeframe4 == htfBiasTimeframe3))
-bool htfBias5Duplicate = enableHtfBias5 and ((enableHtfBias1 and htfBias1Higher and htfBiasTimeframe5 == htfBiasTimeframe1) or (enableHtfBias2 and htfBias2Higher and htfBiasTimeframe5 == htfBiasTimeframe2) or (enableHtfBias3 and htfBias3Higher and htfBiasTimeframe5 == htfBiasTimeframe3) or (enableHtfBias4 and htfBias4Higher and htfBiasTimeframe5 == htfBiasTimeframe4))
+bool htfBias2Duplicate = enableHtfBias2 and ((enableHtfBias1 and htfBias1Higher and timeframe.in_seconds(htfBiasTimeframe2) == timeframe.in_seconds(htfBiasTimeframe1)))
+bool htfBias3Duplicate = enableHtfBias3 and ((enableHtfBias1 and htfBias1Higher and timeframe.in_seconds(htfBiasTimeframe3) == timeframe.in_seconds(htfBiasTimeframe1)) or (enableHtfBias2 and htfBias2Higher and timeframe.in_seconds(htfBiasTimeframe3) == timeframe.in_seconds(htfBiasTimeframe2)))
+bool htfBias4Duplicate = enableHtfBias4 and ((enableHtfBias1 and htfBias1Higher and timeframe.in_seconds(htfBiasTimeframe4) == timeframe.in_seconds(htfBiasTimeframe1)) or (enableHtfBias2 and htfBias2Higher and timeframe.in_seconds(htfBiasTimeframe4) == timeframe.in_seconds(htfBiasTimeframe2)) or (enableHtfBias3 and htfBias3Higher and timeframe.in_seconds(htfBiasTimeframe4) == timeframe.in_seconds(htfBiasTimeframe3)))
+bool htfBias5Duplicate = enableHtfBias5 and ((enableHtfBias1 and htfBias1Higher and timeframe.in_seconds(htfBiasTimeframe5) == timeframe.in_seconds(htfBiasTimeframe1)) or (enableHtfBias2 and htfBias2Higher and timeframe.in_seconds(htfBiasTimeframe5) == timeframe.in_seconds(htfBiasTimeframe2)) or (enableHtfBias3 and htfBias3Higher and timeframe.in_seconds(htfBiasTimeframe5) == timeframe.in_seconds(htfBiasTimeframe3)) or (enableHtfBias4 and htfBias4Higher and timeframe.in_seconds(htfBiasTimeframe5) == timeframe.in_seconds(htfBiasTimeframe4)))
 bool htfBiasConfigurationValid = (not enableHtfBias1 or htfBias1Higher) and (not enableHtfBias2 or (htfBias2Higher and not htfBias2Duplicate)) and (not enableHtfBias3 or (htfBias3Higher and not htfBias3Duplicate)) and (not enableHtfBias4 or (htfBias4Higher and not htfBias4Duplicate)) and (not enableHtfBias5 or (htfBias5Higher and not htfBias5Duplicate)) and (enableHtfBias1 or enableHtfBias2 or enableHtfBias3 or enableHtfBias4 or enableHtfBias5)
 
 HtfBiasResult htfBiasData1 = na
@@ -1746,7 +1746,7 @@ bool htfBiasHasNeutralSlot = false
 if array.size(htfBiasDirections) > 0
     for biasSlotIndex = 0 to array.size(htfBiasDirections) - 1
         int slotDirection = array.get(htfBiasDirections, biasSlotIndex)
-        if slotDirection == 0
+        if na(slotDirection) or slotDirection == 0
             htfBiasHasNeutralSlot := true
         else if not htfBiasConsensusInitialized
             htfBiasConsensusDirection := slotDirection
