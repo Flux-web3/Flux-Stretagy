@@ -123,7 +123,7 @@ f_htf_event_flag(int eventMask, int flag) =>
     int(math.floor(eventMask / flag)) % 2 == 1
 
 // Each request call evaluates this state machine in its own source-timeframe context.
-// The return tuple is offset by one source bar; callers use lookahead_on.
+// The returned HtfContext UDT is offset by one source bar; callers use lookahead_on.
 f_confirmed_htf_context(int length) =>
     int internalLength = math.max(1, int(math.floor(length / 2.0)))
     float pivotHigh = ta.pivothigh(high, length, length)
@@ -227,7 +227,7 @@ f_confirmed_htf_context(int length) =>
         internalEventMask += 256
 
     // Three-candle FVG detection is evaluated in the source timeframe. The
-    // returned values are shifted one source bar with the rest of this tuple.
+    // source fields are shifted one bar before being returned in the HtfContext UDT.
     bool bullishFvg = low > high[2]
     bool bearishFvg = low[2] > high
     float htfFvgTop = bullishFvg ? low : bearishFvg ? low[2] : na
@@ -238,7 +238,7 @@ f_confirmed_htf_context(int length) =>
 
     HtfContext.new(latestHigh[1], latestLow[1], latestHighTime[1], latestLowTime[1], priorHigh[1], priorLow[1], latestInternalHigh[1], latestInternalLow[1], latestInternalHighTime[1], latestInternalLowTime[1], priorInternalHigh[1], priorInternalLow[1], swingEventMask[1], internalEventMask[1], time[1], high[1], low[1], htfFvgTop[1], htfFvgBottom[1], htfFvgDirection[1], htfFvgLeftTime[1], htfFvgConfirmedTime[1])
 
-// Dedicated HTF regime context. The tuple is offset one confirmed HTF bar by
+// Dedicated HTF regime context. The HtfBiasResult UDT is offset one confirmed HTF bar by
 // the caller; this state never changes the existing Option A / Option B tests.
 f_confirmed_htf_bias(int length, float atrMultiple, float minBodyShare, int evidenceLookback) =>
     float pivotHigh = ta.pivothigh(high, length, length)
