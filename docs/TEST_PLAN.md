@@ -1,0 +1,57 @@
+# Validation Plan
+
+Tests are chart-scenario based. Reproduce in TradingView Bar Replay and, where possible, compare against synthetic OHLC fixtures in a reference model.
+
+## Structure
+- S-01: Pivot appears only after configured right-side bars.
+- S-02: Wick crosses swing high but closes below: wick BOS only.
+- S-03: Close crosses swing high: close BOS; labels remain distinct.
+- S-04: Mirror S-02/S-03 for bearish breaks.
+- S-05: Opposing structural break produces CHoCH under explicit trend-state rules.
+- S-06: Internal and swing structures can differ without overwriting each other.
+
+## Double legs
+- D-01: Bullish low-high-higher-low-higher-high.
+- D-02: Bearish high-low-lower-high-lower-low.
+- D-03: First leg breaks structure; pattern remains valid.
+- D-04: Second leg breaks structure; pattern remains valid.
+- D-05: First-leg momentum zones link to parent leg and project to selected execution timeframe.
+- D-06: First-leg retracement is correct; second-leg retracement is not output.
+- D-07: LTF zone interaction is not mislabelled as confirmed entry.
+
+## Breaker and mitigation
+- B-01: Origin is not qualified until move breaks structure.
+- B-02: Qualified breaker boundary remains tracked.
+- B-03: Boundary break creates opposite-side retest watch.
+- B-04: Retest without BOS is annotated.
+- B-05: Retest plus new-direction BOS is separately classified.
+- B-06: Retest, no new-direction BOS, then breach of newly created opposing extreme flags original-direction continuation.
+- M-01: Identify target block being mitigated.
+- M-02: Identify causal move and its origin block.
+- M-03: Qualify mitigation block only when causal relationship is established.
+- M-04: Preserve source-target link through lifecycle changes.
+
+## Liquidity
+- L-01: Prior daily high/low tracked independently.
+- L-02: Taking PDH does not remove untouched PDL.
+- L-03: Wick sweep/reclaim differs from close breakout.
+- L-04: Swept reference is marked consumed.
+- L-05: Actionable sweep zone remains visible after sweep.
+- L-06: Sweep zone ends only on configured resolution/invalidation/expiry.
+- L-07: Sessions use configured timezone and handle DST where applicable.
+- L-08: Reset restores standard sessions.
+
+## MTF and annotations
+- T-01: Multiple timeframes selectable.
+- T-02: Confirmed HTF event appears only after source HTF confirmation.
+- T-03: No lookahead leakage.
+- T-04: Per-timeframe toggles independent.
+- A-01: Annotation families independently toggleable.
+- A-02: Text and style inputs update drawings.
+- A-03: Cleanup removes resolved automatic annotations.
+- A-04: Preserved annotation survives cleanup.
+- A-05: Object caps respected in dense history.
+- A-06: No false claim of native click-to-clone.
+
+## Release gate
+A module is not complete until scenarios are replay-tested, repaint behaviour inspected, object limits exercised and deviations documented.
