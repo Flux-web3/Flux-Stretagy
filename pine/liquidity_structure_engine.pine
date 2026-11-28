@@ -225,8 +225,8 @@ f_confirmed_htf_bias(int length, float atrMultiple, float minBodyShare, int evid
     bool bearishStructure = not na(latestHigh) and not na(priorHigh) and not na(latestLow) and not na(priorLow) and latestHigh < priorHigh and latestLow < priorLow
     bool bullishStrong = bias == 1 and bullishStructure and not na(sinceBullBos) and sinceBullBos <= evidenceLookback and not na(sinceBullMomentum) and sinceBullMomentum <= evidenceLookback
     bool bearishStrong = bias == -1 and bearishStructure and not na(sinceBearBos) and sinceBearBos <= evidenceLookback and not na(sinceBearMomentum) and sinceBearMomentum <= evidenceLookback
-    bool bullishReversal = not na(sinceBullSweep) and not na(sinceBullBreak) and not na(sinceBullMomentum) and sinceBullSweep <= evidenceLookback and sinceBullBreak <= evidenceLookback and sinceBullMomentum <= evidenceLookback and sinceBullSweep >= sinceBullBreak and sinceBullBreak >= sinceBullMomentum
-    bool bearishReversal = not na(sinceBearSweep) and not na(sinceBearBreak) and not na(sinceBearMomentum) and sinceBearSweep <= evidenceLookback and sinceBearBreak <= evidenceLookback and sinceBearMomentum <= evidenceLookback and sinceBearSweep >= sinceBearBreak and sinceBearBreak >= sinceBearMomentum
+    bool bullishReversal = not na(sinceBullSweep) and not na(sinceBullBreak) and not na(sinceBullMomentum) and sinceBullSweep <= evidenceLookback and sinceBullBreak <= evidenceLookback and sinceBullMomentum <= evidenceLookback and sinceBullSweep > sinceBullBreak and sinceBullBreak > sinceBullMomentum
+    bool bearishReversal = not na(sinceBearSweep) and not na(sinceBearBreak) and not na(sinceBearMomentum) and sinceBearSweep <= evidenceLookback and sinceBearBreak <= evidenceLookback and sinceBearMomentum <= evidenceLookback and sinceBearSweep > sinceBearBreak and sinceBearBreak > sinceBearMomentum
     int strongDirection = bullishStrong and not bearishStrong ? 1 : bearishStrong and not bullishStrong ? -1 : 0
     [strongDirection[1], bullishReversal[1], bearishReversal[1]]
 
@@ -2319,6 +2319,8 @@ bool bullishSecondLegMomentumQualified = false
 bool bearishSecondLegMomentumQualified = false
 bool bullishOptionBSetupConfirmed = false
 bool bearishOptionBSetupConfirmed = false
+bool bullishCountertrendScalpConfirmed = false
+bool bearishCountertrendScalpConfirmed = false
 var int nextParentSetupId = 1
 var array<int> nextLtfProjectedZoneId = array.new<int>(1, 1)
 var array<box> ltfProjectedFvgBoxes = array.new<box>()
@@ -2545,6 +2547,7 @@ if oneNewPivot
             float bullSupportLevelPrice = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidatePrice : na
             string bullSupportLevelKind = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidateKind : ""
             lastBullPatternEnd := b3
+            bullishCountertrendScalpConfirmed := bullCountertrendScalp
             lastBullPatternSweepId := bullishAnchorSweepId
             bullishLiquidityAnchoredPattern := true
             bullishFirstLegMomentumQualified := not bullUseOptionB
@@ -2657,6 +2660,7 @@ if oneNewPivot
             float bearSupportLevelPrice = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidatePrice : na
             string bearSupportLevelKind = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidateKind : ""
             lastBearPatternEnd := b3
+            bearishCountertrendScalpConfirmed := bearCountertrendScalp
             lastBearPatternSweepId := bearishAnchorSweepId
             bearishLiquidityAnchoredPattern := true
             bearishFirstLegMomentumQualified := not bearUseOptionB
@@ -3251,6 +3255,8 @@ if barstate.isconfirmed and array.size(secondLegFvgBoxes) > 0
             array.remove(secondLegFvgDirections, secondZoneIndex)
 
 alertcondition(enableHtfRegimeFilter and not htfBiasIsHigher, "Invalid HTF bias timeframe", "HTF bias timeframe must be strictly higher than the chart timeframe: {{ticker}} {{interval}}")
+alertcondition(bullishCountertrendScalpConfirmed, "Bullish countertrend scalp-only setup", "Bullish countertrend setup passed HTF sweep, opposing structure break and momentum filters; scalp-only classification: {{ticker}} {{interval}}")
+alertcondition(bearishCountertrendScalpConfirmed, "Bearish countertrend scalp-only setup", "Bearish countertrend setup passed HTF sweep, opposing structure break and momentum filters; scalp-only classification: {{ticker}} {{interval}}")
 alertcondition(firstLegBullFvgCreated, "Bullish first-leg FVG created", "Bullish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(firstLegBearFvgCreated, "Bearish first-leg FVG created", "Bearish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(secondLegBullFvgCreated, "Bullish Option B second-leg FVG created", "Bullish Option B second-leg FVG detected in the BOS leg: {{ticker}} {{interval}}")
