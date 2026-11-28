@@ -123,6 +123,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - M-19: Pending target interactions are bounded; overflow drops the oldest unresolved target and emits a dedicated overflow alert.
 - M-20: Source box is anchored to the source pivot candle, but creation/alert occurs only after the pivot-confirmation wait.
 - M-21: Every source-to-target label and record identifies both source ID and target type/ID; links never depend on mutable array positions.
+- M-22: A single candle that both exits and re-enters the source pivot's full range before a confirmed departure is established is rejected as ambiguous; the engine does not invent intrabar ordering.
 
 ## Liquidity — implemented first pass, not replay-tested; extensions remain pending
 - L-01: Confirmed intermediate- and long-term swing highs/lows are stored as eligible parent setup liquidity references.
