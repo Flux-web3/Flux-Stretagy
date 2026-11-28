@@ -80,16 +80,16 @@ Decision: Emit a dynamic alert() only after an LTF four-pivot sequence passes it
 ## ADR-027 — Parent setup identity and target lineage
 Decision: Assign one monotonically increasing run-scoped parent setup ID to each newly confirmed bullish or bearish Option A/Option B setup. Store that ID with the selected entry OB and each associated first-leg/Option B second-leg FVG zone. If an entry OB or FVG queues as a mitigation target, carry its parent setup ID through the pending-target queue into the resolved mitigation source record and its lifecycle labels. Targets without a parent setup relationship, such as generic breaker and actionable sweep targets, store na. Keep all parent-ID arrays aligned with their entity records through insertion, mitigation removal, queue overflow and eviction. Do not claim durability across script reloads or changes in loaded chart history.
 
-## ADR-028 — Confirmed HTF structure context
+## ADR-028 — Confirmed HTF structure context (original three-slot scope; slot count superseded by ADR-038)
 Decision: Extend the three shared HTF slots to calculate structure in each selected source timeframe's own request context. Each slot uses the shared HTF swing-pivot input and derives internal pivot length as max(1, floor(swing length / 2)). Maintain separate swing/internal pivot references, directional bias and wick/close break state. Classify BOS/CHoCH from pre-event bias; a two-sided wick breach is ambiguous and must not force direction, while a confirmed close break is evaluated independently. Use a one-source-bar offset with `barmerge.lookahead_on`, consume only on confirmed chart bars, deduplicate pivots/events by source timestamp, and do not back-plot HTF labels to imply earlier availability. This is confirmed HTF context, not a developing layer or generalized per-module MTF overlay.
 
-## ADR-029 — Confirmed HTF FVG context
+## ADR-029 — Confirmed HTF FVG context (original three-slot scope; slot count superseded by ADR-038)
 Decision: Each of the three shared HTF slots may independently track and display source-timeframe three-candle FVGs using the existing definitions: bullish when current `low > high[2]`, bearish when `low[2] > high`. Return zone top/bottom, direction, first gap-candle time and source confirmation time in the same 22-value HTF tuple used for structure. Offset the complete tuple by one source bar and request it with `barmerge.lookahead_on`. Deduplicate each slot by source confirmation timestamp; use one monotonic run-scoped ID counter shared across slots; maintain one combined bounded active-zone store; and resolve zones at 50% midpoint mitigation. Drawing visibility must not disable tracking. The box can be anchored to the first gap candle, but its creation label/alert is emitted only after confirmed source data becomes available on a confirmed host-chart bar. A host chart candle that opens before the source close is not used to infer same-candle mitigation. These HTF zones are context-only: they do not carry parent setup IDs, alter Option A/Option B rules or enter the causal mitigation-target queue.
 
-## ADR-030 — HTF resource budget and alert routing
+## ADR-030 — HTF resource budget and alert routing (historical pre-five-slot budget; current counts superseded by ADR-038)
 Decision: Keep the configured worst-case box total at or below 390 against a 400-box declaration: breaker 80, first-leg FVG 60, Option B second-leg FVG 60, mitigation source 20, actionable sweep 50, entry OB 30, combined HTF FVG 60 and projected LTF FVG 30. Keep 64 `alertcondition()` calls and account for dynamic `alert()` calls separately because they do not consume plot counts. Current source has 6 dynamic `alert()` call sites. Budget request tuples explicitly: three 22-value HTF context tuples (66), eight prior-period scalar values (8), one six-value entry-LTF tuple (6) and three seven-value projection-LTF tuples (21), 104 total tuple elements.
 
-## ADR-031 — Independent lower-timeframe parent-leg FVG projection
+## ADR-031 — Independent lower-timeframe parent-leg FVG projection (original three-slot scope; slot count superseded by ADR-038)
 
 Decision: Add three independent lower-timeframe projection slots. Each slot has its own enabled flag, timeframe, visibility and tracking controls. A selected projection timeframe must be strictly lower than the host chart timeframe; an equal or higher selection is invalid for this module and must produce a visible diagnostic without consuming or misclassifying chart-timeframe bars. Repeated timeframe selections in different slots remain separate slot records.
 
@@ -117,6 +117,8 @@ Association is evaluated only after a parent setup confirms. Option A uses the f
 
 Pure Python reference-model tests now exercise the association contract: Option A/Option B leg selection, direction matching, full source-interval containment, inclusive exact boundaries, pre-parent-confirmation mitigation exclusion, invalid intervals, multiple parent lineage, slot isolation, duplicate active identity, shared monotonic IDs and bounded oldest eviction. These are independent contract tests, not Pine integration tests; they do not prove that the production Pine helper executes or behaves identically. The separate candidate-mitigation reference suite continues to compare suffix-extrema queries with a naive chronological oracle. TradingView compilation, ordinary chart-runtime inspection and runtime stress testing remain release gates; Premium Bar Replay is optional.
 
+
+**Historical baseline note:** ADR-030's original 104 tuple elements and 12/4 request call-site counts described the then-current three-slot design. The current five-slot resource envelope is 28 request call sites at most and 65 lower-timeframe tuple fields, with HTF context/bias returned as UDT objects; ADR-038 is authoritative for current slot counts and request accounting.
 
 ## ADR-032 — Premium-independent validation workflow
 
