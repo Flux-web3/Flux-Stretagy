@@ -53,3 +53,5 @@ Decision: A post-retest continuation is counted only when the swing or internal 
 
 ## ADR-018 — Breaker identity
 Decision: Each stored breaker receives a monotonically increasing integer ID within the current indicator run. The ID is stored with the block data and included in origin/lifecycle labels. It must shift and remain aligned with every other breaker array. This is a run-scoped reference, not a durable ID across script restarts or changes in available chart history. Source-target relationships will reference IDs, never mutable array indexes.
+## ADR-019 — Two-sided wick ambiguity
+Decision: If one confirmed candle wicks through both current swing reference extremes, or both current internal reference extremes, OHLC does not reveal which boundary was hit first. Do not process the two wick directions sequentially or choose an arbitrary directional bias. Emit one ambiguity event for that structure family, suppress directional wick alerts/BOS-history entries/breaker wick triggers, and leave that family's bias unchanged. A confirmed close-break on the same candle is processed independently.
