@@ -6,6 +6,7 @@ compile, execute, or prove equivalence with the production indicator.
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 from dataclasses import dataclass
 
 
@@ -75,7 +76,8 @@ class Decision:
 
 
 def classify_setup(direction: int, evidence: HtfEvidence, filter_enabled: bool = True,
-                   timeframe_valid: bool = True, lookback: int = 12) -> Decision:
+                   timeframe_valid: bool = True, lookback: int = 12,
+                   allow_countertrend_scalps: bool = True) -> Decision:
     if direction not in (-1, 1):
         raise ValueError("direction must be +1 bullish or -1 bearish")
     if not filter_enabled:
@@ -96,7 +98,8 @@ def classify_setup(direction: int, evidence: HtfEvidence, filter_enabled: bool =
             evidence.bearish_sweep_age, evidence.bearish_opposing_break_age,
             evidence.bearish_momentum_age, lookback,
         )
-    return Decision(exceptional, "countertrend-scalp-only" if exceptional else "countertrend-rejected")
+    accepted_countertrend = exceptional and allow_countertrend_scalps
+    return Decision(accepted_countertrend, "countertrend-scalp-only" if accepted_countertrend else "countertrend-rejected")
 
 
 class HtfRegimeContractTests(unittest.TestCase):
@@ -195,6 +198,38 @@ class HtfRegimeContractTests(unittest.TestCase):
             retain_strong_regime(-1, True, False, True, False),
             1,
         )
+
+    def test_disabling_countertrend_permission_rejects_bullish_countertrend_even_with_evidence(self):
+        complete = HtfEvidence(strong_bias=-1, bullish_sweep_age=5,
+                               bullish_opposing_break_age=3, bullish_momentum_age=1)
+        result = classify_setup(1, complete, allow_countertrend_scalps=False)
+        self.assertEqual(result, Decision(False, "countertrend-rejected"))
+
+    def test_disabling_countertrend_permission_rejects_bearish_countertrend_even_with_evidence(self):
+        complete = HtfEvidence(strong_bias=1, bearish_sweep_age=5,
+                               bearish_opposing_break_age=3, bearish_momentum_age=1)
+        result = classify_setup(-1, complete, allow_countertrend_scalps=False)
+        self.assertEqual(result, Decision(False, "countertrend-rejected"))
+
+    def test_countertrend_permission_does_not_restrict_aligned_continuation(self):
+        result = classify_setup(1, HtfEvidence(strong_bias=1),
+                                allow_countertrend_scalps=False)
+        self.assertEqual(result, Decision(True, "htf-aligned-continuation"))
+
+    def test_countertrend_permission_does_not_restrict_neutral_acceptance(self):
+        result = classify_setup(-1, HtfEvidence(strong_bias=0),
+                                allow_countertrend_scalps=False)
+        self.assertEqual(result, Decision(True, "no-strong-htf-bias"))
+
+    def test_pine_source_has_independent_countertrend_permission_and_diagnostics(self):
+        source_path = Path(__file__).resolve().parents[1] / "pine" / "liquidity_structure_engine.pine"
+        source = source_path.read_text(encoding="utf-8")
+        self.assertIn('input.bool(true, "Allow exceptional countertrend scalp setups"', source)
+        self.assertIn('input.bool(true, "Show HTF acceptance / rejection diagnostics"', source)
+        self.assertIn("and allowCountertrendScalps and htfStrongDirection == -1", source)
+        self.assertIn("and allowCountertrendScalps and htfStrongDirection == 1", source)
+        self.assertIn("BULLISH OPTION ", source)
+        self.assertIn("BEARISH OPTION ", source)
 
     def test_invalid_direction_is_rejected(self):
         with self.assertRaises(ValueError):

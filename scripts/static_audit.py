@@ -15,6 +15,7 @@ MAX_REQUEST_CALL_SITES = 40  # Conservative upper bound; Pine limits unique requ
 MAX_PLOT_CALL_SITES = 64
 MAX_DRAWING_OBJECTS = 500
 MIN_CONFIGURED_BOXES = 390  # Must cover the documented worst-case feature budget.
+MIN_CONFIGURED_LINES = 260  # 200 liquidity references + 15 four-line LTF plans.
 
 
 def mask_comments_and_strings(source: str) -> tuple[str, list[str]]:
@@ -154,6 +155,11 @@ def main() -> int:
             f"max_boxes_count ({object_limits.get('boxes', 'missing')}) is below "
             f"the documented {MIN_CONFIGURED_BOXES}-box budget"
         )
+    if object_limits.get("lines", 0) < MIN_CONFIGURED_LINES:
+        errors.append(
+            f"max_lines_count ({object_limits.get('lines', 'missing')}) is below "
+            f"the documented {MIN_CONFIGURED_LINES}-line budget"
+        )
 
     print("Pine source static audit (not a parser or compiler)")
     print(f"  Source lines: {len(source.splitlines())}")
@@ -165,6 +171,7 @@ def main() -> int:
     print(f"  Plot-producing call-site proxy: {plot_call_sites}/{MAX_PLOT_CALL_SITES}")
     print("  NOTE: Pine plot counts may exceed call-site counts for some series-valued plot arguments.")
     print(f"  Drawing object declarations: {object_limits or 'not detected'}")
+    print(f"  Minimum documented line budget: {MIN_CONFIGURED_LINES}")
 
     if errors:
         for error in errors:

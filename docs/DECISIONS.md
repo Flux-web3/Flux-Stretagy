@@ -131,8 +131,44 @@ Decision: Do not make TradingView Premium Bar Replay a prerequisite for developm
 
 **Decision:** Add a dedicated HTF directional regime filter above, not inside, the Option A / Option B pattern predicates. A strong HTF direction requires confirmed HH+HL or LL+LH swing structure, matching swing bias, a recent same-direction BOS and recent directional displacement. A valid LTF setup aligned with that bias is a continuation. A countertrend setup is rejected unless the HTF first sweeps/reclaims the latest confirmed swing liquidity level, then prints an opposing BOS or CHoCH, then prints qualifying displacement, all within the configured HTF evidence window. An accepted countertrend setup is labelled and alerted scalp-only.
 
-**Configuration:** Dedicated HTF timeframe, pivot length, evidence lookback, displacement ATR multiple and minimum body/range share. The bias timeframe must be strictly higher than the chart timeframe; when the filter is enabled, an invalid timeframe fails closed with a visible diagnostic.
+**Configuration:** Dedicated HTF timeframe, pivot length, evidence lookback, displacement ATR multiple and minimum body/range share. The bias timeframe must be strictly higher than the chart timeframe; when the filter is enabled, an invalid timeframe fails closed with a visible diagnostic. Add a separate `Allow exceptional countertrend scalp setups` switch, default on, so users can reject all countertrend candidates regardless of evidence; this switch does not affect aligned continuation or neutral acceptance. Add `Show HTF acceptance / rejection diagnostics`, default on, to annotate aligned continuation, neutral acceptance, scalp-only countertrend acceptance and otherwise-qualified candidates rejected by the HTF gate.
 
-**Consequences:** The three HTF projection slots remain independent. The regime filter cannot manufacture parent sweep, Option A/B momentum/BOS, or protected-extreme evidence, and it does not change the selected entry-OB leg. Neutral/ambiguous HTF conditions do not impose a directional countertrend gate. “Scalp-only” is a classification; execution targets, stops, holding duration and exits are not enforced by this indicator.
+**Consequences:** The three HTF projection slots remain independent. The regime filter cannot manufacture parent sweep, Option A/B momentum/BOS, or protected-extreme evidence, and it does not change the selected entry-OB leg. Neutral/ambiguous HTF conditions do not impose a directional countertrend gate. A countertrend LTF entry must satisfy the separate risk/target contract in ADR-035. “Scalp-only” and its target are analytical classifications; orders, stops, holding duration and exits are not enforced by this indicator.
 
-**Validation:** Independent Python contract tests cover aligned, neutral, countertrend accepted/rejected, missing evidence, sequence order and invalid timeframe. These tests do not establish Pine compiler or TradingView runtime correctness.
+**Validation:** Independent Python contract tests cover aligned, neutral, countertrend accepted/rejected, missing evidence, sequence order, invalid timeframe, countertrend permission on/off and diagnostic source wiring. These tests do not establish Pine compiler or TradingView runtime correctness.
+
+## ADR-034 — LTF entry event ordering around pivot confirmation
+
+**Status:** Corrected in the LTF entry scanner; reference-model and source-order tests added. TradingView compilation and chart-runtime validation remain outstanding.
+
+**Decision:** On each confirmed LTF source candle, evaluate liquidity-sweep and close-BOS conditions against the short-term pivots that were already confirmed before that candle. Only after those current-candle events have been processed may the scanner install a pivot whose right-side confirmation completes on that candle. The newly installed pivot is eligible for sweep/BOS events beginning with the next LTF source candle.
+
+**Rationale:** A source candle can confirm an older pivot while also sweeping or closing through the previously active reference. Replacing the prior reference before processing that candle can erase a valid sweep or BOS event. The scanner must preserve causal event ordering without allowing a pivot to be acted on before its confirmation.
+
+**Consequences:** LTF pivot history, sequence numbers, Option A/Option B parent qualification, entry-OB selection, FVG matching, and the host-chart-close alert boundary remain unchanged. The Python suite models the state transition and checks source-code ordering, but it does not execute Pine. TradingView Pine Editor and chart validation remain the authoritative runtime checks.
+
+## ADR-035 — Countertrend scalp stop and two-stage target plan
+
+**Status:** Implemented in the LTF entry scanner and covered by independent Python reference tests. TradingView compilation and chart-runtime validation remain outstanding.
+
+**Decision:** For a bullish countertrend LTF sequence, use the immediate protected p2 higher-low as the structural stop reference and place the stop below it by a configurable buffer. For a bearish sequence, use the immediate p2 lower-high and place the stop above it. The default buffer is 1.5 price units interpreted as pips for Forex symbols and minimum ticks for non-Forex symbols; users may adjust it. For Forex, use TradingView's documented base-unit convention (JPY quote: 0.01; JPY base: 0.00001; otherwise 0.0001). Round long stops down and short stops up to the next valid symbol tick so rounding never reduces the requested buffer.
+
+The selected LTF FVG/parent-OB entry candidate and buffered p2 stop define initial risk. TP1 is exactly 3R from that entry. The final target is the nearest still-active/unconsumed opposing liquidity reference beyond both current LTF price and TP1 (buy-side high for longs, sell-side low for shorts). A swing/internal pivot by itself is not a final liquidity target. If the stop is not on the correct side of the selected entry, or no active opposing liquidity reference exists beyond TP1, the sequence may be reported as structurally confirmed but no scalp entry price is accepted.
+
+**Consequences:** This plan applies only when the parent setup has been accepted as countertrend scalp-only. HTF-aligned continuation and neutral setups retain their existing LTF entry rules. The 3R level and final liquidity level are analytical annotations/alert fields; the indicator does not execute orders, partially close, set broker stops, trail positions, or enforce holding duration.
+
+**Validation:** tests/test_countertrend_scalp_targets.py exercises Forex pip conventions, outward tick rounding, mirrored bullish/bearish p2 stops, positive risk, exact 3R calculation, active opposing liquidity filtering, target ordering, nearest target selection and fail-closed behaviour when no final liquidity target exists. The suite is a reference model and source-presence guard, not Pine execution.
+
+## ADR-036 — Shared LTF risk cap and continuation liquidity exits
+
+**Status:** Implemented in the LTF entry scanner and documented with independent Python reference coverage. TradingView compilation and chart-runtime validation remain outstanding.
+
+**Decision:** Apply a configurable maximum entry-to-stop price distance to every LTF entry plan. The default is 8 Forex pips; non-Forex instruments interpret the same setting in minimum ticks. This hard cap is combined with the existing maximum LTF-ATR stop-distance filter. The countertrend plan retains its immediate-p2 stop plus configurable 1.5-pip/tick buffer. Other LTF setups retain the parent-protected stop reference stored with the selected entry OB.
+
+Both classes calculate TP1 at exactly 3R from selected entry and accepted stop. Countertrend final exit remains the nearest active, unconsumed opposing liquidity reference beyond TP1. For non-countertrend setups, the final exit must be an active opposing liquidity reference producing a configurable reward/risk multiple in the 10R–20R band by default. Search all active opposing references; ignore those below the minimum or above the maximum, and select the nearest qualifying level. No eligible final liquidity reference means the sequence remains structurally reportable but no entry price is accepted.
+
+Valid plans may draw four retained horizontal levels (entry, stop, TP1, final liquidity). The bounded store retains at most 15 plans (60 lines); combined with up to 200 liquidity-reference lines, the planned line budget is 260/300. All four handles are deleted together during oldest-plan eviction.
+
+**Consequences:** The plan is analytical and does not submit orders or enforce partial close, stop execution, trailing, time-based exits or guaranteed fill. The stated pip/tick cap constrains chart-price distance, not account-currency loss; spread, commissions, slippage and gaps may increase realized loss. TradingView's documented base-unit helper is used for FX pip and non-FX tick sizing; symbol/provider conventions should be verified for unusual feeds.
+
+**Validation:** tests/test_countertrend_scalp_targets.py covers countertrend p2 stops, outward tick rounding, Forex pip/tick sizing, configurable 8-pip risk cap for both entry classes, common 3R TP1, continuation 10R–20R liquidity selection, countertrend liquidity targeting beyond TP1, no-target rejection, and line-budget source guards. It is a Python reference model/source guard, not Pine execution.
