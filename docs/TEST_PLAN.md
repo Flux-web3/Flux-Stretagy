@@ -314,3 +314,17 @@ A module is not release-complete until it compiles in TradingView, all applicabl
 - P-53: Stress testing with the maximum candidate ledger and large intrabar batches demonstrates mitigation work scales as O(intrabars + candidates × log(intrabars)), not O(intrabars × candidates); TradingView execution-time limits must still be measured.
 - P-54: The association helper refuses to create a second active record with the same slot, source confirmation timestamp and parent setup ID; identical source timestamps in different slots remain distinct.
 - P-55: The three suffix arrays are rebuilt from only newly processed, valid source intrabars; repeated timestamps and source candles with unavailable `time_close` do not contaminate mitigation queries.
+
+## LTF parent-leg association reference model — added, not Pine/replay evidence
+- P-56: Option A association selects only the first-leg interval; a candidate wholly in the second leg is rejected for Option A.
+- P-57: Option B association selects only the second-leg interval; a candidate wholly in the first leg is rejected for Option B.
+- P-58: Candidate direction must match the confirmed parent setup direction.
+- P-59: The full source FVG interval (first source-candle open through third-candle close) must be contained in the selected parent leg; partial overlap at either boundary is rejected.
+- P-60: Exact equality at both selected-leg boundaries is accepted when the full candidate interval is otherwise valid.
+- P-61: A candidate already midpoint-mitigated before parent setup confirmation is not associated.
+- P-62: Reversed or invalid source intervals are rejected.
+- P-63: One source candidate can retain separate lineage for two distinct confirmed parent setup IDs.
+- P-64: Identical source confirmation time and parent setup ID in different projection slots produce distinct records; duplicate active slot/source-confirmation/parent-setup association is rejected.
+- P-65: Projected-zone IDs increase monotonically across slots and parent directions; oldest-record eviction respects the active cap and preserves survivor ordering.
+
+P-56–P-65 are exercised by a pure Python reference model in `tests/test_ltf_fvg_association.py`. They verify the stated contract independently; they do not execute Pine or prove the production helper behaves identically. Pine Editor compilation and TradingView Bar Replay remain mandatory.
