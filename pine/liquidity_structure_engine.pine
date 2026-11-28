@@ -1211,7 +1211,7 @@ bool entrySlot2Lower = not na(timeframe.in_seconds(entryLowerTimeframe2)) and no
 bool entrySlot3Lower = not na(timeframe.in_seconds(entryLowerTimeframe3)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe3) < timeframe.in_seconds(timeframe.period)
 bool entrySlot4Lower = not na(timeframe.in_seconds(entryLowerTimeframe4)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe4) < timeframe.in_seconds(timeframe.period)
 bool entrySlot5Lower = not na(timeframe.in_seconds(entryLowerTimeframe5)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe5) < timeframe.in_seconds(timeframe.period)
-bool entrySlot2Duplicate = enableEntryLtf2 and entryTimeframeValid1 and timeframe.in_seconds(entryLowerTimeframe2) == timeframe.in_seconds(entryLowerTimeframe1)
+bool entrySlot2Duplicate = enableEntryLtf2 and enableEntryLtf1 and entrySlot1Lower and timeframe.in_seconds(entryLowerTimeframe2) == timeframe.in_seconds(entryLowerTimeframe1)
 bool entrySlot3Duplicate = enableEntryLtf3 and ((enableEntryLtf1 and entrySlot1Lower and timeframe.in_seconds(entryLowerTimeframe3) == timeframe.in_seconds(entryLowerTimeframe1)) or (enableEntryLtf2 and entrySlot2Lower and timeframe.in_seconds(entryLowerTimeframe3) == timeframe.in_seconds(entryLowerTimeframe2)))
 bool entrySlot4Duplicate = enableEntryLtf4 and ((enableEntryLtf1 and entrySlot1Lower and timeframe.in_seconds(entryLowerTimeframe4) == timeframe.in_seconds(entryLowerTimeframe1)) or (enableEntryLtf2 and entrySlot2Lower and timeframe.in_seconds(entryLowerTimeframe4) == timeframe.in_seconds(entryLowerTimeframe2)) or (enableEntryLtf3 and entrySlot3Lower and timeframe.in_seconds(entryLowerTimeframe4) == timeframe.in_seconds(entryLowerTimeframe3)))
 bool entrySlot5Duplicate = enableEntryLtf5 and ((enableEntryLtf1 and entrySlot1Lower and timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe1)) or (enableEntryLtf2 and entrySlot2Lower and timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe2)) or (enableEntryLtf3 and entrySlot3Lower and timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe3)) or (enableEntryLtf4 and entrySlot4Lower and timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe4)))
@@ -2276,7 +2276,7 @@ if barstate.isconfirmed and htf4IsHigher and not na(htf4FvgCreatedTime) and (na(
     if trackHtf4Fvgs and not na(htf4FvgTop) and not na(htf4FvgBottom) and (htf4FvgDirection == 1 or htf4FvgDirection == -1)
         int htf4FvgId = nextHtfFvgId
         nextHtfFvgId += 1
-        f_store_htf_fvg(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes, htf4FvgId, 3, htf4FvgDirection, htf4FvgTop, htf4FvgBottom, htf4FvgLeftTime, htf4FvgCreatedTime, time, showHtf4FvgZones, maxActiveHtfFvgZones)
+        f_store_htf_fvg(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes, htf4FvgId, 4, htf4FvgDirection, htf4FvgTop, htf4FvgBottom, htf4FvgLeftTime, htf4FvgCreatedTime, time, showHtf4FvgZones, maxActiveHtfFvgZones)
         if showHtfFvgLabels
             f_add_label(bar_index, (htf4FvgTop + htf4FvgBottom) / 2.0, "HTF 4 · " + htf4Timeframe + " " + (htf4FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf4FvgId), htf4FvgDirection == 1, false)
         if enableHtfFvgAlerts
@@ -2288,7 +2288,7 @@ if barstate.isconfirmed and htf5IsHigher and not na(htf5FvgCreatedTime) and (na(
     if trackHtf5Fvgs and not na(htf5FvgTop) and not na(htf5FvgBottom) and (htf5FvgDirection == 1 or htf5FvgDirection == -1)
         int htf5FvgId = nextHtfFvgId
         nextHtfFvgId += 1
-        f_store_htf_fvg(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes, htf5FvgId, 3, htf5FvgDirection, htf5FvgTop, htf5FvgBottom, htf5FvgLeftTime, htf5FvgCreatedTime, time, showHtf5FvgZones, maxActiveHtfFvgZones)
+        f_store_htf_fvg(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes, htf5FvgId, 5, htf5FvgDirection, htf5FvgTop, htf5FvgBottom, htf5FvgLeftTime, htf5FvgCreatedTime, time, showHtf5FvgZones, maxActiveHtfFvgZones)
         if showHtfFvgLabels
             f_add_label(bar_index, (htf5FvgTop + htf5FvgBottom) / 2.0, "HTF 5 · " + htf5Timeframe + " " + (htf5FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf5FvgId), htf5FvgDirection == 1, false)
         if enableHtfFvgAlerts
