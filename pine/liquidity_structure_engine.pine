@@ -1232,15 +1232,20 @@ string entrySlot5RequestTimeframe = entryTimeframeValid5 ? entryLowerTimeframe5 
 [entryLtf5Times, entryLtf5Opens, entryLtf5Highs, entryLtf5Lows, entryLtf5Closes, entryLtf5Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot5RequestTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 
 bool ltf1ProjectionValid = not na(timeframe.in_seconds(ltf1ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf1ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
+string ltf1ProjectionRequestTimeframe = trackLtf1Projection and ltf1ProjectionValid ? ltf1ProjectionTimeframe : timeframe.period
 bool ltf2ProjectionValid = not na(timeframe.in_seconds(ltf2ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf2ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
+string ltf2ProjectionRequestTimeframe = trackLtf2Projection and ltf2ProjectionValid ? ltf2ProjectionTimeframe : timeframe.period
 bool ltf3ProjectionValid = not na(timeframe.in_seconds(ltf3ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf3ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
+string ltf3ProjectionRequestTimeframe = trackLtf3Projection and ltf3ProjectionValid ? ltf3ProjectionTimeframe : timeframe.period
 bool ltf4ProjectionValid = not na(timeframe.in_seconds(ltf4ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf4ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
+string ltf4ProjectionRequestTimeframe = trackLtf4Projection and ltf4ProjectionValid ? ltf4ProjectionTimeframe : timeframe.period
 bool ltf5ProjectionValid = not na(timeframe.in_seconds(ltf5ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf5ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
-[ltf1ProjectionTimes, ltf1ProjectionCloseTimes, ltf1ProjectionOpens, ltf1ProjectionHighs, ltf1ProjectionLows, ltf1ProjectionCloses, ltf1ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf1ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionOpens, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionCloses, ltf2ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf2ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionOpens, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionCloses, ltf3ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf3ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[ltf4ProjectionTimes, ltf4ProjectionCloseTimes, ltf4ProjectionOpens, ltf4ProjectionHighs, ltf4ProjectionLows, ltf4ProjectionCloses, ltf4ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf4ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[ltf5ProjectionTimes, ltf5ProjectionCloseTimes, ltf5ProjectionOpens, ltf5ProjectionHighs, ltf5ProjectionLows, ltf5ProjectionCloses, ltf5ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf5ProjectionTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+string ltf5ProjectionRequestTimeframe = trackLtf5Projection and ltf5ProjectionValid ? ltf5ProjectionTimeframe : timeframe.period
+[ltf1ProjectionTimes, ltf1ProjectionCloseTimes, ltf1ProjectionOpens, ltf1ProjectionHighs, ltf1ProjectionLows, ltf1ProjectionCloses, ltf1ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf1ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionOpens, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionCloses, ltf2ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf2ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionOpens, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionCloses, ltf3ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf3ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf4ProjectionTimes, ltf4ProjectionCloseTimes, ltf4ProjectionOpens, ltf4ProjectionHighs, ltf4ProjectionLows, ltf4ProjectionCloses, ltf4ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf4ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf5ProjectionTimes, ltf5ProjectionCloseTimes, ltf5ProjectionOpens, ltf5ProjectionHighs, ltf5ProjectionLows, ltf5ProjectionCloses, ltf5ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf5ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 
 var array<int> ltf1ProjectionLastProcessed = array.new<int>(1, na)
 var array<int> ltf1ProjectionPriorTimes = array.new<int>()
@@ -1699,15 +1704,15 @@ HtfBiasResult htfBiasData2 = na
 HtfBiasResult htfBiasData3 = na
 HtfBiasResult htfBiasData4 = na
 HtfBiasResult htfBiasData5 = na
-if enableHtfBias1 and htfBias1Higher
+if enableHtfRegimeFilter and enableHtfBias1 and htfBias1Higher
     htfBiasData1 := request.security(syminfo.tickerid, htfBiasTimeframe1, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-if enableHtfBias2 and htfBias2Higher and not htfBias2Duplicate
+if enableHtfRegimeFilter and enableHtfBias2 and htfBias2Higher and not htfBias2Duplicate
     htfBiasData2 := request.security(syminfo.tickerid, htfBiasTimeframe2, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-if enableHtfBias3 and htfBias3Higher and not htfBias3Duplicate
+if enableHtfRegimeFilter and enableHtfBias3 and htfBias3Higher and not htfBias3Duplicate
     htfBiasData3 := request.security(syminfo.tickerid, htfBiasTimeframe3, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-if enableHtfBias4 and htfBias4Higher and not htfBias4Duplicate
+if enableHtfRegimeFilter and enableHtfBias4 and htfBias4Higher and not htfBias4Duplicate
     htfBiasData4 := request.security(syminfo.tickerid, htfBiasTimeframe4, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-if enableHtfBias5 and htfBias5Higher and not htfBias5Duplicate
+if enableHtfRegimeFilter and enableHtfBias5 and htfBias5Higher and not htfBias5Duplicate
     htfBiasData5 := request.security(syminfo.tickerid, htfBiasTimeframe5, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 
 array<int> htfBiasDirections = array.new<int>()
@@ -1758,11 +1763,16 @@ bool htf3IsHigher = not na(timeframe.in_seconds(htf3Timeframe)) and timeframe.in
 bool htf4IsHigher = not na(timeframe.in_seconds(htf4Timeframe)) and timeframe.in_seconds(htf4Timeframe) > timeframe.in_seconds(timeframe.period)
 bool htf5IsHigher = not na(timeframe.in_seconds(htf5Timeframe)) and timeframe.in_seconds(htf5Timeframe) > timeframe.in_seconds(timeframe.period)
 
-string htf1RequestTimeframe = htf1IsHigher ? htf1Timeframe : timeframe.period
-string htf2RequestTimeframe = htf2IsHigher ? htf2Timeframe : timeframe.period
-string htf3RequestTimeframe = htf3IsHigher ? htf3Timeframe : timeframe.period
-string htf4RequestTimeframe = htf4IsHigher ? htf4Timeframe : timeframe.period
-string htf5RequestTimeframe = htf5IsHigher ? htf5Timeframe : timeframe.period
+bool htf1ContextEnabled = trackHtf1Liquidity or trackHtf1Structure or trackHtf1Fvgs
+string htf1RequestTimeframe = htf1ContextEnabled and htf1IsHigher ? htf1Timeframe : timeframe.period
+bool htf2ContextEnabled = trackHtf2Liquidity or trackHtf2Structure or trackHtf2Fvgs
+string htf2RequestTimeframe = htf2ContextEnabled and htf2IsHigher ? htf2Timeframe : timeframe.period
+bool htf3ContextEnabled = trackHtf3Liquidity or trackHtf3Structure or trackHtf3Fvgs
+string htf3RequestTimeframe = htf3ContextEnabled and htf3IsHigher ? htf3Timeframe : timeframe.period
+bool htf4ContextEnabled = trackHtf4Liquidity or trackHtf4Structure or trackHtf4Fvgs
+string htf4RequestTimeframe = htf4ContextEnabled and htf4IsHigher ? htf4Timeframe : timeframe.period
+bool htf5ContextEnabled = trackHtf5Liquidity or trackHtf5Structure or trackHtf5Fvgs
+string htf5RequestTimeframe = htf5ContextEnabled and htf5IsHigher ? htf5Timeframe : timeframe.period
 
 HtfContext htf1Data = request.security(syminfo.tickerid, htf1RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 HtfContext htf2Data = request.security(syminfo.tickerid, htf2RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
