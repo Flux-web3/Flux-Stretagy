@@ -2,7 +2,7 @@
 
 ## Product
 
-A Pine Script v6 overlay indicator for multi-market analysis. It connects market structure, Option A/Option B two-leg setups, leg-specific momentum zones, breaker/mitigation blocks, liquidity sweeps and lower-timeframe entry confirmation. It does not execute trades.
+A Pine Script v6 overlay indicator for multi-market analysis. It connects market structure, Option A/Option B two-leg setups, leg-specific momentum zones, breaker/mitigation blocks, liquidity references and sweeps, and lower-timeframe entry confirmation. It does not execute trades.
 
 ## Functional requirements
 
@@ -46,11 +46,11 @@ After a breaker boundary is broken and price returns to retest it:
 ### Mitigation blocks — owner definition
 A mitigation block is the origin block of the move that causes price to mitigate a separate target block. The source and target must have independent IDs and an explicit source-to-target link. A generic last-opposing-candle heuristic is insufficient.
 
-**First implementation attribution rule:** When a qualified breaker target is first retested after its boundary break, queue that target ID, break bar, retest bar and approach direction. Wait until the right-side confirmation window for all candidate swing pivots preceding the retest has completed. Select the most recent confirmed swing low strictly between break and retest for an upward approach, or the most recent confirmed swing high in that interval for a downward approach. The full OHLC range of that pivot candle is the source mitigation block. If no eligible confirmed pivot exists, create no mitigation block and emit a source-unavailable alert. Simultaneous high/low pivot confirmations are excluded because OHLC does not establish their order.
+**First implementation attribution rule:** When a tracked target is mitigated, queue its ID, target type, origin/creation bar, mitigation/retest bar and approach direction. Supported target events in this pass are: a qualified breaker after boundary break and opposite-side retest; a first-leg or Option B second-leg FVG at midpoint mitigation; and an actionable sweep zone at its configured mitigation depth. Wait until the right-side confirmation window for candidate swing pivots preceding the target interaction has completed. Select the most recent confirmed swing low strictly between target start and mitigation for an upward approach, or the most recent confirmed swing high in that interval for a downward approach. The full OHLC range of that pivot candle is the source mitigation block. The candidate must have been departed in the approach direction and not revisited before price reaches the target. If no eligible confirmed pivot exists, create no mitigation block and emit a source-unavailable alert. Simultaneous high/low pivot confirmations are excluded because OHLC does not establish their order.
 
-This is a deterministic first-pass attribution model. The temporal/price-path relationship is recorded explicitly, but it is not a claim of mathematical proof that the pivot alone caused the target retest. Creation is delayed until the pivot confirmation window completes; the source box is back-anchored to the pivot candle, while its alert occurs on the later confirmation bar.
+This is a deterministic first-pass attribution model. The temporal/price-path relationship is recorded explicitly, but it is not a claim of mathematical proof that the pivot alone caused the target interaction. Creation is delayed until the pivot confirmation window completes; the source box is back-anchored to the pivot candle, while its alert occurs on the later confirmation bar.
 
-Source-block lifecycle: Active → Mitigated / Invalidated / Expired. A return into the near boundary marks mitigation. A break beyond the far boundary invalidates the source first if both conditions occur on the same bar. A configured chart-bar timeout expires an otherwise active source. Target breaker and source mitigation lifecycles remain independent.
+Source-block lifecycle: Active → Mitigated / Invalidated / Expired. A return into the near boundary marks mitigation. A break beyond the far boundary invalidates the source first if both conditions occur on the same bar. A configured chart-bar timeout expires an otherwise active source. Target-zone and source mitigation lifecycles remain independent.
 
 ### Additional block families
 Conventional order, rejection, reclaimed and FVG-associated blocks are optional, separately classified modules. Each requires its own qualification rule, lifecycle, invalidation and alerts.
@@ -113,7 +113,7 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 - Managed label, pivot, break-event, breaker and FVG collections are bounded.
 
 ### Not implemented
-Developing/provisional events; broader imbalance/displacement classification beyond three-candle FVGs; equal-high/low clustering and custom liquidity references; conventional order/rejection/reclaimed/FVG-associated block families; general per-module MTF zone projection, multiple selectable HTFs/LTFs and independent timeframe overlays; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; full independent annotation styles. One configurable LTF entry-confirmation pass and a first-pass liquidity-reference/sweep engine are implemented, not the broader projection system.
+Developing/provisional events; broader imbalance/displacement classification beyond three-candle FVGs; equal-high/low clustering and custom liquidity references; conventional order/rejection/reclaimed/FVG-associated block families; general per-module MTF zone projection, multiple selectable HTFs/LTFs and independent timeframe overlays; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; full independent annotation styles. One configurable LTF entry-confirmation pass, a first-pass liquidity-reference/sweep engine and first-pass causal links from breaker/FVG/sweep targets are implemented, not the broader projection system.
 
 ### Validation status
 The source has been statically reviewed only. It has **not** been compiled in TradingView or tested in Bar Replay. Do not treat static review as proof of compiler acceptance, runtime correctness, alert correctness, or non-repainting behaviour under live data.
