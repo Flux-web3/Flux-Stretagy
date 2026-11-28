@@ -41,9 +41,10 @@ f_add_label(int x, float y, string txt, bool isBull, bool isPivot) =>
 
 
 
-f_queue_mitigation_target(array<int> targetIds, array<string> targetTypes, array<int> startBars, array<int> retestBars, array<int> approachDirections, int targetId, string targetType, int startBar, int retestBar, int approachDirection, int maxPending) =>
+f_queue_mitigation_target(array<int> targetIds, array<string> targetTypes, array<int> parentSetupIds, array<int> startBars, array<int> retestBars, array<int> approachDirections, int targetId, string targetType, int parentSetupId, int startBar, int retestBar, int approachDirection, int maxPending) =>
     array.push(targetIds, targetId)
     array.push(targetTypes, targetType)
+    array.push(parentSetupIds, parentSetupId)
     array.push(startBars, startBar)
     array.push(retestBars, retestBar)
     array.push(approachDirections, approachDirection)
@@ -51,6 +52,7 @@ f_queue_mitigation_target(array<int> targetIds, array<string> targetTypes, array
     while array.size(targetIds) > maxPending
         array.shift(targetIds)
         array.shift(targetTypes)
+        array.shift(parentSetupIds)
         array.shift(startBars)
         array.shift(retestBars)
         array.shift(approachDirections)
@@ -520,6 +522,7 @@ var array<float> mitigationPivotBottoms = array.new<float>()
 // could have completed their right-side confirmation bars.
 var array<int> pendingMitigationTargetIds = array.new<int>()
 var array<string> pendingMitigationTargetTypes = array.new<string>()
+var array<int> pendingMitigationParentSetupIds = array.new<int>()
 var array<int> pendingMitigationBreakBars = array.new<int>()
 var array<int> pendingMitigationRetestBars = array.new<int>()
 var array<int> pendingMitigationDirections = array.new<int>()
@@ -529,6 +532,7 @@ var array<box> mitigationBoxes = array.new<box>()
 var array<int> mitigationIds = array.new<int>()
 var array<int> mitigationTargetIds = array.new<int>()
 var array<string> mitigationTargetTypes = array.new<string>()
+var array<int> mitigationTargetParentSetupIds = array.new<int>()
 var array<int> mitigationDirections = array.new<int>()
 var array<float> mitigationTops = array.new<float>()
 var array<float> mitigationBottoms = array.new<float>()
@@ -1223,7 +1227,7 @@ if barstate.isconfirmed and array.size(actionableSweepBoxes) > 0
                     box.set_extend(sweepBox, extend.none)
                     box.set_right(sweepBox, bar_index)
                 actionableSweepMitigated := true
-                bool sweepQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, sweepId, "Sweep", sweepCreatedBar, bar_index, -sweepDirection, maxPendingMitigationTargets)
+                bool sweepQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, sweepId, "Sweep", na, sweepCreatedBar, bar_index, -sweepDirection, maxPendingMitigationTargets)
                 mitigationPendingOverflow := mitigationPendingOverflow or sweepQueueOverflow
                 if showLiquidityLabels
                     f_add_label(bar_index, sweepMitigationPrice, "Sweep zone #" + str.tostring(sweepId) + " · mitigated · source " + sourceLevelKind + " #" + str.tostring(sourceLevelId), sweepDirection == 1, false)
@@ -1365,7 +1369,7 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                     array.set(breakerStates, blockIndex, 2)
                     array.set(breakerStateBars, blockIndex, bar_index)
                     breakerRetested := true
-                    bool targetQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, blockId, "Breaker", array.get(breakerBreakBars, blockIndex), bar_index, originDirection, maxPendingMitigationTargets)
+                    bool targetQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, blockId, "Breaker", na, array.get(breakerBreakBars, blockIndex), bar_index, originDirection, maxPendingMitigationTargets)
                     mitigationPendingOverflow := mitigationPendingOverflow or targetQueueOverflow
                     if showBlockLifecycleLabels
                         f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, "Breaker #" + str.tostring(blockId) + " · retest · awaiting structure", originDirection == -1, false)
@@ -1413,6 +1417,7 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
     for pendingIndex = array.size(pendingMitigationTargetIds) - 1 to 0 by -1
         int targetId = array.get(pendingMitigationTargetIds, pendingIndex)
         string targetType = array.get(pendingMitigationTargetTypes, pendingIndex)
+        int targetParentSetupId = array.get(pendingMitigationParentSetupIds, pendingIndex)
         int targetBreakBar = array.get(pendingMitigationBreakBars, pendingIndex)
         int targetRetestBar = array.get(pendingMitigationRetestBars, pendingIndex)
         int approachDirection = array.get(pendingMitigationDirections, pendingIndex)
@@ -1483,6 +1488,7 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                 array.push(mitigationIds, sourceBlockId)
                 array.push(mitigationTargetIds, targetId)
                 array.push(mitigationTargetTypes, targetType)
+                array.push(mitigationTargetParentSetupIds, targetParentSetupId)
                 array.push(mitigationDirections, approachDirection)
                 array.push(mitigationTops, sourceTop)
                 array.push(mitigationBottoms, sourceBottom)
@@ -1494,6 +1500,7 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                     array.shift(mitigationIds)
                     array.shift(mitigationTargetIds)
                     array.shift(mitigationTargetTypes)
+                    array.shift(mitigationTargetParentSetupIds)
                     array.shift(mitigationDirections)
                     array.shift(mitigationTops)
                     array.shift(mitigationBottoms)
@@ -1504,7 +1511,8 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                 mitigationBlockInvalidated := mitigationBlockInvalidated or initialSourceState == 2
                 mitigationBlockMitigated := mitigationBlockMitigated or initialSourceState == 1
                 if showBlockLifecycleLabels
-                    f_add_label(selectedPivotBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · source for " + targetType + " #" + str.tostring(targetId), approachDirection == 1, false)
+                    string parentSetupLabel = not na(targetParentSetupId) ? " · parent setup #" + str.tostring(targetParentSetupId) : ""
+                    f_add_label(selectedPivotBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · source for " + targetType + " #" + str.tostring(targetId) + parentSetupLabel, approachDirection == 1, false)
                     if initialSourceState == 2
                         f_add_label(initialSourceResolutionBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · already invalidated after target mitigation", approachDirection == 1, false)
                     if initialSourceState == 1
@@ -1515,6 +1523,7 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                     f_add_label(bar_index, close, "Target " + targetType + " #" + str.tostring(targetId) + " mitigated · no confirmed departed source pivot in the bounded causal interval", approachDirection == 1, false)
             array.remove(pendingMitigationTargetIds, pendingIndex)
             array.remove(pendingMitigationTargetTypes, pendingIndex)
+            array.remove(pendingMitigationParentSetupIds, pendingIndex)
             array.remove(pendingMitigationBreakBars, pendingIndex)
             array.remove(pendingMitigationRetestBars, pendingIndex)
             array.remove(pendingMitigationDirections, pendingIndex)
@@ -2023,7 +2032,8 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                 optionBSupportLiquidityTaken := true
                 if showDoubleLegs
                     f_add_label(bar_index, entryObSupportLiquidityPrice, "Option B watched liquidity taken · " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId), entryObDirection == 1, false)
-            bool entryObExpired = bar_index - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
+            int entryObParentSetupId = array.get(firstLegEntryObParentSetupIds, entryObIndex)
+        bool entryObExpired = bar_index - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
             bool optionBProtectedBroken = entryObLegNumber == 2 and not na(entryObProtectedExtreme) and (entryObDirection == 1 ? low < entryObProtectedExtreme : high > entryObProtectedExtreme)
             bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? low < entryObBottom : close < entryObBottom) : (blockBreakRule == "Wick" ? high > entryObTop : close > entryObTop)
             bool entryObTouched = low <= entryObTop and high >= entryObBottom
@@ -2052,7 +2062,7 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                 box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
                 box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
                 firstLegEntryObRetested := true
-                bool entryObQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, entryObId, "Entry OB", entryObCreatedBar, bar_index, -entryObDirection, maxPendingMitigationTargets)
+                bool entryObQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, entryObId, "Entry OB", entryObParentSetupId, entryObCreatedBar, bar_index, -entryObDirection, maxPendingMitigationTargets)
                 mitigationPendingOverflow := mitigationPendingOverflow or entryObQueueOverflow
                 if showDoubleLegs
                     f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
@@ -2408,11 +2418,12 @@ if barstate.isconfirmed and array.size(firstLegFvgBoxes) > 0
         int direction = array.get(firstLegFvgDirections, zoneIndex)
         int targetFvgId = array.get(firstLegFvgIds, zoneIndex)
         int targetFvgCreatedBar = array.get(firstLegFvgCreatedBars, zoneIndex)
+        int targetFvgParentSetupId = array.get(firstLegFvgParentSetupIds, zoneIndex)
         bool mitigated = direction == 1 ? low <= midpoint : high >= midpoint
         if mitigated
             firstLegFvgMitigated := true
             if bar_index > targetFvgCreatedBar
-                bool fvgQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, targetFvgId, "FVG", targetFvgCreatedBar, bar_index, -direction, maxPendingMitigationTargets)
+                bool fvgQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, targetFvgId, "FVG", targetFvgParentSetupId, targetFvgCreatedBar, bar_index, -direction, maxPendingMitigationTargets)
                 mitigationPendingOverflow := mitigationPendingOverflow or fvgQueueOverflow
             box.delete(array.get(firstLegFvgBoxes, zoneIndex))
             array.remove(firstLegFvgBoxes, zoneIndex)
@@ -2429,10 +2440,11 @@ if barstate.isconfirmed and array.size(secondLegFvgBoxes) > 0
         int secondDirection = array.get(secondLegFvgDirections, secondZoneIndex)
         int secondZoneId = array.get(secondLegFvgIds, secondZoneIndex)
         int secondZoneCreatedBar = array.get(secondLegFvgCreatedBars, secondZoneIndex)
+        int secondZoneParentSetupId = array.get(secondLegFvgParentSetupIds, secondZoneIndex)
         bool secondZoneMitigated = secondDirection == 1 ? low <= secondMidpoint : high >= secondMidpoint
         if secondZoneMitigated and bar_index > secondZoneCreatedBar
             secondLegFvgMitigated := true
-            bool secondFvgQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, secondZoneId, "Second-leg FVG", secondZoneCreatedBar, bar_index, -secondDirection, maxPendingMitigationTargets)
+            bool secondFvgQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, secondZoneId, "Second-leg FVG", secondZoneParentSetupId, secondZoneCreatedBar, bar_index, -secondDirection, maxPendingMitigationTargets)
             mitigationPendingOverflow := mitigationPendingOverflow or secondFvgQueueOverflow
             box.delete(array.get(secondLegFvgBoxes, secondZoneIndex))
             array.remove(secondLegFvgBoxes, secondZoneIndex)
