@@ -15,7 +15,7 @@ A Pine Script v6 overlay indicator for multi-market analysis. It connects market
 
 ### Double-legged moves
 - Bullish low → high → higher low → higher high; bearish inverse.
-- A qualifying internal or swing structure break may occur in either directional leg. A break confined to the intervening pullback does not qualify.
+- A qualifying internal or swing BOS may occur in either directional leg. A CHoCH alone does not satisfy the BOS requirement. A break confined to the intervening pullback does not qualify.
 - Measure only the first-leg retracement; default 50%, configurable.
 - Scan the first leg for FVGs, broader imbalances, displacement and momentum zones.
 - Project first-leg zones to user-selected lower timeframes as context, never as guaranteed entries.
@@ -88,7 +88,7 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 - Confirmed chart-timeframe swing pivots and derived internal pivots. Internal pivot length is `max(1, floor(swingPivotLength / 2))`; it is 1 when the swing default is 3.
 - Separate swing/internal HH/HL/LH/LL classification and independent directional state for BOS/CHoCH.
 - Wick and close break conditions are independently recorded. Hiding swing/internal annotations does not stop detection or alerts. The CHoCH label toggle now hides CHoCH labels only; it does not relabel CHoCH events as BOS or suppress their alert conditions.
-- Confirmed bullish/bearish double-leg detector based on the latest four alternating confirmed swing pivots. It requires the appropriate higher/lower pivot relationships. Matching internal or swing break events inside either directional leg qualify the pattern; the intervening pullback is excluded.
+- Confirmed bullish/bearish double-leg detector based on the latest four alternating confirmed swing pivots. It requires the appropriate higher/lower pivot relationships. Matching internal or swing BOS events inside either directional leg qualify the pattern; CHoCH-only events do not qualify it, and the intervening pullback is excluded.
 - First-leg retracement is calculated from the first impulse range to the third pivot; default ratio 0.50.
 - Direction-matched bullish/bearish three-candle first-leg FVG scan. Bullish patterns retain bullish FVGs; bearish patterns retain bearish FVGs. Gaps already midpoint-mitigated before pattern confirmation are not retained. Active zones are tracked to 50% mitigation. Zone state and mitigation alerts continue when FVG drawing visibility is disabled; hidden boxes use transparent styling.
 - FVG boxes are created retrospectively when the fourth pivot confirms the pattern, then anchored to the historical gap candles. The FVG creation alert occurs at pattern confirmation, not at the gap candle.
