@@ -21,6 +21,8 @@ The cases below are planned validation scenarios, not completed TradingView test
 - S-14: Mirror S-13 for both current internal references and the internal ambiguity alert.
 - S-15: If a two-sided wick candle also closes beyond a reference, the confirmed close-break is processed independently and can update only the corresponding structure-family bias.
 - S-16: With swing/internal annotations hidden, two-sided wick detection remains active and its ambiguity alert is still available.
+- S-17: Dedicated swing/internal BOS alerts cover bullish/bearish wick and close breaks separately and use the pre-event bias to exclude CHoCH.
+- S-18: BOS alerts, CHoCH alerts and generic directional break alerts remain independently selectable; two-sided wick ambiguity does not trigger a directional wick BOS alert.
 
 ## Double legs and first-leg FVG — implemented, not replay-tested unless marked pending
 - D-01: Bullish low → high → higher low → higher high sequence.
