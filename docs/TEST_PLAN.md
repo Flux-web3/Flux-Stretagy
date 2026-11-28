@@ -138,10 +138,16 @@ The cases below are planned validation scenarios, not completed TradingView test
 - L-10: Hiding liquidity reference lines or sweep-zone drawings does not disable event detection and lifecycle tracking.
 - L-11: Standard session profile restores standard hours/days/IANA zones; Custom uses user-provided hours, days and time zones.
 - L-12: Parent setup initiation accepts intermediate/long-term swing liquidity sweeps, not session opens/overlap references alone.
-- L-13: Equal-high/low clustering and custom user-defined reference levels remain pending and must be independently classified when built.
-- L-14: The stored term class correctly recognises `Intermediate High/Low` and `Long-term High/Low`, not only the PDH/PDL and PWH/PWL code labels.
-- L-15: A sweep of PDL/PDH, PWL/PWH, PML/PMH or 52WL/52WH can independently anchor the corresponding bullish/bearish parent two-leg setup when fresh and unconsumed/valid under the anchor-age rules.
-- L-16: Session opens, completed session extremes and London–New York overlap levels can provide contextual liquidity, but cannot independently satisfy the parent intermediate/long-term sweep requirement.
+- L-13: Equal-high/low pools are created only from two confirmed same-side swing pivots within the configured lookback and ATR-fraction or tick tolerance.
+- L-14: Active equal pools of the same term class, direction and nearby price are deduplicated; a consumed pool does not prevent a later new pool after new confirmed pivots.
+- L-15: Equal pools default to Context only and do not initiate parent setups unless the user promotes their class to Intermediate or Long-term.
+- L-16: Four user-positioned custom references preserve their chosen price, High/Low/Open direction, label and Context/Intermediate/Long-term class.
+- L-17: Context-only custom references and custom Open references cannot initiate parent setups; explicitly promoted Intermediate/Long-term custom High/Low references can.
+- L-18: Equal Low and custom Low sweeps can anchor bullish setups only when classified Intermediate/Long-term; Equal High and custom High sweeps mirror for bearish setups.
+- L-19: Equal-pool creation alert fires once on the confirmation bar; hiding liquidity reference drawings does not disable equal-pool detection or alerting.
+- L-20: The stored term class correctly recognises explicit swing, equal-pool and custom `Intermediate`/`Long-term` names as well as PDH/PDL and PWH/PWL period codes.
+- L-21: A sweep of PDL/PDH, PWL/PWH, PML/PMH or 52WL/52WH can independently anchor the corresponding bullish/bearish parent two-leg setup when fresh and unconsumed/valid under the anchor-age rules.
+- L-22: Session opens, completed session extremes and London–New York overlap levels can provide contextual liquidity, but cannot independently satisfy the parent intermediate/long-term sweep requirement.
 
 ## LTF entry confirmation implemented first pass; general MTF projection and annotation controls pending
 - T-01: Users can select multiple timeframes.
@@ -163,7 +169,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - A-04: Preserved annotations survive cleanup.
 - A-05: The maximum box configuration is bounded at 300 total: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB; liquidity lines remain at or below 200 and managed labels at or below 280.
 - A-06: Documentation does not promise native click-to-clone.
-- A-07: All plot-generating calls, including `alertcondition()`, remain at or below TradingView's 64 plot-count limit. Current source has 61 alert conditions and three counts of headroom.
+- A-07: All plot-generating calls, including `alertcondition()`, remain at or below TradingView's 64 plot-count limit. Current source has 62 alert conditions and two counts of headroom.
 
 ## Release gate
 
