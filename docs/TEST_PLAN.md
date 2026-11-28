@@ -139,6 +139,8 @@ The cases below are planned validation scenarios, not completed TradingView test
 - L-12: Parent setup initiation accepts intermediate/long-term swing liquidity sweeps, not session opens/overlap references alone.
 - L-13: Equal-high/low clustering and custom user-defined reference levels remain pending and must be independently classified when built.
 - L-14: The stored term class correctly recognises `Intermediate High/Low` and `Long-term High/Low`, not only the PDH/PDL and PWH/PWL code labels.
+- L-15: A sweep of PDL/PDH, PWL/PWH, PML/PMH or 52WL/52WH can independently anchor the corresponding bullish/bearish parent two-leg setup when fresh and unconsumed/valid under the anchor-age rules.
+- L-16: Session opens, completed session extremes and London–New York overlap levels can provide contextual liquidity, but cannot independently satisfy the parent intermediate/long-term sweep requirement.
 
 ## LTF entry confirmation implemented first pass; general MTF projection and annotation controls pending
 - T-01: Users can select multiple timeframes.
