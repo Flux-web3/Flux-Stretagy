@@ -31,7 +31,7 @@
 - `SweepZone`: ID, source level, sweep time/extreme, bounds, direction, related structure/block and lifecycle.
 - `Annotation`: logical ID, entity ID, type, text/style and automatic/preserved state.
 
-These are target data contracts. The present Pine scaffold uses parallel arrays and drawing handles; it does **not yet implement stable logical IDs or source-target block links**.
+These are target data contracts. The present Pine scaffold uses parallel arrays and drawing handles. Breaker blocks now have monotonically assigned integer IDs within one indicator run; IDs are stored alongside the block records and remain aligned through array eviction. They are not durable across script restarts or changes in loaded chart history. Stable IDs for other entity types and source-target block links remain unimplemented.
 
 ## Lifecycle contracts
 
@@ -69,7 +69,7 @@ Automatic annotations derive from engine state. Preserved annotations must be re
 - Managed labels, breaker arrays, pivot histories, break-event histories and FVG arrays are bounded.
 - Current configured object caps are within the script's declared drawing budgets: up to 80 tracked breaker boxes plus 100 FVG boxes, and up to 280 managed labels.
 - Transparent drawings still consume object IDs. Hidden FVG zones are retained transparently so lifecycle detection and mitigation alerts continue to work.
-- The current implementation is index-based parallel arrays; every push, shift, removal and state transition must preserve array alignment.
+- The current implementation is index-based parallel arrays; every push, shift, removal and state transition must preserve array alignment. The breaker ID array is part of that aligned set.
 
 ## Implemented Pine scaffold (not platform-verified)
 - Confirmed swing/internal pivots and HH/HL/LH/LL classification.
@@ -78,7 +78,7 @@ Automatic annotations derive from engine state. Preserved annotations must be re
 - Confirmed alternating-pivot double-leg detector; the third pivot must retrace inside the first-leg range; either directional leg may contain a matching swing/internal BOS; CHoCH-only events and pullback-only breaks are excluded.
 - First-leg retracement and bounded direction-matched three-candle FVG scan (bullish gaps for bullish patterns; bearish gaps for bearish patterns).
 - FVGs already midpoint-mitigated before pattern confirmation are filtered. Active FVGs are tracked to midpoint mitigation even when drawings are hidden.
-- Breaker origin selection, boundary break, retest, continuation BOS, failed-retest reversal, expiry and invalidation.
+- Breaker origin selection and run-scoped unique block IDs, boundary break, retest, continuation BOS, failed-retest reversal, expiry and invalidation.
 - Conservative guard for breaker origins older than the configured history buffer.
 
 The implementation remains a first pass. It does not include provisional signals, MTF, broader imbalance/displacement zones, causal mitigation-block relationships, liquidity, confluence, stable object IDs, preservation workflow or complete annotation controls. TradingView compilation and Bar Replay validation remain outstanding.
