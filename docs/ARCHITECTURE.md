@@ -47,9 +47,11 @@ These are target data contracts. The present Pine scaffold uses parallel arrays 
 - Terminal boxes stop extending and terminal states are not processed again.
 
 ### Mitigation block (implemented first pass)
-A target breaker retest queues target breaker ID, boundary-break bar, retest bar and approach direction. The engine waits until the swing-pivot right-side confirmation window could have completed for every candle before the retest. It then selects the most recent confirmed source pivot strictly inside the break-to-retest interval: a swing low for an upward approach, or a swing high for a downward approach. The full pivot candle OHLC range becomes the source block. No generic last-opposing-candle fallback is allowed. If no eligible pivot is present, no mitigation source is created and a source-unavailable event is emitted.
+The generic target queue accepts a breaker retest, first-leg FVG midpoint mitigation, Option B second-leg FVG midpoint mitigation or actionable sweep-zone mitigation. Each queued event retains target ID, target type, target start/creation/break bar, target interaction bar and approach direction; source-to-target links use IDs rather than array indices.
 
-The source stores its own ID and the target breaker ID, not a mutable target-array index. It follows Active → Mitigated / Invalidated / Expired. A return into the near boundary is mitigation; a break beyond the far boundary is invalidation and has priority if both occur on one bar. Active-source expiry is measured in chart bars. Source creation and alerting occur after the confirmation wait, although the box is anchored to the earlier pivot candle.
+After the relevant swing-pivot confirmation wait, the engine selects the most recent eligible confirmed source pivot strictly between target start and target interaction: a swing low for an upward approach, or a swing high for a downward approach. Price must have departed the complete pivot-candle range in the approach direction and must not have re-entered it before reaching the target. The full pivot candle OHLC range becomes the source block. No generic last-opposing-candle fallback is allowed. If no eligible pivot is present, no source block is created and a source-unavailable event is emitted.
+
+The source stores its own ID and target ID/type, not a mutable target-array index. It follows Active → Mitigated / Invalidated / Expired. A return into the near boundary is mitigation; a break beyond the far boundary is invalidation and has priority if both occur on one bar. Active-source expiry is measured in chart bars. Source creation and alerting occur after the confirmation wait, although the box is anchored to the earlier pivot candle.
 
 This is a deterministic first-pass attribution rule rather than proof of exclusive causation. Simultaneous confirmed swing-high/swing-low pivots are excluded because OHLC does not establish their order.
 
@@ -61,7 +63,7 @@ A level distinguishes wick sweep/reclaim, wick break/hold, close breakout and tw
 Equal-high/low clustering and custom user-defined reference levels remain future extensions. Parent setup initiation currently requires a fresh swept `Intermediate Low/High` or `Long-term Low/High`; contextual session opens/overlap references are not silently treated as the required major-liquidity anchor.
 
 ### Momentum zone
-First-leg FVG zones move from Detected → Active → 50%-Mitigated. Broader zone classes and source timeframe linkage remain pending.
+Option A first-leg FVGs and Option B second-leg FVGs move independently from Detected → Active → 50%-Mitigated. Their parent setup path, direction and separate bounded storage are retained. Broader imbalance/displacement zone classes and parent-zone MTF projection remain pending.
 
 ## Rendering and preservation
 Automatic annotations derive from engine state. Preserved annotations must be represented separately and excluded from routine cleanup. Pine Script does not expose per-object clicks or native-drawing conversion from script drawings; a manual preservation workflow is required.
