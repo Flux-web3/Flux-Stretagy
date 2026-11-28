@@ -2608,7 +2608,7 @@ if oneNewPivot
                         else if bullObTouched
                             bullObInitialState := 1
                             bullObResolutionBar := bar_index - obOffset
-            if bullEntryObOffset > maxFirstLegEntryBlockLifeBars
+            if bullEntryObOffset > maxFirstLegEntryBlockLifeBars and bullObInitialState == 0
                 bullObInitialState := 3
                 bullObResolutionBar := bar_index
             int bullEntryObId = nextFirstLegEntryObId
@@ -2722,7 +2722,7 @@ if oneNewPivot
                         else if bearObTouched
                             bearObInitialState := 1
                             bearObResolutionBar := bar_index - obOffset
-            if bearEntryObOffset > maxFirstLegEntryBlockLifeBars
+            if bearEntryObOffset > maxFirstLegEntryBlockLifeBars and bearObInitialState == 0
                 bearObInitialState := 3
                 bearObResolutionBar := bar_index
             int bearEntryObId = nextFirstLegEntryObId
