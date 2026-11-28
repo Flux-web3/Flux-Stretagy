@@ -184,6 +184,74 @@ f_confirmed_htf_context(int length) =>
 
     [latestHigh[1], latestLow[1], latestHighTime[1], latestLowTime[1], priorHigh[1], priorLow[1], latestInternalHigh[1], latestInternalLow[1], latestInternalHighTime[1], latestInternalLowTime[1], priorInternalHigh[1], priorInternalLow[1], swingEventMask[1], internalEventMask[1], time[1], high[1], low[1], htfFvgTop[1], htfFvgBottom[1], htfFvgDirection[1], htfFvgLeftTime[1], htfFvgConfirmedTime[1]]
 
+// Dedicated HTF regime context. The tuple is offset one confirmed HTF bar by
+// the caller; this state never changes the existing Option A / Option B tests.
+f_confirmed_htf_bias(int length, float atrMultiple, float minBodyShare, int evidenceLookback) =>
+    float pivotHigh = ta.pivothigh(high, length, length)
+    float pivotLow = ta.pivotlow(low, length, length)
+    float latestHigh = ta.valuewhen(not na(pivotHigh), pivotHigh, 0)
+    float latestLow = ta.valuewhen(not na(pivotLow), pivotLow, 0)
+    float priorHigh = ta.valuewhen(not na(pivotHigh), pivotHigh, 1)
+    float priorLow = ta.valuewhen(not na(pivotLow), pivotLow, 1)
+    var int bias = 0
+    var bool highWickDone = false
+    var bool highCloseDone = false
+    var bool lowWickDone = false
+    var bool lowCloseDone = false
+    if not na(pivotHigh)
+        highWickDone := false
+        highCloseDone := false
+    if not na(pivotLow)
+        lowWickDone := false
+        lowCloseDone := false
+    bool upWick = not na(latestHigh) and not highWickDone and high > latestHigh
+    bool upClose = not na(latestHigh) and not highCloseDone and close > latestHigh
+    bool downWick = not na(latestLow) and not lowWickDone and low < latestLow
+    bool downClose = not na(latestLow) and not lowCloseDone and close < latestLow
+    bool twoSided = upWick and downWick
+    int biasBefore = bias
+    bool bullishEvent = (upWick and not twoSided) or upClose
+    bool bearishEvent = (downWick and not twoSided) or downClose
+    bool bullishBos = bullishEvent and biasBefore != -1
+    bool bearishBos = bearishEvent and biasBefore != 1
+    bool bullishChoch = bullishEvent and biasBefore == -1
+    bool bearishChoch = bearishEvent and biasBefore == 1
+    if upWick
+        highWickDone := true
+    if upClose
+        highCloseDone := true
+    if downWick
+        lowWickDone := true
+    if downClose
+        lowCloseDone := true
+    if bullishEvent and not bearishEvent
+        bias := 1
+    if bearishEvent and not bullishEvent
+        bias := -1
+    bool bullishSweep = not na(latestLow) and low < latestLow and close > latestLow
+    bool bearishSweep = not na(latestHigh) and high > latestHigh and close < latestHigh
+    float candleBody = math.abs(close - open)
+    float candleRange = math.max(high - low, syminfo.mintick)
+    float atr = ta.atr(14)
+    bool bullishMomentum = close > open and not na(atr) and candleBody >= atr * atrMultiple and candleBody / candleRange >= minBodyShare
+    bool bearishMomentum = close < open and not na(atr) and candleBody >= atr * atrMultiple and candleBody / candleRange >= minBodyShare
+    int sinceBullSweep = ta.barssince(bullishSweep)
+    int sinceBearSweep = ta.barssince(bearishSweep)
+    int sinceBullBreak = ta.barssince(bullishBos or bullishChoch)
+    int sinceBearBreak = ta.barssince(bearishBos or bearishChoch)
+    int sinceBullBos = ta.barssince(bullishBos)
+    int sinceBearBos = ta.barssince(bearishBos)
+    int sinceBullMomentum = ta.barssince(bullishMomentum)
+    int sinceBearMomentum = ta.barssince(bearishMomentum)
+    bool bullishStructure = not na(latestHigh) and not na(priorHigh) and not na(latestLow) and not na(priorLow) and latestHigh > priorHigh and latestLow > priorLow
+    bool bearishStructure = not na(latestHigh) and not na(priorHigh) and not na(latestLow) and not na(priorLow) and latestHigh < priorHigh and latestLow < priorLow
+    bool bullishStrong = bias == 1 and bullishStructure and not na(sinceBullBos) and sinceBullBos <= evidenceLookback and not na(sinceBullMomentum) and sinceBullMomentum <= evidenceLookback
+    bool bearishStrong = bias == -1 and bearishStructure and not na(sinceBearBos) and sinceBearBos <= evidenceLookback and not na(sinceBearMomentum) and sinceBearMomentum <= evidenceLookback
+    bool bullishReversal = not na(sinceBullSweep) and not na(sinceBullBreak) and not na(sinceBullMomentum) and sinceBullSweep <= evidenceLookback and sinceBullBreak <= evidenceLookback and sinceBullMomentum <= evidenceLookback and sinceBullSweep > sinceBullBreak and sinceBullBreak > sinceBullMomentum
+    bool bearishReversal = not na(sinceBearSweep) and not na(sinceBearBreak) and not na(sinceBearMomentum) and sinceBearSweep <= evidenceLookback and sinceBearBreak <= evidenceLookback and sinceBearMomentum <= evidenceLookback and sinceBearSweep > sinceBearBreak and sinceBearBreak > sinceBearMomentum
+    int strongDirection = bullishStrong and not bearishStrong ? 1 : bearishStrong and not bullishStrong ? -1 : 0
+    [strongDirection[1], bullishReversal[1], bearishReversal[1]]
+
 // Event labels follow visibility settings; alert text is generated independently.
 f_render_htf_event_mask(int eventMask, float sourceHigh, float sourceLow, string slotName, string sourceTimeframe, bool showLabels, bool isInternal) =>
     string alertMessages = ""
@@ -957,6 +1025,14 @@ float entryTimeframeDisplacementAtrMultiple = input.float(1.0, "Lower-timeframe 
 float entryTimeframeDisplacementBodyShare = input.float(0.65, "Lower-timeframe minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=G8)
 float maxEntryStopDistanceAtr = input.float(2.0, "Maximum preferred entry stop distance (LTF ATR)", minval=0.25, maxval=10.0, step=0.25, group=G8)
 
+string G9B = "08A · Higher-timeframe directional regime"
+bool enableHtfRegimeFilter = input.bool(true, "Apply strong HTF bias filter", group=G9B, tooltip="A strong HTF trend favours aligned continuation setups. Countertrend setups require an HTF liquidity sweep, a subsequent opposing BOS/CHoCH, and subsequent strong displacement. Countertrend setups are labelled scalp-only.")
+string htfBiasTimeframe = input.timeframe("240", "HTF bias timeframe", group=G9B)
+int htfBiasPivotLength = input.int(3, "HTF bias swing pivot length", minval=1, maxval=20, group=G9B)
+int htfEvidenceLookback = input.int(12, "HTF evidence lookback (HTF bars)", minval=2, maxval=100, group=G9B)
+float htfMomentumAtrMultiple = input.float(1.0, "HTF displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G9B)
+float htfMomentumBodyShare = input.float(0.65, "HTF minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=G9B)
+
 string G9 = "09 · Higher-timeframe liquidity projection"
 int htfLiquidityPivotLength = input.int(3, "Shared HTF swing pivot length", minval=1, maxval=20, group=G9, tooltip="Shared by HTF liquidity and structure pivots. Internal HTF pivot length is max(1, floor(length / 2)).")
 bool trackHtf1Liquidity = input.bool(true, "Track HTF 1", group=G9, inline="htf1")
@@ -1104,6 +1180,7 @@ var float armedEntryStopReference = na
 var int armedEntryObId = na
 var int armedEntryParentSetupId = na
 var int armedEntryObLegNumber = na
+var bool armedEntryScalpOnly = false
 var int armedEntryLtfAge = 0
 
 float intermediateLiquidityHigh = ta.pivothigh(high, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
@@ -1202,6 +1279,10 @@ float previousMonthHigh = request.security(syminfo.tickerid, "M", high[1], gaps=
 float previousMonthLow = request.security(syminfo.tickerid, "M", low[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 float rolling52WeekHigh = request.security(syminfo.tickerid, "W", ta.highest(high[1], 52), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 float rolling52WeekLow = request.security(syminfo.tickerid, "W", ta.lowest(low[1], 52), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+
+bool htfBiasIsHigher = not na(timeframe.in_seconds(htfBiasTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe) > timeframe.in_seconds(timeframe.period)
+string htfBiasRequestTimeframe = htfBiasIsHigher ? htfBiasTimeframe : timeframe.period
+[htfStrongDirection, htfBullishReversalEvidence, htfBearishReversalEvidence] = request.security(syminfo.tickerid, htfBiasRequestTimeframe, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 
 bool htf1IsHigher = not na(timeframe.in_seconds(htf1Timeframe)) and timeframe.in_seconds(htf1Timeframe) > timeframe.in_seconds(timeframe.period)
 bool htf2IsHigher = not na(timeframe.in_seconds(htf2Timeframe)) and timeframe.in_seconds(htf2Timeframe) > timeframe.in_seconds(timeframe.period)
@@ -2297,6 +2378,7 @@ var array<int> firstLegEntryObIds = array.new<int>()
 var array<int> firstLegEntryObParentSetupIds = array.new<int>()
 var array<int> firstLegEntryObParentSweepIds = array.new<int>()
 var array<int> firstLegEntryObLegNumbers = array.new<int>() // 1=Option A first leg, 2=Option B second leg
+var array<bool> firstLegEntryObScalpOnly = array.new<bool>()
 var array<float> firstLegEntryObProtectedExtremes = array.new<float>() // bullish protected HL; bearish protected LH
 var array<int> firstLegEntryObSupportLiquidityIds = array.new<int>()
 var array<bool> firstLegEntryObSupportConsumed = array.new<bool>()
@@ -2454,8 +2536,15 @@ if oneNewPivot
         bool bearOptionAQualified = optionAEnabled and bearishSequence and not na(bearishAnchorSweepId) and bearFirstLegMomentumOk and not na(bearEntryObOriginBar) and bearBreakInEitherLeg
         bool bullOptionBQualified = optionBEnabled and bullishSequence and not na(bullishAnchorSweepId) and not bullFirstLegMomentumOk and not bullBreakInFirstLeg and bullBreakInSecondLeg and bullSecondLegMomentumOk and not na(bullSecondObOriginBar) and bullSecondLegProtected
         bool bearOptionBQualified = optionBEnabled and bearishSequence and not na(bearishAnchorSweepId) and not bearFirstLegMomentumOk and not bearBreakInFirstLeg and bearBreakInSecondLeg and bearSecondLegMomentumOk and not na(bearSecondObOriginBar) and bearSecondLegProtected
-        bool bullSetupQualified = bullOptionAQualified or bullOptionBQualified
-        bool bearSetupQualified = bearOptionAQualified or bearOptionBQualified
+        bool bullSetupQualifiedRaw = bullOptionAQualified or bullOptionBQualified
+        bool bearSetupQualifiedRaw = bearOptionAQualified or bearOptionBQualified
+        bool htfBiasConfigurationValid = not enableHtfRegimeFilter or htfBiasIsHigher
+        bool bullCountertrendScalp = enableHtfRegimeFilter and htfStrongDirection == -1 and htfBullishReversalEvidence
+        bool bearCountertrendScalp = enableHtfRegimeFilter and htfStrongDirection == 1 and htfBearishReversalEvidence
+        bool bullHtfAllowed = not enableHtfRegimeFilter or (htfBiasIsHigher and (htfStrongDirection == 0 or htfStrongDirection == 1 or bullCountertrendScalp))
+        bool bearHtfAllowed = not enableHtfRegimeFilter or (htfBiasIsHigher and (htfStrongDirection == 0 or htfStrongDirection == -1 or bearCountertrendScalp))
+        bool bullSetupQualified = bullSetupQualifiedRaw and htfBiasConfigurationValid and bullHtfAllowed
+        bool bearSetupQualified = bearSetupQualifiedRaw and htfBiasConfigurationValid and bearHtfAllowed
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
         // A BOS must occur inside leg one or leg two, not only during the intervening retracement.
         if bullSetupQualified and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
@@ -2478,6 +2567,8 @@ if oneNewPivot
             float bullSupportLevelPrice = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidatePrice : na
             string bullSupportLevelKind = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidateKind : ""
             lastBullPatternEnd := b3
+            if bullCountertrendScalp
+                alert("Bullish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias " + htfBiasTimeframe + " | parent setup #" + str.tostring(bullParentSetupId) + " | Option " + (bullOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bullishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
             lastBullPatternSweepId := bullishAnchorSweepId
             bullishLiquidityAnchoredPattern := true
             bullishFirstLegMomentumQualified := not bullUseOptionB
@@ -2511,6 +2602,7 @@ if oneNewPivot
             array.push(firstLegEntryObParentSetupIds, bullParentSetupId)
             array.push(firstLegEntryObParentSweepIds, bullishAnchorSweepId)
             array.push(firstLegEntryObLegNumbers, bullChosenObLegNumber)
+            array.push(firstLegEntryObScalpOnly, bullCountertrendScalp)
             array.push(firstLegEntryObProtectedExtremes, bullProtectedExtreme)
             array.push(firstLegEntryObSupportLiquidityIds, bullSupportLevelId)
             array.push(firstLegEntryObSupportConsumed, false)
@@ -2528,6 +2620,7 @@ if oneNewPivot
                 array.shift(firstLegEntryObParentSetupIds)
                 array.shift(firstLegEntryObParentSweepIds)
                 array.shift(firstLegEntryObLegNumbers)
+                array.shift(firstLegEntryObScalpOnly)
                 array.shift(firstLegEntryObProtectedExtremes)
                 array.shift(firstLegEntryObSupportLiquidityIds)
                 array.shift(firstLegEntryObSupportConsumed)
@@ -2553,7 +2646,7 @@ if oneNewPivot
             float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
             float retracePrice = v1 - firstLegRange * retracementRatio
             if showDoubleLegs
-                f_add_label(b3, v3, bullUseOptionB ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg", true, false)
+                f_add_label(b3, v3, (bullCountertrendScalp ? "COUNTERTREND SCALP-ONLY · " : htfStrongDirection == 1 ? "HTF-ALIGNED CONTINUATION · " : "") + (bullUseOptionB ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg"), true, false)
             int bullProjectionLegNumber = bullUseOptionB ? 2 : 1
             if trackLtf1Projection and ltf1ProjectionValid
                 f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, 1, ltf1ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
@@ -2588,6 +2681,8 @@ if oneNewPivot
             float bearSupportLevelPrice = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidatePrice : na
             string bearSupportLevelKind = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidateKind : ""
             lastBearPatternEnd := b3
+            if bearCountertrendScalp
+                alert("Bearish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias " + htfBiasTimeframe + " | parent setup #" + str.tostring(bearParentSetupId) + " | Option " + (bearOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bearishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
             lastBearPatternSweepId := bearishAnchorSweepId
             bearishLiquidityAnchoredPattern := true
             bearishFirstLegMomentumQualified := not bearUseOptionB
@@ -2621,6 +2716,7 @@ if oneNewPivot
             array.push(firstLegEntryObParentSetupIds, bearParentSetupId)
             array.push(firstLegEntryObParentSweepIds, bearishAnchorSweepId)
             array.push(firstLegEntryObLegNumbers, bearChosenObLegNumber)
+            array.push(firstLegEntryObScalpOnly, bearCountertrendScalp)
             array.push(firstLegEntryObProtectedExtremes, bearProtectedExtreme)
             array.push(firstLegEntryObSupportLiquidityIds, bearSupportLevelId)
             array.push(firstLegEntryObSupportConsumed, false)
@@ -2638,6 +2734,7 @@ if oneNewPivot
                 array.shift(firstLegEntryObParentSetupIds)
                 array.shift(firstLegEntryObParentSweepIds)
                 array.shift(firstLegEntryObLegNumbers)
+                array.shift(firstLegEntryObScalpOnly)
                 array.shift(firstLegEntryObProtectedExtremes)
                 array.shift(firstLegEntryObSupportLiquidityIds)
                 array.shift(firstLegEntryObSupportConsumed)
@@ -2663,7 +2760,7 @@ if oneNewPivot
             float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
             float retracePrice = v1 + firstLegRange * retracementRatio
             if showDoubleLegs
-                f_add_label(b3, v3, bearUseOptionB ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg", false, false)
+                f_add_label(b3, v3, (bearCountertrendScalp ? "COUNTERTREND SCALP-ONLY · " : htfStrongDirection == -1 ? "HTF-ALIGNED CONTINUATION · " : "") + (bearUseOptionB ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg"), false, false)
             int bearProjectionLegNumber = bearUseOptionB ? 2 : 1
             if trackLtf1Projection and ltf1ProjectionValid
                 f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, 1, ltf1ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
@@ -2800,6 +2897,7 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                             armedEntryParentSetupId := array.get(firstLegEntryObParentSetupIds, parentIndex)
                             armedEntryObId := candidateParentObId
                             armedEntryObLegNumber := array.get(firstLegEntryObLegNumbers, parentIndex)
+                            armedEntryScalpOnly := array.get(firstLegEntryObScalpOnly, parentIndex)
                             armedEntryObTop := parentTop
                             armedEntryObBottom := parentBottom
                             float parentProtectedExtreme = array.get(firstLegEntryObProtectedExtremes, parentIndex)
@@ -3065,12 +3163,12 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                         entryLtfLastConfirmedParentObId := armedEntryObId
                         if showEntryTimeframeLabels
                             if not na(selectedEntryPrice)
-                                f_add_label(bar_index, selectedEntryPrice, (readyDirection == 1 ? "Bull " : "Bear ") + "LTF liquidity grab → momentum → 2 legs → short-term BOS · parent setup #" + str.tostring(armedEntryParentSetupId) + " · parent OB #" + str.tostring(armedEntryObId) + (fvgBoundaryRiskAcceptable ? " · LTF FVG boundary" : " · parent OB boundary") + " · entry " + str.tostring(selectedEntryPrice, format.mintick), readyDirection == 1, false)
+                                f_add_label(bar_index, selectedEntryPrice, (readyDirection == 1 ? "Bull " : "Bear ") + (armedEntryScalpOnly ? "COUNTERTREND SCALP-ONLY · " : "") + "LTF liquidity grab → momentum → 2 legs → short-term BOS · parent setup # + str.tostring(armedEntryParentSetupId) + " · parent OB #" + str.tostring(armedEntryObId) + (fvgBoundaryRiskAcceptable ? " · LTF FVG boundary" : " · parent OB boundary") + " · entry " + str.tostring(selectedEntryPrice, format.mintick), readyDirection == 1, false)
                             else
                                 f_add_label(bar_index, close, "LTF sequence confirmed but candidate entry exceeds maximum stop-distance filter", readyDirection == 1, false)
 
                         string ltfEntryOutcome = na(selectedEntryPrice) ? "No entry price: both the LTF FVG and parent entry-OB boundaries failed the stop-distance filter." : "Entry candidate " + str.tostring(selectedEntryPrice, format.mintick) + (fvgBoundaryRiskAcceptable ? " (LTF FVG boundary)." : " (parent entry-OB boundary).")
-                        string ltfAlertMessage = (readyDirection == 1 ? "Bullish" : "Bearish") + " lower-timeframe structure confirmation | " + syminfo.ticker + " | chart timeframe " + timeframe.period + " | entry timeframe " + entryLowerTimeframe + " | parent setup #" + str.tostring(armedEntryParentSetupId) + " | " + (armedEntryObLegNumber == 2 ? "Option B second-leg entry OB #" : "Option A first-leg entry OB #") + str.tostring(armedEntryObId) + " | parent sweep #" + str.tostring(armedEntrySweepId) + " | " + ltfEntryOutcome + " Analytical confirmation only; no trade was executed."
+                        string ltfAlertMessage = (readyDirection == 1 ? "Bullish" : "Bearish") + " lower-timeframe structure confirmation | " + syminfo.ticker + " | chart timeframe " + timeframe.period + " | entry timeframe " + entryLowerTimeframe + " | parent setup #" + str.tostring(armedEntryParentSetupId) + " | " + (armedEntryObLegNumber == 2 ? "Option B second-leg entry OB #" : "Option A first-leg entry OB #") + str.tostring(armedEntryObId) + (armedEntryScalpOnly ? " | COUNTERTREND SCALP-ONLY" : "") + " | parent sweep # + str.tostring(armedEntrySweepId) + " | " + ltfEntryOutcome + " Analytical confirmation only; no trade was executed."
                         alert(ltfAlertMessage, alert.freq_all)
                         armedEntryDirection := 0
                         armedEntrySweepId := na
@@ -3082,6 +3180,9 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                     armedEntrySweepId := na
                     armedEntryParentSetupId := na
                     armedEntryObId := na
+if barstate.isfirst and enableHtfRegimeFilter and not htfBiasIsHigher
+    f_add_label(bar_index, close, "Invalid HTF bias timeframe · select a timeframe strictly higher than the chart timeframe", false, false)
+
 if barstate.isfirst and not entryTimeframeValid and showEntryTimeframeLabels
     f_add_label(bar_index, close, "Invalid LTF input · choose a timeframe no greater than the chart timeframe", false, false)
 
@@ -3175,6 +3276,7 @@ if barstate.isconfirmed and array.size(secondLegFvgBoxes) > 0
             array.remove(secondLegFvgMidpoints, secondZoneIndex)
             array.remove(secondLegFvgDirections, secondZoneIndex)
 
+alertcondition(enableHtfRegimeFilter and not htfBiasIsHigher, "Invalid HTF bias timeframe", "HTF bias timeframe must be strictly higher than the chart timeframe: {{ticker}} {{interval}}")
 alertcondition(firstLegBullFvgCreated, "Bullish first-leg FVG created", "Bullish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(firstLegBearFvgCreated, "Bearish first-leg FVG created", "Bearish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(secondLegBullFvgCreated, "Bullish Option B second-leg FVG created", "Bullish Option B second-leg FVG detected in the BOS leg: {{ticker}} {{interval}}")
