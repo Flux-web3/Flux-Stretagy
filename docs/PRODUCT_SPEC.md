@@ -41,7 +41,13 @@ After a breaker boundary is broken and price returns to retest it:
 - Do not conflate this with an ordinary retest, continuation BOS, expiry or invalidation.
 
 ### Mitigation blocks — owner definition
-A mitigation block is the origin block of a move that causes price to mitigate another block. The engine must record the source block, target block and causal relationship. A last-opposing-candle heuristic alone is insufficient.
+A mitigation block is the origin block of the move that causes price to mitigate a separate target block. The source and target must have independent IDs and an explicit source-to-target link. A generic last-opposing-candle heuristic is insufficient.
+
+**First implementation attribution rule:** When a qualified breaker target is first retested after its boundary break, queue that target ID, break bar, retest bar and approach direction. Wait until the right-side confirmation window for all candidate swing pivots preceding the retest has completed. Select the most recent confirmed swing low strictly between break and retest for an upward approach, or the most recent confirmed swing high in that interval for a downward approach. The full OHLC range of that pivot candle is the source mitigation block. If no eligible confirmed pivot exists, create no mitigation block and emit a source-unavailable alert. Simultaneous high/low pivot confirmations are excluded because OHLC does not establish their order.
+
+This is a deterministic first-pass attribution model. The temporal/price-path relationship is recorded explicitly, but it is not a claim of mathematical proof that the pivot alone caused the target retest. Creation is delayed until the pivot confirmation window completes; the source box is back-anchored to the pivot candle, while its alert occurs on the later confirmation bar.
+
+Source-block lifecycle: Active → Mitigated / Invalidated / Expired. A return into the near boundary marks mitigation. A break beyond the far boundary invalidates the source first if both conditions occur on the same bar. A configured chart-bar timeout expires an otherwise active source. Target breaker and source mitigation lifecycles remain independent.
 
 ### Additional block families
 Conventional order, rejection, reclaimed and FVG-associated blocks are optional, separately classified modules. Each requires its own qualification rule, lifecycle, invalidation and alerts.
@@ -96,11 +102,12 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 - Breaker origin modes: Automatic (full range if within threshold, otherwise a distinct opposing impulse candle after the pivot and before the break), Full range only, Last opposing candle only, Both. Width is configurable in percent or ticks. Swing or internal breaks qualify the move; the origin is the latest confirmed swing pivot candle.
 - Breaker blocks receive monotonically assigned integer IDs within the current indicator run; the ID is included in origin and lifecycle labels and remains aligned with the block record during array eviction. IDs are not guaranteed across script restarts or changes in loaded chart history.
 - Breaker boundary-break, opposite-side retest, continuation-BOS, failed-retest, expiry and invalidation state transitions. Post-retest continuation requires a BOS, not a CHoCH. Full-boundary reclaim invalidation takes precedence over continuation and failed-retest outcomes when they coincide on one bar. Three separate timeouts are chart-bar based. Expiry and invalidation stop the block's extension and further lifecycle processing.
+- Causal mitigation source blocks have run-scoped IDs, explicit target breaker IDs, bounded pending-target and source-pivot histories, bounded active boxes, and independent mitigation/invalidation/expiry events. The full source pivot-candle range is used.
 - Historical breaker-origin indexing is rejected with its own alert when the pivot anchor exceeds the conservative 4,997-bar history window, preventing an out-of-buffer source-candle reference.
 - Managed label, pivot, break-event, breaker and FVG collections are bounded.
 
 ### Not implemented
-Developing/provisional events; broader imbalance/displacement classification beyond three-candle FVGs; mitigation-block source-target causality; conventional order/rejection/reclaimed/FVG-associated block families; liquidity levels, sweeps and persistent actionable zones; MTF projection; lower-timeframe context; confluence scoring; stable IDs for non-breaker entities, persistent annotation records and preservation workflow; full independent annotation styles.
+Developing/provisional events; broader imbalance/displacement classification beyond three-candle FVGs; conventional order/rejection/reclaimed/FVG-associated block families; liquidity levels, sweeps and persistent actionable zones; MTF projection; lower-timeframe context; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; full independent annotation styles.
 
 ### Validation status
 The source has been statically reviewed only. It has **not** been compiled in TradingView or tested in Bar Replay. Do not treat static review as proof of compiler acceptance, runtime correctness, alert correctness, or non-repainting behaviour under live data.
