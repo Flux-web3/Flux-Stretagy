@@ -55,3 +55,17 @@ Tests are chart-scenario based. Reproduce in TradingView Bar Replay and, where p
 
 ## Release gate
 A module is not complete until scenarios are replay-tested, repaint behaviour inspected, object limits exercised and deviations documented.
+
+## Double-leg implementation additions
+- D-01: Bullish low-high-higher-low-higher-high sequence confirms only after fourth pivot confirmation.
+- D-02: Bearish high-low-lower-high-lower-low inverse.
+- D-03: A qualifying bullish structure break during the first leg qualifies the completed bullish sequence.
+- D-04: A qualifying bullish structure break during the second leg qualifies the completed bullish sequence.
+- D-05: Mirror D-03/D-04 for bearish sequences.
+- D-06: A break after the fourth pivot candle but during its right-bar confirmation delay does not qualify that sequence.
+- D-07: First-leg retracement is measured from first-leg endpoint to third pivot; second-leg retracement is not output.
+- D-08: Retracement reference defaults to 50% and changes with the input.
+- D-09: Same-bar high and low pivot ambiguity is not arbitrarily ordered into a four-pivot pattern.
+- D-10: Break-event history and pivot history remain bounded.
+- D-11: First-leg FVG/imbalance/displacement zones link to the parent leg (pending implementation).
+- D-12: LTF zone interaction is not mislabelled as confirmed entry (pending implementation).
