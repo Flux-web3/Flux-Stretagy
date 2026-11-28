@@ -69,3 +69,8 @@ A module is not complete until scenarios are replay-tested, repaint behaviour in
 - D-10: Break-event history and pivot history remain bounded.
 - D-11: First-leg FVG/imbalance/displacement zones link to the parent leg (pending implementation).
 - D-12: LTF zone interaction is not mislabelled as confirmed entry (pending implementation).
+
+- D-13: Bullish and bearish FVGs are detected only within the first leg, not the second leg.
+- D-14: FVGs already 50%-mitigated before pattern confirmation are not drawn as active.
+- D-15: Active first-leg FVGs remain visible until midpoint mitigation, then are removed.
+- D-16: FVG scan length, age validation and active box count remain bounded.
