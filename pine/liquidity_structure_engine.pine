@@ -326,6 +326,13 @@ bool invalidateOnFullReclaim = input.bool(true, "Invalidate if price reclaims th
 string blockBreakRule = input.string("Wick", "Block boundary break rule", options=["Wick", "Close"], group=G5)
 bool showBlockLifecycleLabels = input.bool(true, "Show block lifecycle labels", group=G5)
 
+string G6 = "06 · Causal Mitigation Blocks"
+bool showMitigationBlocks = input.bool(true, "Show causal mitigation blocks", group=G6)
+int maxActiveMitigationBlocks = input.int(20, "Maximum active mitigation blocks", minval=5, maxval=20, group=G6, tooltip="Box budget is shared with breaker and FVG boxes; the maximum is capped at 20.")
+int maxPendingMitigationTargets = input.int(80, "Maximum pending target retests", minval=5, maxval=80, group=G6)
+int maxMitigationPivotHistory = input.int(1000, "Stored confirmed source pivots", minval=50, maxval=1000, group=G6)
+int maxMitigationLifeBars = input.int(300, "Expire unmitigated source blocks after bars", minval=20, maxval=5000, group=G6)
+
 var int lastHighBar = na
 var int lastLowBar = na
 var bool bullBlockCreatedForHigh = false
@@ -343,6 +350,40 @@ var array<int> breakerBreakBars = array.new<int>()
 var array<float> breakerPostHighs = array.new<float>()
 var array<float> breakerPostLows = array.new<float>()
 var array<bool> breakerFallbacks = array.new<bool>()
+
+// Confirmed swing pivots are cached as OHLC ranges so a mitigation source can be
+// resolved after the target retest confirms, without unsafe historical indexing.
+var array<int> mitigationPivotTypes = array.new<int>()
+var array<int> mitigationPivotBars = array.new<int>()
+var array<float> mitigationPivotTops = array.new<float>()
+var array<float> mitigationPivotBottoms = array.new<float>()
+
+// A target retest is held pending until all candidate swing pivots preceding it
+// could have completed their right-side confirmation bars.
+var array<int> pendingMitigationTargetIds = array.new<int>()
+var array<int> pendingMitigationBreakBars = array.new<int>()
+var array<int> pendingMitigationRetestBars = array.new<int>()
+var array<int> pendingMitigationDirections = array.new<int>()
+
+// Mitigation source blocks retain their causal target breaker ID.
+var array<box> mitigationBoxes = array.new<box>()
+var array<int> mitigationIds = array.new<int>()
+var array<int> mitigationTargetIds = array.new<int>()
+var array<int> mitigationDirections = array.new<int>()
+var array<float> mitigationTops = array.new<float>()
+var array<float> mitigationBottoms = array.new<float>()
+var array<int> mitigationSourcePivotBars = array.new<int>()
+var array<int> mitigationCreatedBars = array.new<int>()
+var array<int> mitigationStates = array.new<int>() // 0 active, 1 mitigated, 2 invalidated, 3 expired
+var int nextMitigationId = 1
+
+bool mitigationBlockCreated = false
+bool mitigationBlockMitigated = false
+bool mitigationBlockInvalidated = false
+bool mitigationBlockExpired = false
+bool mitigationSourceUnavailable = false
+bool mitigationPendingOverflow = false
+
 bool bullishBreakerCreated = false
 bool bearishBreakerCreated = false
 bool breakerBoundaryBroken = false
@@ -361,6 +402,19 @@ if barstate.isconfirmed and not na(pHigh)
 if barstate.isconfirmed and not na(pLow)
     lastLowBar := bar_index - pivotLength
     bullBlockCreatedForHigh := false
+
+bool oneMitigationSourcePivot = barstate.isconfirmed and ((not na(pHigh) and na(pLow)) or (not na(pLow) and na(pHigh)))
+if oneMitigationSourcePivot
+    int sourcePivotType = not na(pHigh) ? 1 : -1
+    array.push(mitigationPivotTypes, sourcePivotType)
+    array.push(mitigationPivotBars, bar_index - pivotLength)
+    array.push(mitigationPivotTops, high[pivotLength])
+    array.push(mitigationPivotBottoms, low[pivotLength])
+    while array.size(mitigationPivotTypes) > maxMitigationPivotHistory
+        array.shift(mitigationPivotTypes)
+        array.shift(mitigationPivotBars)
+        array.shift(mitigationPivotTops)
+        array.shift(mitigationPivotBottoms)
 
 // One block per latest confirmed swing-origin level. Swing or internal structure breaks qualify; wick and close events on one bar create once.
 // max_bars_back is 5000; keep source-candle history offsets within a conservative 4997-bar window.
