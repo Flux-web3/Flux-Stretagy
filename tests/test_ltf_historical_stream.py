@@ -182,7 +182,7 @@ class LtfHistoricalStreamTests(unittest.TestCase):
         candidate = detect_candidates(bars)[0]
         self.assertEqual((candidate.first_time, candidate.confirmed_time), (0, 50))
 
-    def test_non_chronological_or_overlapping_source_bars_are_rejected(self):
+    def test_overlapping_source_bars_are_rejected(self):
         with self.assertRaises(ValueError):
             detect_candidates([
                 Bar(0, 10, 100, 90),
