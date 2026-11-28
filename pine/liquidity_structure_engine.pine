@@ -3133,8 +3133,8 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                 // A sweep is judged by its age at p0, not at p3 confirmation.
                 // Retain the maximum sweep lookback plus the maximum pattern span,
                 // because p0 may precede the current confirmation by the full pattern window.
-                int oldestEligibleSweepSequence = entryLtfSequence - maxEntryTimeframeSweepAgeBars - maxEntryTimeframePatternBars
-                int oldestEligiblePatternSequence = entryLtfSequence - maxEntryTimeframePatternBars
+                int oldestEligibleSweepSequence = entryLtfSequence - maxEntryTimeframeSweepAgeBars - maxEntryTimeframePatternBars - entryTimeframePivotLength
+                int oldestEligiblePatternSequence = entryLtfSequence - maxEntryTimeframePatternBars - entryTimeframePivotLength
                 while array.size(entryLtfBullSweepSequences) > 0 and array.get(entryLtfBullSweepSequences, 0) < oldestEligibleSweepSequence
                     array.shift(entryLtfBullSweepSequences)
                 while array.size(entryLtfBearSweepSequences) > 0 and array.get(entryLtfBearSweepSequences, 0) < oldestEligibleSweepSequence
