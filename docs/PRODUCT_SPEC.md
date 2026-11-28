@@ -87,3 +87,5 @@ A feature is complete only with a qualification rule, lifecycle/invalidation rul
 - First-leg FVG detection is now implemented for bullish and bearish three-candle gaps. Candidate zones are drawn only when not already 50%-mitigated within the configured validation window; active zones are removed when the midpoint is reached. Scan length, validation age and active-zone cap are bounded inputs.
 
 - Internal pivots now receive independent HH/HL/LH/LL labels, and internal BOS/CHoCH uses its own directional state. Structure detection and alerts continue when the corresponding visual family is hidden; display toggles only control rendering.
+
+- Display-only controls for swing/internal structure, double-leg labels and first-leg FVG boxes do not disable the underlying detection or applicable alerts.
