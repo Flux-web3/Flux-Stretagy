@@ -76,3 +76,10 @@ All markets; internal and swing; wick and close BOS separately; pivot length 3; 
 
 ## Acceptance
 A feature is complete only with a qualification rule, lifecycle/invalidation rule, confirmation policy, deterministic test scenario, toggle/style control, alert where relevant, object-budget behaviour and documented platform limitations.
+
+## Implementation status (2026-11-28)
+- Implemented in the Pine scaffold: confirmed swing/internal pivots, swing/internal wick and close break events, swing HH/HL/LH/LL classification, initial CHoCH classification, and a basic confirmed double-leg sequence detector.
+- The double-leg detector requires alternating confirmed swing pivots, recognizes bullish low-high-higher-low-higher-high and bearish inverse sequences, and associates a swing break occurring between the first and fourth pivot.
+- First-leg retracement is calculated at the third pivot; the default reference is 50% and configurable.
+- Not implemented yet: first-leg FVG/imbalance/displacement scanning, MTF projection, breaker/mitigation blocks, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
+- The script has not been compiled or replay-tested in TradingView. Static code review is not a substitute for platform validation.
