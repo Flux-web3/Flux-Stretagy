@@ -14,7 +14,7 @@ TradingView overlay indicator project using Pine Script v6.
 - Use the owner's breaker definition: the origin zone of a move that actually breaks structure. Track its later boundary break, opposite-side retest, continuation BOS, failed-retest reversal, invalidation and expiry.
 - A mitigation block is the origin block of the move that causes price to mitigate another order block or zone. Store a distinct source ID and the target's independent ID/type; a generic last-opposing-candle rule is not sufficient.
 - Track liquidity references separately from actionable sweep zones. A swept reference is consumed, but its actionable zone remains visible until its lifecycle ends. Confirmed equal highs/lows can form pools using configurable ATR/tick tolerance and lookback. Four user-positioned custom references support High/Low/Open direction and Context/Intermediate/Long-term classification; both default to Context only unless explicitly promoted.
-- Provide transparent configurable confluence, independent annotation controls and a documented preservation workflow. Three shared HTF slots now support confirmed liquidity references, swing/internal structure and three-candle FVG context, while one LTF entry-confirmation pass remains available. General per-module timeframe overlays and parent-leg momentum-zone projection to multiple lower timeframes remain separate work. Pine cannot click-clone script drawings into native user drawings.
+- Provide transparent configurable confluence, independent annotation controls and a documented preservation workflow. Three shared HTF slots now support confirmed liquidity references, swing/internal structure and three-candle FVG context, while one LTF entry-confirmation pass remains available. General per-module timeframe overlays and parent-leg momentum-zone projection to multiple lower timeframes remain separate work. The projection increment requires bounded source-time candidate ledgers because parent setups confirm after their source legs; each source stream must retain time_close for full-interval association. Pine cannot click-clone script drawings into native user drawings.
 
 ## Implemented in the current source
 
@@ -52,7 +52,7 @@ The code has been statically reviewed and its repository documentation reconcile
 - FVG midpoint mitigation at 50%.
 - Breaker origin Automatic (recommended); maximum full-range width 0.35% of the originating candle close by default, with tick-based alternative.
 - Standard timezone-aware sessions, custom sessions and reset-to-default control.
-- Three configurable HTF slots cover liquidity, swing/internal structure and FVG context; one configurable LTF entry-confirmation timeframe is implemented. General per-module timeframe overlays and parent-zone projection to multiple independent lower timeframes remain planned.
+- Three configurable HTF slots cover liquidity, swing/internal structure and FVG context; one configurable LTF entry-confirmation timeframe is implemented. General per-module timeframe overlays and parent-zone projection to multiple independent lower timeframes remain planned. Before drawing can be implemented, three independent seven-field LTF streams must retain bounded source-time FVG candidates and their pre-association mitigation state.
 - Configurable, decomposable confluence score; planned default enabled once implemented.
 
 ## Platform constraints
