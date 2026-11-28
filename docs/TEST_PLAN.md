@@ -128,7 +128,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - L-01: Confirmed intermediate- and long-term swing highs/lows are stored as eligible parent setup liquidity references.
 - L-02: Previous day, week, month and rolling 52-week highs/lows are tracked from completed source periods without exposing an unfinished higher-timeframe candle.
 - L-03: Taking PDH does not remove untouched PDL, and vice versa; each reference has independent state and ID.
-- L-04: Asia, London and New York session opens, completed session highs/lows and dynamic London–New York overlap references use their configured IANA time zones.
+- L-04: Asia, London and New York session opens, completed session highs/lows and dynamic London–New York overlap references use their configured IANA time zones, including seasonal daylight-saving transitions.
 - L-05: Wick sweep/reclaim is distinct from wick break/hold and close breakout; a two-sided sweep of an open reference is classified as directionally ambiguous.
 - L-06: A swept reference is marked consumed independently from the actionable sweep zone created by the event.
 - L-07: The actionable zone remains visible after the reference is swept and is not deleted merely because the reference is consumed.
@@ -138,6 +138,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - L-11: Standard session profile restores standard hours/days/IANA zones; Custom uses user-provided hours, days and time zones.
 - L-12: Parent setup initiation accepts intermediate/long-term swing liquidity sweeps, not session opens/overlap references alone.
 - L-13: Equal-high/low clustering and custom user-defined reference levels remain pending and must be independently classified when built.
+- L-14: The stored term class correctly recognises `Intermediate High/Low` and `Long-term High/Low`, not only the PDH/PDL and PWH/PWL code labels.
 
 ## LTF entry confirmation implemented first pass; general MTF projection and annotation controls pending
 - T-01: Users can select multiple timeframes.
@@ -157,8 +158,9 @@ The cases below are planned validation scenarios, not completed TradingView test
 - A-02: Supported text/style inputs update drawings without changing detection.
 - A-03: Cleanup removes resolved automatic annotations.
 - A-04: Preserved annotations survive cleanup.
-- A-05: Object budgets remain within declared limits in dense history.
+- A-05: The maximum box configuration is bounded at 300 total: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB; liquidity lines remain at or below 200 and managed labels at or below 280.
 - A-06: Documentation does not promise native click-to-clone.
+- A-07: All plot-generating calls, including `alertcondition()`, remain at or below TradingView's 64 plot-count limit. Current source has 61 alert conditions and three counts of headroom.
 
 ## Release gate
 
