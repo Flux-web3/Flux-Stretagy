@@ -58,7 +58,7 @@ Evidence must be labelled by lane: static, Python reference, independent runtime
 - D-19: First-leg Option A and second-leg Option B FVG creation alerts occur on fourth-pivot parent setup confirmation, although each box is anchored to its historical gap candles.
 - D-20: Every retained first-leg FVG zone stores the parent setup ID of the qualified Option A/Option B setup that created it; Option B second-leg FVG zones store the same parent setup ID as their parent setup. The ID remains aligned with each zone through bounded eviction and midpoint mitigation removal.
 - D-21: Broader imbalance/displacement classification is distinguished from three-candle FVG detection. **Pending implementation.**
-- D-22: Project the explicitly defined three-candle FVG family from three independent lower-timeframe streams onto the qualifying parent momentum leg. **Implemented first pass; P-01–P-50 require TradingView compilation and chart-runtime inspection.** Broader displacement-zone geometry remains pending. A single LTF entry-confirmation pass is covered separately by T-05 onward.
+- D-22: Project the explicitly defined three-candle FVG family from five independent lower-timeframe streams onto the qualifying parent momentum leg. Implemented first pass; P-01–P-50 require TradingView compilation and chart-runtime inspection. Broader displacement-zone geometry remains pending. Five isolated LTF entry-confirmation scanners are covered separately by T-05 onward.
 - D-23: A CHoCH-only event in either leg does not qualify a double-leg pattern when no BOS occurs.
 - D-24: A matching internal BOS can supply BOS evidence without a swing BOS. For Option A, either directional leg can supply it; for Option B, only the second leg can supply it and the first leg must remain BOS-free. Mirror bullish and bearish cases.
 - D-25: Bullish third pivot is strictly above the first low and below the first high; otherwise the bullish pattern is rejected.
@@ -190,14 +190,14 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-11: LTF scan expires after the configured maximum number of processed intrabars and reports expiration.
 - T-12: Multiple parent OBs do not cause the same LTF timestamp or same already-confirmed parent OB to trigger duplicate confirmation.
 - T-13: The LTF request is capped at 100,000 intrabars and all available returned intrabars are processed; reduced history on a plan-limited dataset is reported as a data-availability constraint, not interpreted as a failed market setup.
-- T-14: Each of the three HTF slots has its own source timeframe and independent liquidity, structure and FVG tracking/visibility controls; liquidity term classification remains slot-specific and defaults to Context only.
+- T-14: Each of the five HTF context slots has its own source timeframe and independent liquidity, structure and FVG tracking/visibility controls; liquidity term classification remains slot-specific and defaults to Context only.
 - T-15: An HTF slot whose selected timeframe is equal to or lower than the chart timeframe is rejected with a visible diagnostic and creates no HTF liquidity, structure or FVG output.
 - T-16: Every HTF context output (liquidity pivot, structure pivot/event and FVG fields) uses a one-source-bar offset with `barmerge.lookahead_on`; no developing source bar or future value is exposed.
 - T-17: Each confirmed HTF pivot is registered once by source pivot timestamp; repeated chart bars carrying the same HTF value do not create duplicate liquidity levels.
 - T-18: HTF lines begin on the chart bar where the confirmed source value becomes available; they are not back-plotted to imply earlier knowledge of the pivot.
 - T-19: HTF liquidity classification defaults to Context only; explicitly promoting a slot to Intermediate/Long-term allows eligible high/low sweeps to qualify as parent anchors.
 - T-20: Hiding an HTF slot's liquidity lines does not disable reference tracking, IDs or sweep detection; its separate structure/FVG visibility switches do not disable those modules' tracking, and changing another slot does not alter it.
-- T-21: Each HTF slot retrieves its 22-value structure/liquidity/FVG context tuple in one request; all request call sites and the 104 combined tuple elements remain within TradingView limits.
+- T-21: Each of the five HTF context slots retrieves one confirmed HtfContext UDT object containing structure/liquidity/FVG fields; each bias slot retrieves one HtfBiasResult UDT. The five six-field entry tuples plus five seven-field projection tuples use 65 tuple elements; eight prior-period references remain scalar. All 28 maximum request call sites stay within TradingView's request-context and tuple limits.
 - T-22: Each confirmed LTF short-term pivot may generate at most one wick-sweep event; a pivot already close-broken or swept cannot be reused for another sweep event.
 - T-23: For each candidate pattern, select the most recent eligible sweep at or before its first pivot and within the configured age; a later sweep after the first pivot cannot overwrite the valid earlier sweep.
 - T-24: Bullish and bearish sweep association is mirrored; no setup confirms without a direction-matched pre-leg sweep.
@@ -217,6 +217,17 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-38: Retiring a touched LTF FVG candidate removes its sequence, top and bottom entries at the same index; older untouched candidates retain order and remain eligible.
 - T-39: Pattern selection chooses the latest remaining untouched, direction-matched FVG inside the first LTF leg. A touched candidate cannot be reused after later confirmation.
 - T-40: When all first-leg FVG candidates have been touched or none qualifies, the parent entry-OB boundary remains the fallback; when neither boundary passes the stop-distance filter, no entry price is accepted.
+## Five-slot multi-timeframe configuration — source implementation, TradingView validation pending
+
+- T-41: Each of five LTF entry-scanner slots has an independent enable switch, timeframe setting, lower-timeframe validation, source cursor, pivot/sweep/BOS/momentum/FVG histories and parent-OB confirmation identity.
+- T-42: Every enabled LTF entry timeframe is strictly below the chart timeframe and unique among enabled entry slots. Equal/higher/duplicate selections are rejected for that slot with a visible diagnostic; a disabled slot does not reserve its timeframe.
+- T-43: Each enabled HTF bias slot is strictly above the chart timeframe and unique. A missing/invalid/duplicate enabled slot fails the configuration closed; no enabled slot is also invalid.
+- T-44: Strong global HTF direction exists only when every enabled valid HTF bias slot returns the same non-neutral direction. Conflicting or neutral readings produce no strong directional bias and do not create a countertrend gate.
+- T-45: A complete chronological countertrend sweep/reclaim → opposing BOS/CHoCH → displacement sequence from one valid enabled HTF bias slot may qualify only against an established global strong opposite bias; evidence from separate slots must not be spliced together.
+- T-46: Five HTF context slots each preserve separate liquidity, swing/internal structure and FVG tracking/visibility, source timestamps and slot identity. Repeated source timeframe selections remain distinct slot records.
+- T-47: Five LTF projection slots each have independent ordered source ledgers, candidate mitigation state and parent-leg association. Repeated source timeframe selections remain separate slots and zone records.
+- T-48: Each LTF scanner alert identifies its own slot number/timeframe, parent setup/entry OB/sweep lineage and complete trade-plan outcome; a scanner cannot emit another slot's configured timeframe or state.
+- T-49: All four MTF modules expose five pre-built timeframe slots in Settings; no dynamically created input-row control is promised. Slots 2–5 can be enabled by the user without editing Pine source.
 ## HTF structure projection — implemented first pass, not yet target-runtime validated
 - H-01: A slot processes HTF structure only when its selected timeframe is strictly greater than the chart timeframe; equal/lower selections produce a visible diagnostic and no HTF events.
 - H-02: HTF 1, HTF 2 and HTF 3 structure tracking can be enabled/disabled independently; changing one slot does not alter the other slots' state.
@@ -249,7 +260,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - F-11: A bullish zone mitigates at 50% when a later eligible host bar reaches or crosses its midpoint downward; a bearish zone mirrors this with an upward midpoint touch.
 - F-12: If a host-chart candle opens before the source FVG confirmation time, its full OHLC range is not used to infer post-creation mitigation; processing resumes on a later eligible host bar.
 - F-13: Midpoint mitigation removes the zone box and all eight companion-array entries together, iterating from the last array index downward.
-- F-14: The combined HTF FVG cap applies across all three slots; oldest-zone eviction deletes its box and shifts all eight companion arrays without renumbering surviving IDs.
+- F-14: The combined HTF FVG cap applies across all five slots; oldest-zone eviction deletes its box and shifts all eight companion arrays without renumbering surviving IDs.
 - F-15: Each slot deduplicates its own FVG event by source confirmation timestamp; two slots intentionally configured to the same source timeframe remain separate slot records.
 - F-16: Creation and mitigation dynamic alerts include slot, source timeframe, direction and run-scoped zone ID; creation includes bounds/source time, while mitigation identifies the midpoint.
 - F-17: HTF FVG zones are context-only: they do not receive parent setup IDs, alter Option A/Option B setup qualification or enter the causal mitigation-target queue.
@@ -261,14 +272,14 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - A-05: The maximum configured box budget is 390: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG + 30 projected LTF FVG zones. The source declaration is 400 boxes, leaving 10 headroom. The maximum line budget is 260/300: 200 liquidity-reference lines plus 15 retained LTF trade plans × four entry/stop/TP1/final-target lines. Managed labels remain capped at 280.
 - A-06: Documentation does not promise native click-to-clone.
 - A-07: The current Pine source has 64 `alertcondition()` calls and zero remaining plot-count capacity; it has no other plot-producing calls. Any additional `alertcondition()` or plot-producing call requires removing/consolidating existing conditions and checking the actual plot count in TradingView.
-- A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 12 `request.security()` calls and four `request.security_lower_tf()` calls, with 3 × 22 HTF context fields + 3 HTF regime fields + 8 scalar prior-period values + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 104 combined tuple elements.
+- A-08: Request contexts remain within TradingView's request limits; the current source has 18 request.security() and 10 request.security_lower_tf() call sites (28 maximum, before identical-context deduplication), five HTF bias UDT requests, five HTF context UDT requests, 65 tuple fields across five six-field entry streams and five seven-field projection streams, plus eight scalar prior-period requests.
 - A-09: LTF history arrays remain bounded at 200 entries per direction for sweeps and FVG records; FVG sequence/top/bottom arrays are pushed, shifted and reset together. These arrays must not create additional drawing or plot counts.
 - A-10: Run-scoped IDs for selected entry OBs, breaker blocks, mitigation sources, liquidity references, actionable sweep zones and FVG zones stay aligned with their parallel data arrays through eviction. First-leg and Option B second-leg FVGs share one monotonic counter and cannot collide. Mitigation links store target type plus ID, not an array index; no durability across script restarts is promised.
 - A-11: Six dynamic `alert()` call sites cover HTF context, countertrend scalp-only classification, LTF entry confirmation and projected LTF FVG lifecycle events. Create alerts for these dynamic messages with TradingView's **Any alert() function call** condition. These dynamic calls do not add plot counts; future `alertcondition()` and plot-producing additions must preserve the 64-count platform limit.
 - A-12: Parent setup ID arrays for FVG zones and selected entry OBs remain aligned through insertion, FVG midpoint removal and bounded eviction. The pending queue and source-block records retain parent IDs in lockstep with target IDs/types.
 - A-13: The 390-box worst-case configured total remains below the 400-box declaration: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation source + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG + 30 projected LTF FVG.
-- A-14: The source remains at 12 `request.security()` and four `request.security_lower_tf()` call sites; 3 × 22 HTF context fields + 3 HTF regime fields + 8 prior-period scalar requests + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 104 combined tuple elements.
-- A-15: The source remains at 64 `alertcondition()` plot counts and 6 dynamic `alert()` call sites; dynamic `alert()` calls do not add plot counts.
+- A-14: The five-slot source remains at 18 request.security() and 10 request.security_lower_tf() call sites; the ten HTF calls return UDT objects and are not large tuples; five six-field entry streams plus five seven-field projection streams use 65 tuple elements, with eight additional scalar prior-period requests.
+- A-15: The source remains at 64 alertcondition() plot counts and 10 dynamic alert() call sites; dynamic alert() calls do not add plot counts.
 - A-16: All nine HTF FVG arrays (box handle plus ID, slot, direction, top, bottom, midpoint, host creation bar and source confirmation time) remain aligned during insertion, oldest-record eviction and midpoint removal.
 - A-17: `max_lines_count` remains 300 and must cover at least 260 planned lines: at most 200 active liquidity-reference lines plus four lines for each of 15 retained LTF entry plans; plan-line eviction removes all four handles together.
 
@@ -297,7 +308,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - P-22: Projected FVG alerts do not alter the existing LTF entry-confirmation alert or claim that a trade was executed.
 - P-23: Existing Option A/Option B qualification, entry-OB selection, parent sweep requirement and protected Option B extreme remain unchanged.
 - P-24: Displacement candle-body/ATR evidence is not converted into a drawable zone until zone bounds and lifecycle semantics are defined.
-- P-25: Static source audit confirms 12 `request.security()` call sites, four `request.security_lower_tf()` call sites, 104 combined tuple elements (80 existing + three seven-field LTF tuples + three HTF regime fields), and a configured 390/400 worst-case box budget. The repository static audit guards selected lexical and resource invariants; TradingView compilation and chart execution remain required.
+- P-25: Static source audit confirms 18 request.security() and 10 request.security_lower_tf() call sites, 65 LTF tuple elements (five six-field entry streams plus five seven-field projection streams), ten HTF UDT requests and a configured 390/400 worst-case box budget. The repository static audit guards selected lexical and resource invariants; TradingView compilation and chart execution remain required.
 - P-26: The candidate-ledger input tooltip discloses that lower-timeframe intrabar availability is plan-limited and that `calc_bars_count=100000` is not a guarantee of complete history; the bounded ledger does not imply unlimited coverage.
 - P-27: Timestamp deduplication prevents duplicate processing but does not claim immutable provider intrabars; historical/realtime/reload differences are disclosed and checked through chart inspection and live/reload comparison.
 
@@ -309,7 +320,7 @@ A module is not release-complete until it compiles in TradingView, applicable de
 - P-29: A bounded per-slot candidate ledger retains source FVGs from formation until parent association or explicit eviction; a parent setup confirmed after the source candles can still associate the eligible candidate.
 - P-30: Candidate mitigation is tracked only after the third source candle confirms; a candidate that reaches its 50% midpoint before parent setup confirmation is excluded, while a candidate not yet mitigated remains eligible for association.
 
-- P-31: Each of the three projection slots has independent tracking and timeframe settings; disabling one slot does not stop the other slots from processing.
+- P-31: Each of the five projection slots has independent tracking and timeframe settings; disabling one slot does not stop the other slots from processing.
 - P-32: Each slot rejects an equal or higher timeframe and does not silently use host-chart bars as a substitute.
 - P-33: Repeated source timestamps are processed once per slot, and source candles are consumed in chronological order across host bars.
 - P-34: Strict bullish and bearish three-candle FVG inequalities are applied independently in each slot; equal boundaries do not create candidates.
@@ -363,6 +374,7 @@ Additional Python reference-contract coverage is in:
 - `tests/test_ltf_projection_contract.py`: strict lower-timeframe validation, independent slot identity (including duplicate timeframe selections), deduplication identity and strict three-candle FVG inequalities.
 - `tests/test_ltf_historical_stream.py`: deterministic synthetic OHLC bars processed chronologically through three-candle FVG formation, source confirmation, midpoint mitigation, parent-confirmation timing and full-leg containment. This is a small reference fixture runner, not a full market-data backtester and not Pine execution.
 - `tests/test_ltf_entry_event_order.py`: independent old-reference-first sweep/BOS state model plus a static source-order guard for installing newly confirmed pivots afterward. It does not execute or compile Pine.
+- `tests/test_multi_timeframe_slots.py`: strict per-slot HTF/LTF ordering, duplicate entry-timeframe rejection, five-slot HTF consensus, repeated projection timeframe identity and source wiring for all four five-slot MTF modules. It does not execute or compile Pine.
 
 A passing GitHub Actions run means only that these repository checks passed at that commit. It is not TradingView compilation, Pine runtime, chart visual, alert-delivery, feed-parity or non-repainting evidence.
 
@@ -448,4 +460,4 @@ P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using determini
 - P-127: A continuation final-exit R configuration with maximum below minimum fails closed.
 - P-128: Directional stop validation does not reject a valid zero/negative-price instrument solely because its price is not positive.
 
-P-85–P-106 are covered by tests/test_htf_regime_contract.py. P-107–P-116 are covered by tests/test_countertrend_scalp_targets.py; P-117 is covered by HTF source-presence checks. P-118–P-128 are covered by tests/test_countertrend_scalp_targets.py and the static resource audit. T-36–T-40 are covered by tests/test_ltf_fvg_entry_freshness.py, an independent lifecycle reference model plus a source-order/array-alignment guard. These tests do not execute Pine. TradingView Pine Editor compilation and chart-runtime inspection remain mandatory.
+T-41–T-49 are covered by tests/test_multi_timeframe_slots.py, an independent reference model and source wiring guard. P-85–P-106 are covered by tests/test_htf_regime_contract.py. P-107–P-116 are covered by tests/test_countertrend_scalp_targets.py; P-117 is covered by HTF source-presence checks. P-118–P-128 are covered by tests/test_countertrend_scalp_targets.py and the static resource audit. T-36–T-40 are covered by tests/test_ltf_fvg_entry_freshness.py. These are Python reference tests/source guards, not Pine execution. TradingView Pine Editor compilation and chart-runtime inspection remain mandatory.
