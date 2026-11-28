@@ -133,3 +133,14 @@ Pure Python reference suites cover LTF candidate mitigation, parent-leg associat
 - Conservative guard for breaker origins older than the configured history buffer.
 
 The implementation remains a first pass. It does not include provisional signals, generalized per-module timeframe overlays, displacement/non-FVG parent-leg zone projection, broader imbalance/displacement zone families, confluence, durable IDs across script reloads, stable IDs for individual structure pivots/events and future block families, preservation workflow or complete annotation controls. It does include run-scoped IDs for currently tracked entity families and parent setup lineage across selected entry OBs, FVGs and causal mitigation source records, plus confirmed equal-high/low pools, custom references, prior-period/session liquidity references, actionable sweep zones, first-pass causal mitigation targets and one configurable LTF entry-confirmation pass. TradingView compilation and chart-runtime validation remain outstanding; Premium Bar Replay is optional.
+
+
+## HTF directional regime gate
+
+The regime module is independent of the three HTF projection slots and makes one dedicated confirmed HTF request. The source-timeframe helper evaluates confirmed swing pivots, directional swing bias, BOS/CHoCH events, swing-level sweep/reclaim, ATR-normalized displacement and recency. Its returned tuple is shifted by one HTF bar and consumed with lookahead_on, so the host chart does not read a still-forming HTF candle.
+
+The helper returns strong HTF direction (bullish, bearish, or neutral/ambiguous), bullish reversal evidence, and bearish reversal evidence. Strong direction requires matching swing structure (HH+HL or LL+LH), matching swing bias, a recent same-direction BOS and recent same-direction displacement. Reversal evidence requires strict chronological ordering within the configured HTF-bar window: sweep/reclaim, then opposing BOS or CHoCH, then opposing displacement.
+
+The parent setup engine first evaluates its unchanged Option A / Option B predicates. A separate regime gate then permits aligned continuation, permits neutral-bias setups without directional restriction, and permits countertrend only with the corresponding complete reversal evidence. Countertrend status is retained on the entry-OB record and carried into lower-timeframe confirmation labels/alerts as scalp-only. The module is fail-closed when enabled with an invalid (not strictly higher) timeframe.
+
+Scalp-only is an analytical classification, not executable risk management. No target, stop, duration or exit enforcement is implemented.
