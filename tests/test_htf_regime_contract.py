@@ -9,17 +9,44 @@ import unittest
 from dataclasses import dataclass
 
 
+def derive_strong_bias(
+    latest_high: float, prior_high: float,
+    latest_low: float, prior_low: float,
+    swing_bias: int, recent_bos: bool, recent_momentum: bool,
+) -> int:
+    """Return +1/-1 only when structure, bias, BOS and momentum agree."""
+    bullish = (
+        latest_high > prior_high and latest_low > prior_low
+        and swing_bias == 1 and recent_bos and recent_momentum
+    )
+    bearish = (
+        latest_high < prior_high and latest_low < prior_low
+        and swing_bias == -1 and recent_bos and recent_momentum
+    )
+    return 1 if bullish and not bearish else -1 if bearish and not bullish else 0
+
+
+def ordered_reversal_evidence(
+    sweep_age: int | None, opposing_break_age: int | None,
+    displacement_age: int | None, lookback: int,
+) -> bool:
+    """Ages are bars-since-event; older sweep > break > later displacement."""
+    ages = (sweep_age, opposing_break_age, displacement_age)
+    return (
+        all(age is not None and 0 <= age <= lookback for age in ages)
+        and sweep_age > opposing_break_age > displacement_age
+    )
+
+
 @dataclass(frozen=True)
 class HtfEvidence:
     strong_bias: int  # +1 bullish, -1 bearish, 0 neutral/ambiguous
-    bullish_sweep: bool = False
-    bearish_sweep: bool = False
-    bullish_opposing_break: bool = False
-    bearish_opposing_break: bool = False
-    bullish_momentum: bool = False
-    bearish_momentum: bool = False
-    bullish_sequence_ordered: bool = False
-    bearish_sequence_ordered: bool = False
+    bullish_sweep_age: int | None = None
+    bearish_sweep_age: int | None = None
+    bullish_opposing_break_age: int | None = None
+    bearish_opposing_break_age: int | None = None
+    bullish_momentum_age: int | None = None
+    bearish_momentum_age: int | None = None
 
 
 @dataclass(frozen=True)
@@ -29,7 +56,7 @@ class Decision:
 
 
 def classify_setup(direction: int, evidence: HtfEvidence, filter_enabled: bool = True,
-                   timeframe_valid: bool = True) -> Decision:
+                   timeframe_valid: bool = True, lookback: int = 12) -> Decision:
     if direction not in (-1, 1):
         raise ValueError("direction must be +1 bullish or -1 bearish")
     if not filter_enabled:
@@ -41,84 +68,89 @@ def classify_setup(direction: int, evidence: HtfEvidence, filter_enabled: bool =
     if direction == evidence.strong_bias:
         return Decision(True, "htf-aligned-continuation")
     if direction == 1:
-        exceptional = (
-            evidence.bullish_sweep
-            and evidence.bullish_opposing_break
-            and evidence.bullish_momentum
-            and evidence.bullish_sequence_ordered
+        exceptional = ordered_reversal_evidence(
+            evidence.bullish_sweep_age, evidence.bullish_opposing_break_age,
+            evidence.bullish_momentum_age, lookback,
         )
     else:
-        exceptional = (
-            evidence.bearish_sweep
-            and evidence.bearish_opposing_break
-            and evidence.bearish_momentum
-            and evidence.bearish_sequence_ordered
+        exceptional = ordered_reversal_evidence(
+            evidence.bearish_sweep_age, evidence.bearish_opposing_break_age,
+            evidence.bearish_momentum_age, lookback,
         )
     return Decision(exceptional, "countertrend-scalp-only" if exceptional else "countertrend-rejected")
 
 
 class HtfRegimeContractTests(unittest.TestCase):
+    def test_strong_bullish_bias_requires_hh_hl_bos_and_momentum(self):
+        self.assertEqual(derive_strong_bias(120, 110, 100, 90, 1, True, True), 1)
+
+    def test_strong_bearish_bias_requires_ll_lh_bos_and_momentum(self):
+        self.assertEqual(derive_strong_bias(100, 110, 80, 90, -1, True, True), -1)
+
+    def test_missing_higher_high_or_higher_low_prevents_bullish_strong_bias(self):
+        self.assertEqual(derive_strong_bias(105, 110, 100, 90, 1, True, True), 0)
+        self.assertEqual(derive_strong_bias(120, 110, 85, 90, 1, True, True), 0)
+
+    def test_missing_lower_low_or_lower_high_prevents_bearish_strong_bias(self):
+        self.assertEqual(derive_strong_bias(115, 110, 80, 90, -1, True, True), 0)
+        self.assertEqual(derive_strong_bias(100, 110, 95, 90, -1, True, True), 0)
+
+    def test_missing_bos_or_displacement_prevents_strong_bias(self):
+        self.assertEqual(derive_strong_bias(120, 110, 100, 90, 1, False, True), 0)
+        self.assertEqual(derive_strong_bias(120, 110, 100, 90, 1, True, False), 0)
+
     def test_aligned_bullish_setup_is_continuation(self):
-        self.assertEqual(
-            classify_setup(1, HtfEvidence(strong_bias=1)).classification,
-            "htf-aligned-continuation",
-        )
+        self.assertEqual(classify_setup(1, HtfEvidence(strong_bias=1)).classification,
+                         "htf-aligned-continuation")
 
     def test_aligned_bearish_setup_is_continuation(self):
-        self.assertEqual(
-            classify_setup(-1, HtfEvidence(strong_bias=-1)).classification,
-            "htf-aligned-continuation",
-        )
+        self.assertEqual(classify_setup(-1, HtfEvidence(strong_bias=-1)).classification,
+                         "htf-aligned-continuation")
 
     def test_neutral_or_ambiguous_htf_bias_does_not_impose_countertrend_gate(self):
         self.assertTrue(classify_setup(1, HtfEvidence(strong_bias=0)).allowed)
         self.assertTrue(classify_setup(-1, HtfEvidence(strong_bias=0)).allowed)
 
-    def test_bullish_countertrend_requires_all_three_evidence_families(self):
-        complete = HtfEvidence(
-            strong_bias=-1, bullish_sweep=True, bullish_opposing_break=True,
-            bullish_momentum=True, bullish_sequence_ordered=True,
-        )
+    def test_bullish_countertrend_requires_sweep_break_then_momentum(self):
+        complete = HtfEvidence(strong_bias=-1, bullish_sweep_age=5,
+                               bullish_opposing_break_age=3, bullish_momentum_age=1)
         self.assertEqual(classify_setup(1, complete).classification, "countertrend-scalp-only")
-        for field in ("bullish_sweep", "bullish_opposing_break", "bullish_momentum",
-                      "bullish_sequence_ordered"):
-            values = dict(
-                strong_bias=-1, bullish_sweep=True, bullish_opposing_break=True,
-                bullish_momentum=True, bullish_sequence_ordered=True,
-            )
-            values[field] = False
-            self.assertFalse(classify_setup(1, HtfEvidence(**values)).allowed)
 
-    def test_bearish_countertrend_requires_all_three_evidence_families(self):
-        complete = HtfEvidence(
-            strong_bias=1, bearish_sweep=True, bearish_opposing_break=True,
-            bearish_momentum=True, bearish_sequence_ordered=True,
-        )
+    def test_bearish_countertrend_requires_sweep_break_then_momentum(self):
+        complete = HtfEvidence(strong_bias=1, bearish_sweep_age=5,
+                               bearish_opposing_break_age=3, bearish_momentum_age=1)
         self.assertEqual(classify_setup(-1, complete).classification, "countertrend-scalp-only")
-        for field in ("bearish_sweep", "bearish_opposing_break", "bearish_momentum",
-                      "bearish_sequence_ordered"):
-            values = dict(
-                strong_bias=1, bearish_sweep=True, bearish_opposing_break=True,
-                bearish_momentum=True, bearish_sequence_ordered=True,
-            )
-            values[field] = False
-            self.assertFalse(classify_setup(-1, HtfEvidence(**values)).allowed)
+
+    def test_missing_any_countertrend_evidence_rejects_setup(self):
+        base = dict(bullish_sweep_age=5, bullish_opposing_break_age=3,
+                    bullish_momentum_age=1)
+        for field in base:
+            values = dict(base)
+            values[field] = None
+            self.assertFalse(classify_setup(1, HtfEvidence(strong_bias=-1, **values)).allowed)
+
+    def test_wrong_event_order_rejects_countertrend_setup(self):
+        evidence = HtfEvidence(strong_bias=-1, bullish_sweep_age=2,
+                               bullish_opposing_break_age=4, bullish_momentum_age=1)
+        self.assertFalse(classify_setup(1, evidence).allowed)
+
+    def test_same_bar_events_do_not_satisfy_strict_sequence(self):
+        evidence = HtfEvidence(strong_bias=-1, bullish_sweep_age=3,
+                               bullish_opposing_break_age=3, bullish_momentum_age=1)
+        self.assertFalse(classify_setup(1, evidence).allowed)
+
+    def test_evidence_outside_lookback_is_rejected(self):
+        evidence = HtfEvidence(strong_bias=-1, bullish_sweep_age=13,
+                               bullish_opposing_break_age=3, bullish_momentum_age=1)
+        self.assertFalse(classify_setup(1, evidence, lookback=12).allowed)
 
     def test_countertrend_without_reversal_evidence_is_rejected(self):
         self.assertFalse(classify_setup(1, HtfEvidence(strong_bias=-1)).allowed)
         self.assertFalse(classify_setup(-1, HtfEvidence(strong_bias=1)).allowed)
 
-    def test_reversal_evidence_must_be_in_sweep_break_momentum_order(self):
-        evidence = HtfEvidence(
-            strong_bias=-1, bullish_sweep=True, bullish_opposing_break=True,
-            bullish_momentum=True, bullish_sequence_ordered=False,
-        )
-        self.assertFalse(classify_setup(1, evidence).allowed)
-
     def test_invalid_htf_timeframe_fails_closed_when_filter_enabled(self):
-        self.assertFalse(
-            classify_setup(1, HtfEvidence(strong_bias=0), timeframe_valid=False).allowed
-        )
+        self.assertFalse(classify_setup(1, HtfEvidence(strong_bias=0),
+                                        timeframe_valid=False).allowed)
 
     def test_disabled_filter_preserves_base_setup_classification(self):
         result = classify_setup(1, HtfEvidence(strong_bias=-1), filter_enabled=False)
