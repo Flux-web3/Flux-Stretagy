@@ -2,7 +2,7 @@
 
 ## Product
 
-A Pine Script v6 overlay indicator for multi-market analysis. It connects market structure, Option A/Option B two-leg setups, leg-specific momentum zones, breaker/mitigation blocks, liquidity references and sweeps, and lower-timeframe entry confirmation. It does not execute trades.
+A Pine Script v6 overlay indicator for multi-market analysis. It connects market structure, Option A/Option B two-leg setups, leg-specific momentum zones, owner-defined breaker and causal mitigation blocks, liquidity references and actionable sweeps, and lower-timeframe entry confirmation. It does not execute trades.
 
 ## Functional requirements
 
