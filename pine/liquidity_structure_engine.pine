@@ -2474,10 +2474,10 @@ if oneNewPivot
                 int candidateSweepBar = array.get(actionableSweepCreatedBars, sweepIndex)
                 int candidateSweepState = array.get(actionableSweepStates, sweepIndex)
                 bool candidateSweepFresh = b0 >= candidateSweepBar and b0 - candidateSweepBar <= maxAnchorSweepAgeBars and candidateSweepState != 2 and candidateSweepState != 3
-                bool bullishIntermediateLow = candidateSweepKind == "PDL" or (str.contains(candidateSweepKind, "Intermediate") and str.contains(candidateSweepKind, "Low"))
-                bool bearishIntermediateHigh = candidateSweepKind == "PDH" or (str.contains(candidateSweepKind, "Intermediate") and str.contains(candidateSweepKind, "High"))
-                bool bullishLongTermLow = candidateSweepKind == "PWL" or candidateSweepKind == "PML" or candidateSweepKind == "52WL" or (str.contains(candidateSweepKind, "Long-term") and str.contains(candidateSweepKind, "Low"))
-                bool bearishLongTermHigh = candidateSweepKind == "PWH" or candidateSweepKind == "PMH" or candidateSweepKind == "52WH" or (str.contains(candidateSweepKind, "Long-term") and str.contains(candidateSweepKind, "High"))
+                bool bullishIntermediateLow = candidateSweepKind == "PDL" or (str.contains(candidateSweepKind, "Intermediate") and (str.contains(candidateSweepKind, "Low") or str.contains(candidateSweepKind, "Open")))
+                bool bearishIntermediateHigh = candidateSweepKind == "PDH" or (str.contains(candidateSweepKind, "Intermediate") and (str.contains(candidateSweepKind, "High") or str.contains(candidateSweepKind, "Open")))
+                bool bullishLongTermLow = candidateSweepKind == "PWL" or candidateSweepKind == "PML" or candidateSweepKind == "52WL" or (str.contains(candidateSweepKind, "Long-term") and (str.contains(candidateSweepKind, "Low") or str.contains(candidateSweepKind, "Open")))
+                bool bearishLongTermHigh = candidateSweepKind == "PWH" or candidateSweepKind == "PMH" or candidateSweepKind == "52WH" or (str.contains(candidateSweepKind, "Long-term") and (str.contains(candidateSweepKind, "High") or str.contains(candidateSweepKind, "Open")))
                 bool bullishTermLow = bullishIntermediateLow or bullishLongTermLow
                 bool bearishTermHigh = bearishIntermediateHigh or bearishLongTermHigh
                 if na(bullishAnchorSweepId) and bullishTermLow and candidateSweepDirection == 1 and candidateSweepFresh
