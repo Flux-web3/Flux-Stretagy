@@ -228,8 +228,8 @@ f_confirmed_htf_bias(int length, float atrMultiple, float minBodyShare, int evid
         bias := 1
     if bearishEvent and not bullishEvent
         bias := -1
-    bool bullishSweep = not na(latestLow) and not lowCloseDone and low < latestLow and close > latestLow
-    bool bearishSweep = not na(latestHigh) and not highCloseDone and high > latestHigh and close < latestHigh
+    bool bullishSweep = not na(latestLow) and downWick and not twoSided and not lowCloseDone and close > latestLow
+    bool bearishSweep = not na(latestHigh) and upWick and not twoSided and not highCloseDone and close < latestHigh
     float candleBody = math.abs(close - open)
     float candleRange = math.max(high - low, syminfo.mintick)
     float atr = ta.atr(14)
