@@ -1284,14 +1284,11 @@ if barstate.isconfirmed and htf3IsHigher and not na(htf3FvgCreatedTime) and (na(
             htfContextAlertMessages += "HTF 3 " + htf3Timeframe + " " + (htf3FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf3FvgId) + " created; bounds " + str.tostring(htf3FvgBottom, format.mintick) + "–" + str.tostring(htf3FvgTop, format.mintick) + "; source close " + str.tostring(htf3FvgCreatedTime) + ". "
     lastHtf3FvgCreatedTime := htf3FvgCreatedTime
 
-bool htfFvgZoneMitigated = false
 if barstate.isconfirmed and array.size(htfFvgBoxes) > 0
     for htfFvgIndex = array.size(htfFvgBoxes) - 1 to 0 by -1
         int zoneId = array.get(htfFvgIds, htfFvgIndex)
         int slot = array.get(htfFvgSlots, htfFvgIndex)
         int direction = array.get(htfFvgDirections, htfFvgIndex)
-        float zoneTop = array.get(htfFvgTops, htfFvgIndex)
-        float zoneBottom = array.get(htfFvgBottoms, htfFvgIndex)
         float zoneMidpoint = array.get(htfFvgMidpoints, htfFvgIndex)
         int zoneCreatedBar = array.get(htfFvgCreatedBars, htfFvgIndex)
         int sourceCreatedTime = array.get(htfFvgSourceCreatedTimes, htfFvgIndex)
@@ -1301,7 +1298,6 @@ if barstate.isconfirmed and array.size(htfFvgBoxes) > 0
         if postCreationBar
             bool midpointReached = direction == 1 ? low <= zoneMidpoint : high >= zoneMidpoint
             if midpointReached
-                htfFvgZoneMitigated := true
                 if showHtfFvgLabels
                     f_add_label(bar_index, zoneMidpoint, "HTF " + str.tostring(slot) + " FVG #" + str.tostring(zoneId) + " · 50% mitigated", direction == 1, false)
                 if enableHtfFvgAlerts
