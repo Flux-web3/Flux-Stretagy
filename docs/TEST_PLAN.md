@@ -26,6 +26,15 @@ Tests are chart-scenario based. Reproduce in TradingView Bar Replay and, where p
 - B-04: Retest without BOS is annotated.
 - B-05: Retest plus new-direction BOS is separately classified.
 - B-06: Retest, no new-direction BOS, then breach of newly created opposing extreme flags original-direction continuation.
+- B-07: Automatic origin mode selects full swing-pivot candle range when at or below the configured width threshold.
+- B-08: Automatic origin mode selects the last opposing candle when the full pivot-candle range exceeds the threshold.
+- B-09: Automatic mode with no qualifying opposing candle raises the origin-rejected alert and creates no oversized fallback block.
+- B-10: Full-range-only mode retains the full pivot-candle range even when it exceeds the automatic threshold.
+- B-11: Last-opposing-only mode uses the last directionally opposing candle, and reports failure when none exists within the scan limit.
+- B-12: Both mode creates and independently tracks the full-range and last-opposing-candle candidates.
+- B-13: Percent width is measured against the originating candle close; tick width uses the symbol minimum tick.
+- B-14: Internal structure break can qualify a breaker origin; same-bar swing/internal and wick/close events do not duplicate the same origin level.
+- B-15: The active-block cap removes the oldest block and keeps all parallel state arrays aligned.
 - M-01: Identify target block being mitigated.
 - M-02: Identify causal move and its origin block.
 - M-03: Qualify mitigation block only when causal relationship is established.
