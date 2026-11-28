@@ -347,7 +347,7 @@ P-56–P-65 are encoded in the pure Python reference model in `tests/test_ltf_fv
 
 The `Reference validation` GitHub Actions workflow runs on pushes to `main`, pull requests targeting `main`, and manual dispatch. It checks Python syntax, runs `scripts/static_audit.py`, and executes all Python reference tests with `unittest`. It intentionally does not claim to compile Pine.
 
-The static audit checks the Pine v6 directive, quoted-string termination, balanced delimiters, request call-site count, `alertcondition()` count and declared 390–500 box-object budget. It is a conservative guard, not a full Pine grammar parser. Review its output alongside the source and TradingView's own compiler.
+The static audit checks the Pine v6 directive, quoted-string termination, balanced delimiters, a conservative request-call-site upper bound, the combined plot-count upper bound (`alertcondition()` plus plot-producing call sites), drawing-object declarations against the platform cap, and the minimum declared box budget required by the current configured feature set. Unit tests in `tests/test_static_audit.py` exercise the masking, delimiter and plot-count helpers. This is a conservative lexical/resource guard, not a Pine grammar parser or compiler. Review its output alongside the source and TradingView's own compiler.
 
 Additional Python reference-contract coverage is in:
 - `tests/test_parent_setup_paths.py`: Option A/B conditions, pullback-only BOS rejection, path-specific entry-OB leg, independent toggles, parent sweep requirement and bullish/bearish symmetry.
