@@ -40,7 +40,7 @@ f_add_label(int x, float y, string txt, bool isBull, bool isPivot) =>
 
 
 
-f_store_breaker(array<box> boxes, array<float> tops, array<float> bottoms, array<int> origins, array<int> states, array<int> createdBars, array<int> breakBars, array<float> postHighs, array<float> postLows, array<bool> fallbacks, int leftBar, float top, float bottom, int direction, bool fallback, bool visible, int maxCount) =>
+f_store_breaker(array<box> boxes, array<float> tops, array<float> bottoms, array<int> origins, array<int> states, array<int> createdBars, array<int> stateBars, array<int> breakBars, array<float> postHighs, array<float> postLows, array<bool> fallbacks, int leftBar, float top, float bottom, int direction, bool fallback, bool visible, int maxCount) =>
     color baseColor = direction == 1 ? bullColor : bearColor
     box newBlock = box.new(left=leftBar, top=top, right=bar_index, bottom=bottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=visible ? color.new(baseColor, 87) : color.new(baseColor, 100), border_color=visible ? color.new(baseColor, 25) : color.new(baseColor, 100))
     array.push(boxes, newBlock)
@@ -49,6 +49,7 @@ f_store_breaker(array<box> boxes, array<float> tops, array<float> bottoms, array
     array.push(origins, direction)
     array.push(states, 0)
     array.push(createdBars, bar_index)
+    array.push(stateBars, bar_index)
     array.push(breakBars, na)
     array.push(postHighs, na)
     array.push(postLows, na)
@@ -60,6 +61,7 @@ f_store_breaker(array<box> boxes, array<float> tops, array<float> bottoms, array
         array.shift(origins)
         array.shift(states)
         array.shift(createdBars)
+        array.shift(stateBars)
         array.shift(breakBars)
         array.shift(postHighs)
         array.shift(postLows)
@@ -287,6 +289,10 @@ string blockRangeUnit = input.string("Percent", "Maximum origin range measured i
 float maxOriginRange = input.float(0.35, "Maximum origin range", minval=0.01, step=0.01, group=G5)
 int maxBlockScanBars = input.int(120, "Maximum impulse bars to search", minval=10, maxval=500, group=G5)
 int maxActiveBlocks = input.int(30, "Maximum tracked breaker blocks", minval=5, maxval=80, group=G5)
+int maxOriginLifeBars = input.int(500, "Expire unbroken origins after bars", minval=20, maxval=5000, group=G5)
+int maxRetestWaitBars = input.int(150, "Expire broken blocks without retest after bars", minval=5, maxval=2000, group=G5)
+int maxPostRetestBars = input.int(100, "Expire retest setups without resolution after bars", minval=5, maxval=2000, group=G5)
+bool invalidateOnFullReclaim = input.bool(true, "Invalidate if price reclaims the far block boundary", group=G5)
 string blockBreakRule = input.string("Wick", "Block boundary break rule", options=["Wick", "Close"], group=G5)
 bool showBlockLifecycleLabels = input.bool(true, "Show block lifecycle labels", group=G5)
 
@@ -298,8 +304,9 @@ var array<box> breakerBoxes = array.new<box>()
 var array<float> breakerTops = array.new<float>()
 var array<float> breakerBottoms = array.new<float>()
 var array<int> breakerOrigins = array.new<int>()       // +1 bullish-origin, -1 bearish-origin
-var array<int> breakerStates = array.new<int>()        // 0 active, 1 broken, 2 retested, 3 continuation, 4 failed/reversed
+var array<int> breakerStates = array.new<int>()        // 0 active, 1 broken, 2 retested, 3 continuation, 4 failed/reversed, 5 invalidated, 6 expired
 var array<int> breakerCreatedBars = array.new<int>()
+var array<int> breakerStateBars = array.new<int>()
 var array<int> breakerBreakBars = array.new<int>()
 var array<float> breakerPostHighs = array.new<float>()
 var array<float> breakerPostLows = array.new<float>()
@@ -311,6 +318,8 @@ bool breakerRetested = false
 bool breakerContinuation = false
 bool breakerFailedReversal = false
 bool breakerRejectedOversize = false
+bool breakerInvalidated = false
+bool breakerExpired = false
 
 // Save the actual pivot candle bar, not the later confirmation bar.
 if barstate.isconfirmed and not na(pHigh)
@@ -336,7 +345,7 @@ if barstate.isconfirmed and (swWickUp or swCloseUp or inWickUp or inCloseUp) and
     bool useFull = blockOriginMode == "Full range only" or blockOriginMode == "Both" or (blockOriginMode == "Automatic (recommended)" and measuredRange <= maxOriginRange)
     bool useOpposing = blockOriginMode == "Last opposing candle only" or blockOriginMode == "Both" or (blockOriginMode == "Automatic (recommended)" and measuredRange > maxOriginRange and not na(opposingOffset))
     if useFull
-        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, lastLowBar, fullTop, fullBottom, 1, false, showBreakerBlocks, maxActiveBlocks)
+        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, lastLowBar, fullTop, fullBottom, 1, false, showBreakerBlocks, maxActiveBlocks)
         if showBlockLifecycleLabels
             f_add_label(lastLowBar, fullBottom, "Bull breaker origin · full swing range", true, false)
         bullishBreakerCreated := true
@@ -391,11 +400,24 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
         int createdAt = array.get(breakerCreatedBars, blockIndex)
         float blockTop = array.get(breakerTops, blockIndex)
         float blockBottom = array.get(breakerBottoms, blockIndex)
-        if bar_index > createdAt
-            if state == 0
+        int stateSince = array.get(breakerStateBars, blockIndex)
+        if bar_index > createdAt and state <= 2
+            bool originExpired = state == 0 and bar_index - createdAt > maxOriginLifeBars
+            bool retestExpired = state == 1 and bar_index - stateSince > maxRetestWaitBars
+            bool postRetestExpired = state == 2 and bar_index - stateSince > maxPostRetestBars
+            if originExpired or retestExpired or postRetestExpired
+                array.set(breakerStates, blockIndex, 6)
+                array.set(breakerStateBars, blockIndex, bar_index)
+                box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
+                box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
+                breakerExpired := true
+                if showBlockLifecycleLabels
+                    f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, state == 0 ? "Breaker origin expired" : state == 1 ? "Breaker retest window expired" : "Breaker post-retest setup expired", originDirection == 1, false)
+            else if state == 0
                 bool boundaryBroken = originDirection == 1 ? (blockBreakRule == "Wick" ? low < blockBottom : close < blockBottom) : (blockBreakRule == "Wick" ? high > blockTop : close > blockTop)
                 if boundaryBroken
                     array.set(breakerStates, blockIndex, 1)
+                    array.set(breakerStateBars, blockIndex, bar_index)
                     array.set(breakerBreakBars, blockIndex, bar_index)
                     array.set(breakerPostHighs, blockIndex, high)
                     array.set(breakerPostLows, blockIndex, low)
@@ -407,9 +429,19 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                 float postLow = math.min(array.get(breakerPostLows, blockIndex), low)
                 array.set(breakerPostHighs, blockIndex, postHigh)
                 array.set(breakerPostLows, blockIndex, postLow)
+                bool farBoundaryReclaimed = originDirection == 1 ? (blockBreakRule == "Wick" ? high > blockTop : close > blockTop) : (blockBreakRule == "Wick" ? low < blockBottom : close < blockBottom)
                 bool retest = originDirection == 1 ? high >= blockBottom : low <= blockTop
-                if retest
+                if invalidateOnFullReclaim and farBoundaryReclaimed
+                    array.set(breakerStates, blockIndex, 5)
+                    array.set(breakerStateBars, blockIndex, bar_index)
+                    box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
+                    box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
+                    breakerInvalidated := true
+                    if showBlockLifecycleLabels
+                        f_add_label(bar_index, originDirection == 1 ? high : low, "Breaker invalidated · full boundary reclaimed", originDirection == -1, false)
+                else if retest
                     array.set(breakerStates, blockIndex, 2)
+                    array.set(breakerStateBars, blockIndex, bar_index)
                     breakerRetested := true
                     if showBlockLifecycleLabels
                         f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, "Breaker retest · awaiting structure", originDirection == -1, false)
@@ -419,12 +451,14 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                 int flippedDirection = -originDirection
                 bool continuationBos = flippedDirection == 1 ? (swWickUp or swCloseUp or inWickUp or inCloseUp) : (swWickDown or swCloseDown or inWickDown or inCloseDown)
                 bool failedRetest = flippedDirection == 1 ? (blockBreakRule == "Wick" ? low < priorPostLow : close < priorPostLow) : (blockBreakRule == "Wick" ? high > priorPostHigh : close > priorPostHigh)
+                bool farBoundaryReclaimed = originDirection == 1 ? (blockBreakRule == "Wick" ? high > blockTop : close > blockTop) : (blockBreakRule == "Wick" ? low < blockBottom : close < blockBottom)
                 float postHigh = math.max(priorPostHigh, high)
                 float postLow = math.min(priorPostLow, low)
                 array.set(breakerPostHighs, blockIndex, postHigh)
                 array.set(breakerPostLows, blockIndex, postLow)
                 if continuationBos
                     array.set(breakerStates, blockIndex, 3)
+                    array.set(breakerStateBars, blockIndex, bar_index)
                     box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
                     box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
                     breakerContinuation := true
@@ -432,14 +466,25 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                         f_add_label(bar_index, flippedDirection == 1 ? high : low, "Breaker retest · continuation BOS", flippedDirection == 1, false)
                 else if failedRetest
                     array.set(breakerStates, blockIndex, 4)
+                    array.set(breakerStateBars, blockIndex, bar_index)
                     box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
                     box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
                     breakerFailedReversal := true
                     if showBlockLifecycleLabels
                         f_add_label(bar_index, flippedDirection == 1 ? low : high, "Failed breaker · original direction resumes", originDirection == 1, false)
+                else if invalidateOnFullReclaim and farBoundaryReclaimed
+                    array.set(breakerStates, blockIndex, 5)
+                    array.set(breakerStateBars, blockIndex, bar_index)
+                    box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
+                    box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
+                    breakerInvalidated := true
+                    if showBlockLifecycleLabels
+                        f_add_label(bar_index, originDirection == 1 ? high : low, "Breaker invalidated · full boundary reclaimed", originDirection == -1, false)
 
 alertcondition(bullishBreakerCreated, "Bullish breaker origin created", "Bullish structure-breaking origin block created: {{ticker}} {{interval}}")
 alertcondition(bearishBreakerCreated, "Bearish breaker origin created", "Bearish structure-breaking origin block created: {{ticker}} {{interval}}")
+alertcondition(breakerInvalidated, "Breaker invalidated", "Price reclaimed the far boundary and invalidated the breaker setup: {{ticker}} {{interval}}")
+alertcondition(breakerExpired, "Breaker expired", "Breaker setup expired before a qualifying resolution: {{ticker}} {{interval}}")
 alertcondition(breakerRejectedOversize, "Breaker origin rejected", "No eligible opposing-candle origin was found within the scan limit, or automatic mode rejected an oversized full-range origin: {{ticker}} {{interval}}")
 alertcondition(breakerBoundaryBroken, "Breaker boundary broken", "Breaker origin boundary broken: {{ticker}} {{interval}}")
 alertcondition(breakerRetested, "Breaker retest", "Price returned to mitigate the flipped breaker block: {{ticker}} {{interval}}")
