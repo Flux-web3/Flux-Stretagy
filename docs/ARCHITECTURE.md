@@ -6,6 +6,7 @@
 3. Confirmed and developing states must remain distinct.
 4. Zones are managed through deterministic lifecycles.
 5. Visibility settings must not change detection, state transitions or alert generation.
+6. When one confirmed candle wicks through both current reference extremes in one structure family, OHLC does not reveal intrabar order; do not invent a directional sequence or bias.
 6. Arrays, history offsets and drawing objects must be bounded.
 7. No silent repaint or misleading historical signal timing.
 
@@ -59,6 +60,7 @@ Automatic annotations derive from engine state. Preserved annotations must be re
 ## Repaint and timeframe policy
 - A pivot is only confirmed after its right-side bars complete. Its marker may be back-plotted at the pivot candle, but its detection/alert time is later.
 - Current structure events and lifecycle changes are gated on confirmed chart bars. Developing/provisional output is not implemented.
+- A candle that wicks through both swing or both internal references is directionally ambiguous. It emits an ambiguity event, does not update that structure family's bias, and is excluded from BOS histories and breaker wick triggers. A separate confirmed close-break on the same candle can still be processed.
 - First-leg FVG zones are discovered only when the completed four-pivot pattern confirms. The boxes are anchored to historical FVG candles, while creation alerts occur on the later pattern-confirmation bar.
 - Current code contains no MTF requests. Future HTF logic must use confirmed source bars without lookahead leakage. Do not rely on `barstate.isconfirmed` inside `request.security()`; TradingView documents that it does not work there.
 - Future LTF logic should use `request.security_lower_tf()` when all available intrabars are required, and must disclose data-plan/history limits and repaint caveats.
@@ -86,6 +88,7 @@ These references inform the architecture and static guardrails; they do not subs
 - Confirmed swing/internal pivots and HH/HL/LH/LL classification.
 - Independent swing/internal direction state and wick/close break events.
 - CHoCH visibility suppresses only CHoCH labels; event classification and alerts remain intact.
+- Two-sided wick breaches for swing and internal structures are ambiguous, separately alerted and excluded from directional bias/BOS logic; confirmed close-breaks are processed independently.
 - Confirmed alternating-pivot double-leg detector; the third pivot must retrace inside the first-leg range; either directional leg may contain a matching swing/internal BOS; CHoCH-only events and pullback-only breaks are excluded.
 - First-leg retracement and bounded direction-matched three-candle FVG scan (bullish gaps for bullish patterns; bearish gaps for bearish patterns).
 - FVGs already midpoint-mitigated before pattern confirmation are filtered. Active FVGs are tracked to midpoint mitigation even when drawings are hidden.
