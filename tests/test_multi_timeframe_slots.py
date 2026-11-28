@@ -362,6 +362,7 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
             block = re.sub(r"entryTimeframeValid\d", "entryTimeframeValid", block)
             block = re.sub(r"entry scanner slot \d timeframe", "entry scanner slot N timeframe", block)
             block = re.sub(r"// Independent LTF entry scanner slot \d+", "// Independent LTF entry scanner slot N", block)
+            block = re.sub(r"\n\n// Independent LTF entry scanner slot N\.\s*$", "", block)
             normalized_blocks.append(block)
 
         for block in normalized_blocks[1:]:
