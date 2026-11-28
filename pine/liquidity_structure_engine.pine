@@ -1,5 +1,5 @@
 //@version=6
-indicator("Liquidity & Market Structure Engine", shorttitle="LMS Engine", overlay=true, max_labels_count=300, max_lines_count=300, max_boxes_count=200, max_bars_back=5000)
+indicator("Liquidity & Market Structure Engine", shorttitle="LMS Engine", overlay=true, max_labels_count=300, max_lines_count=300, max_boxes_count=300, max_bars_back=5000)
 
 // Phase 1 foundation: confirmed swing/internal pivots and separate wick/close breaks.
 // Pivot labels are back-plotted to the pivot candle, but only become knowable after right bars.
@@ -440,6 +440,8 @@ bool mitigationPendingOverflow = false
 string G7 = "07 · Liquidity References & Sweeps"
 string liquiditySessionProfile = input.string("Standard (recommended)", "Session profile", options=["Standard (recommended)", "Custom"], group=G7, tooltip="Select Standard to restore the default sessions and IANA time zones. Custom unlocks your own session times, days and time zones.")
 bool showLiquidityReferences = input.bool(true, "Show liquidity reference lines", group=G7)
+bool showActionableSweepZones = input.bool(true, "Show actionable liquidity-grab zones", group=G7)
+float sweepMitigationRatio = input.float(0.50, "Sweep-zone mitigation depth", minval=0.10, maxval=0.90, step=0.05, group=G7)
 bool showLiquidityLabels = input.bool(true, "Show liquidity reference labels", group=G7)
 bool showUntakenLiquidityOnly = input.bool(true, "Hide consumed reference lines", group=G7)
 bool trackPreviousDay = input.bool(true, "Previous day high / low", group=G7)
@@ -505,6 +507,9 @@ bool liquidityLevelOverflow = false
 
 // Completed higher-timeframe references use the prior confirmed source period.
 // The [1] offset with lookahead_on avoids leaking the still-forming D/W/M candle.
+bool dailyReferenceSupported = timeframe.in_seconds(timeframe.period) <= timeframe.in_seconds("D")
+bool weeklyReferenceSupported = timeframe.in_seconds(timeframe.period) <= timeframe.in_seconds("W")
+bool monthlyReferenceSupported = timeframe.in_seconds(timeframe.period) <= timeframe.in_seconds("M")
 float previousDayHigh = request.security(syminfo.tickerid, "D", high[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 float previousDayLow = request.security(syminfo.tickerid, "D", low[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 float previousWeekHigh = request.security(syminfo.tickerid, "W", high[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
@@ -517,9 +522,10 @@ bool newDayPeriod = barstate.isfirst or timeframe.change("D")
 bool newWeekPeriod = barstate.isfirst or timeframe.change("W")
 bool newMonthPeriod = barstate.isfirst or timeframe.change("M")
 
-bool inAsiaNow = not na(time(timeframe.period, effectiveAsiaSession + ":" + effectiveSessionDays, effectiveAsiaTimezone))
-bool inLondonNow = not na(time(timeframe.period, effectiveLondonSession + ":" + effectiveSessionDays, effectiveLondonTimezone))
-bool inNewYorkNow = not na(time(timeframe.period, effectiveNewYorkSession + ":" + effectiveSessionDays, effectiveNewYorkTimezone))
+bool sessionsAvailableOnChart = timeframe.isintraday
+bool inAsiaNow = sessionsAvailableOnChart and not na(time(timeframe.period, effectiveAsiaSession + ":" + effectiveSessionDays, effectiveAsiaTimezone))
+bool inLondonNow = sessionsAvailableOnChart and not na(time(timeframe.period, effectiveLondonSession + ":" + effectiveSessionDays, effectiveLondonTimezone))
+bool inNewYorkNow = sessionsAvailableOnChart and not na(time(timeframe.period, effectiveNewYorkSession + ":" + effectiveSessionDays, effectiveNewYorkTimezone))
 bool inLondonNewYorkOverlap = inLondonNow and inNewYorkNow
 bool asiaSessionStart = inAsiaNow and not inAsiaNow[1]
 bool asiaSessionEnd = not inAsiaNow and inAsiaNow[1]
@@ -580,28 +586,28 @@ if oneMitigationSourcePivot
         array.shift(mitigationPivotBottoms)
 
 // Higher-timeframe references are drawn only when a completed source period rolls.
-if barstate.isconfirmed and trackPreviousDay and newDayPeriod
+if barstate.isconfirmed and dailyReferenceSupported and trackPreviousDay and newDayPeriod
     if not na(previousDayHigh)
         f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, previousDayHigh, 1, "PDH", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
     if not na(previousDayLow)
         f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, previousDayLow, -1, "PDL", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
-if barstate.isconfirmed and trackPreviousWeek and newWeekPeriod
+if barstate.isconfirmed and weeklyReferenceSupported and trackPreviousWeek and newWeekPeriod
     if not na(previousWeekHigh)
         f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, previousWeekHigh, 1, "PWH", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
     if not na(previousWeekLow)
         f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, previousWeekLow, -1, "PWL", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
-if barstate.isconfirmed and trackPreviousMonth and newMonthPeriod
+if barstate.isconfirmed and monthlyReferenceSupported and trackPreviousMonth and newMonthPeriod
     if not na(previousMonthHigh)
         f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, previousMonthHigh, 1, "PMH", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
     if not na(previousMonthLow)
         f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, previousMonthLow, -1, "PML", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
-if barstate.isconfirmed and track52WeekRange and newWeekPeriod
+if barstate.isconfirmed and weeklyReferenceSupported and track52WeekRange and newWeekPeriod
     if not na(rolling52WeekHigh)
         f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, rolling52WeekHigh, 1, "52WH", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
