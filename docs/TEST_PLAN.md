@@ -43,6 +43,8 @@ The cases below are planned validation scenarios, not completed TradingView test
 - D-22: User-selected lower-timeframe projection and zone interaction work without presenting an interaction as a confirmed entry. **Pending implementation.**
 - D-23: A CHoCH-only event in either leg does not qualify a double-leg pattern when no BOS occurs.
 - D-24: An internal BOS qualifies a pattern in either directional leg without requiring a swing BOS; mirror bullish and bearish cases.
+- D-25: Bullish third pivot is strictly above the first low and below the first high; otherwise the bullish pattern is rejected.
+- D-26: Bearish third pivot is strictly below the first high and above the first low; otherwise the bearish pattern is rejected.
 
 ## Breaker lifecycle — implemented first pass, not replay-tested
 - B-01: A breaker origin is not created until a qualifying structural break occurs.
