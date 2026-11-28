@@ -1260,6 +1260,13 @@ var array<float> bearishParentAnchorSweepTops = array.new<float>()
 var array<float> bearishParentAnchorSweepBottoms = array.new<float>()
 var array<int> bearishParentAnchorSweepStates = array.new<int>()
 
+// Pivot records retain their parent-anchor lineage. Declare before the earlier
+// sweep lifecycle pass mutates the linked pivot states.
+var array<int> dlBullAnchorSweepIds = array.new<int>()
+var array<int> dlBullAnchorSweepStates = array.new<int>()
+var array<int> dlBearAnchorSweepIds = array.new<int>()
+var array<int> dlBearAnchorSweepStates = array.new<int>()
+
 bool liquidityWickSweep = false
 bool liquidityWickBreakHold = false
 bool liquidityCloseBreakout = false
@@ -2455,10 +2462,6 @@ bool watchOptionBSupportLiquidity = input.bool(true, "Track liquidity below / ab
 var array<int> dlTypes = array.new<int>()
 var array<float> dlPrices = array.new<float>()
 var array<int> dlBars = array.new<int>()
-var array<int> dlBullAnchorSweepIds = array.new<int>()
-var array<int> dlBullAnchorSweepStates = array.new<int>()
-var array<int> dlBearAnchorSweepIds = array.new<int>()
-var array<int> dlBearAnchorSweepStates = array.new<int>()
 var int lastBullPatternEnd = na
 var int lastBearPatternEnd = na
 var int lastBullPatternSweepId = na
