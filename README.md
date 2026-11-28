@@ -21,9 +21,9 @@ Pine input settings cannot add a new settings row dynamically. The indicator the
 
 | Module | Slots | Default activation / rule |
 |---|---:|---|
-| HTF directional bias | 5 | Slot 1 on; other slots off. Every enabled slot must be valid, unique and agree for a strong global bias. Neutral/conflicting readings produce no strong directional bias. |
+| HTF directional bias | 5 | Slot 1 on; other slots off. Every enabled slot must be valid, unique by normalized duration and agree for a strong global bias. Neutral, conflicting or unavailable readings produce no strong directional bias. |
 | HTF liquidity, structure and FVG context | 5 | Independent per-slot tracking and visibility. Enabled timeframes must be strictly higher than the chart. Repeated timeframes remain separate slot records. |
-| LTF entry confirmation | 5 | Slot 1 on (5m); slots 2–5 off (1m, 2m, 3m, 4m defaults). Each scanner has independent pivots, sweeps, FVG history, parent-OB association and alerts. Enabled timeframes must be strictly lower than the chart and unique across entry-scanner slots. |
+| LTF entry confirmation | 5 | Slot 1 on (5m); slots 2–5 off (1m, 2m, 3m, 4m defaults). Each scanner has independent pivots, sweeps, FVG history, parent-OB association and alerts. Enabled timeframes must be strictly lower than the chart and unique by normalized duration across entry-scanner slots. |
 | LTF parent-leg FVG projection | 5 | Independent per-slot source ledgers and visibility. Enabled timeframes must be strictly lower than the chart. Repeated timeframes remain separate slot records. |
 
 A scanner slot only runs when enabled and valid. An invalid timeframe is diagnosed rather than silently substituted. Entry scanners share the same parent setup/entry-OB records but maintain independent confirmation state, so one timeframe cannot consume another scanner’s pivots or sweep history. Dynamic LTF alerts identify their slot and selected timeframe.
