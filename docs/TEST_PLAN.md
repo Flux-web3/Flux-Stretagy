@@ -146,7 +146,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - L-18: Equal Low and custom Low sweeps can anchor bullish setups only when classified Intermediate/Long-term; Equal High and custom High sweeps mirror for bearish setups.
 - L-19: Equal-pool creation alert fires once on the confirmation bar; hiding liquidity reference drawings does not disable equal-pool detection or alerting.
 - L-20: The stored term class correctly recognises explicit swing, equal-pool and custom `Intermediate`/`Long-term` names as well as PDH/PDL and PWH/PWL period codes.
-- L-21: A sweep of PDL/PDH, PWL/PWH, PML/PMH or 52WL/52WH can independently anchor the corresponding bullish/bearish parent two-leg setup when fresh and unconsumed/valid under the anchor-age rules.
+- L-21: A sweep of PDL/PDH, PWL/PWH, PML/PMH or 52WL/52WH can independently anchor the corresponding bullish/bearish parent two-leg setup when fresh under the anchor-age rule and not invalidated/expired; the actionable sweep zone may already be mitigated after the original grab.
 - L-22: Session opens, completed session extremes and London–New York overlap levels can provide contextual liquidity, but cannot independently satisfy the parent intermediate/long-term sweep requirement.
 
 ## LTF entry confirmation implemented first pass; general MTF projection and annotation controls pending
