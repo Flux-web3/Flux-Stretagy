@@ -18,6 +18,9 @@ class ParentEvidence:
     second_leg_momentum: bool
     second_leg_bos: bool
     second_leg_extreme_protected: bool
+    first_leg_choch: bool = False
+    second_leg_choch: bool = False
+    post_confirmation_bos: bool = False
     pullback_bos: bool = False
     option_a_enabled: bool = True
     option_b_enabled: bool = True
@@ -132,6 +135,15 @@ class ParentSetupPathContractTests(unittest.TestCase):
                               second_leg_bos=True, second_leg_extreme_protected=False)),
             (),
         )
+
+    def test_choch_only_events_never_substitute_for_bos(self):
+        self.assertEqual(qualify(self.base(first_leg_choch=True)), ())
+        self.assertEqual(qualify(self.base(first_leg_momentum=False,
+                                           second_leg_momentum=True,
+                                           second_leg_choch=True)), ())
+
+    def test_bos_after_parent_confirmation_is_not_counted(self):
+        self.assertEqual(qualify(self.base(post_confirmation_bos=True)), ())
 
     def test_pullback_only_bos_never_qualifies_either_path(self):
         self.assertEqual(qualify(self.base(pullback_bos=True)), ())
