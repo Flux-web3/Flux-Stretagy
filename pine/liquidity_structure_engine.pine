@@ -306,8 +306,8 @@ if oneNewPivot
             float retracePrice = v1 - firstLegRange * retracementRatio
             if showDoubleLegs
                 f_add_label(b3, v3, "Bull double-leg · BOS in leg 1 or 2", true, false)
-            int createdFvgs = f_scan_first_leg(b0, b1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
-                firstLegBullFvgCreated := createdFvgs > 0
+            int createdBullFvgs = f_scan_first_leg(b0, b1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+            firstLegBullFvgCreated := createdBullFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
         if bearishSequence and bearBreakInEitherLeg and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
@@ -317,9 +317,8 @@ if oneNewPivot
             float retracePrice = v1 + firstLegRange * retracementRatio
             if showDoubleLegs
                 f_add_label(b3, v3, "Bear double-leg · BOS in leg 1 or 2", false, false)
-            if showFirstLegFvgs
-                int createdFvgs = f_scan_first_leg(b0, b1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars)
-                firstLegBearFvgCreated := createdFvgs > 0
+            int createdBearFvgs = f_scan_first_leg(b0, b1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+            firstLegBearFvgCreated := createdBearFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · LH retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", false, true)
 
