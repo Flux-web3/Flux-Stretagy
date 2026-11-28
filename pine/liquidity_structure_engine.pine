@@ -340,7 +340,7 @@ if barstate.isconfirmed and (swWickUp or swCloseUp or inWickUp or inCloseUp) and
         if showBlockLifecycleLabels
             f_add_label(lastLowBar, fullBottom, "Bull breaker origin · full swing range", true, false)
         bullishBreakerCreated := true
-    if useOpposing and not na(opposingOffset)
+    if useOpposing and not na(opposingOffset) and (blockOriginMode != "Both" or opposingOffset != originOffset)
         f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], 1, true, showBreakerBlocks, maxActiveBlocks)
         if showBlockLifecycleLabels
             f_add_label(bar_index - opposingOffset, low[opposingOffset], "Bull breaker origin · last opposing candle", true, false)
@@ -371,7 +371,7 @@ if barstate.isconfirmed and (swWickDown or swCloseDown or inWickDown or inCloseD
         if showBlockLifecycleLabels
             f_add_label(lastHighBar, fullTop, "Bear breaker origin · full swing range", false, false)
         bearishBreakerCreated := true
-    if useOpposing and not na(opposingOffset)
+    if useOpposing and not na(opposingOffset) and (blockOriginMode != "Both" or opposingOffset != originOffset)
         f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], -1, true, showBreakerBlocks, maxActiveBlocks)
         if showBlockLifecycleLabels
             f_add_label(bar_index - opposingOffset, high[opposingOffset], "Bear breaker origin · last opposing candle", false, false)
@@ -440,7 +440,7 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
 
 alertcondition(bullishBreakerCreated, "Bullish breaker origin created", "Bullish structure-breaking origin block created: {{ticker}} {{interval}}")
 alertcondition(bearishBreakerCreated, "Bearish breaker origin created", "Bearish structure-breaking origin block created: {{ticker}} {{interval}}")
-alertcondition(breakerRejectedOversize, "Breaker origin rejected", "Origin range exceeded maximum and no opposing-candle fallback was found: {{ticker}} {{interval}}")
+alertcondition(breakerRejectedOversize, "Breaker origin rejected", "No eligible opposing-candle origin was found within the scan limit, or automatic mode rejected an oversized full-range origin: {{ticker}} {{interval}}")
 alertcondition(breakerBoundaryBroken, "Breaker boundary broken", "Breaker origin boundary broken: {{ticker}} {{interval}}")
 alertcondition(breakerRetested, "Breaker retest", "Price returned to mitigate the flipped breaker block: {{ticker}} {{interval}}")
 alertcondition(breakerContinuation, "Breaker continuation BOS", "Structure broke in the flipped direction after breaker retest: {{ticker}} {{interval}}")
