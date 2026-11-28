@@ -194,17 +194,39 @@ f_confirmed_htf_bias(int length, float atrMultiple, float minBodyShare, int evid
     float priorHigh = ta.valuewhen(not na(pivotHigh), pivotHigh, 1)
     float priorLow = ta.valuewhen(not na(pivotLow), pivotLow, 1)
     var int bias = 0
-    bool upBreak = not na(latestHigh) and high > latestHigh
-    bool downBreak = not na(latestLow) and low < latestLow
-    bool twoSided = upBreak and downBreak
+    var bool highWickDone = false
+    var bool highCloseDone = false
+    var bool lowWickDone = false
+    var bool lowCloseDone = false
+    if not na(pivotHigh)
+        highWickDone := false
+        highCloseDone := false
+    if not na(pivotLow)
+        lowWickDone := false
+        lowCloseDone := false
+    bool upWick = not na(latestHigh) and not highWickDone and high > latestHigh
+    bool upClose = not na(latestHigh) and not highCloseDone and close > latestHigh
+    bool downWick = not na(latestLow) and not lowWickDone and low < latestLow
+    bool downClose = not na(latestLow) and not lowCloseDone and close < latestLow
+    bool twoSided = upWick and downWick
     int biasBefore = bias
-    bool bullishBos = upBreak and not twoSided and biasBefore != -1
-    bool bearishBos = downBreak and not twoSided and biasBefore != 1
-    bool bullishChoch = upBreak and not twoSided and biasBefore == -1
-    bool bearishChoch = downBreak and not twoSided and biasBefore == 1
-    if upBreak and not twoSided
+    bool bullishEvent = (upWick and not twoSided) or upClose
+    bool bearishEvent = (downWick and not twoSided) or downClose
+    bool bullishBos = bullishEvent and biasBefore != -1
+    bool bearishBos = bearishEvent and biasBefore != 1
+    bool bullishChoch = bullishEvent and biasBefore == -1
+    bool bearishChoch = bearishEvent and biasBefore == 1
+    if upWick
+        highWickDone := true
+    if upClose
+        highCloseDone := true
+    if downWick
+        lowWickDone := true
+    if downClose
+        lowCloseDone := true
+    if bullishEvent and not bearishEvent
         bias := 1
-    if downBreak and not twoSided
+    if bearishEvent and not bullishEvent
         bias := -1
     bool bullishSweep = not na(latestLow) and low < latestLow and close > latestLow
     bool bearishSweep = not na(latestHigh) and high > latestHigh and close < latestHigh
@@ -2319,8 +2341,6 @@ bool bullishSecondLegMomentumQualified = false
 bool bearishSecondLegMomentumQualified = false
 bool bullishOptionBSetupConfirmed = false
 bool bearishOptionBSetupConfirmed = false
-bool bullishCountertrendScalpConfirmed = false
-bool bearishCountertrendScalpConfirmed = false
 var int nextParentSetupId = 1
 var array<int> nextLtfProjectedZoneId = array.new<int>(1, 1)
 var array<box> ltfProjectedFvgBoxes = array.new<box>()
@@ -2547,7 +2567,6 @@ if oneNewPivot
             float bullSupportLevelPrice = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidatePrice : na
             string bullSupportLevelKind = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidateKind : ""
             lastBullPatternEnd := b3
-            bullishCountertrendScalpConfirmed := bullCountertrendScalp
             if bullCountertrendScalp
                 alert("Bullish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias " + htfBiasTimeframe + " | parent setup #" + str.tostring(bullParentSetupId) + " | Option " + (bullOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bullishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
             lastBullPatternSweepId := bullishAnchorSweepId
@@ -2662,7 +2681,6 @@ if oneNewPivot
             float bearSupportLevelPrice = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidatePrice : na
             string bearSupportLevelKind = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidateKind : ""
             lastBearPatternEnd := b3
-            bearishCountertrendScalpConfirmed := bearCountertrendScalp
             if bearCountertrendScalp
                 alert("Bearish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias " + htfBiasTimeframe + " | parent setup #" + str.tostring(bearParentSetupId) + " | Option " + (bearOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bearishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
             lastBearPatternSweepId := bearishAnchorSweepId
