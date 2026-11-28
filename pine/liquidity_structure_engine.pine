@@ -1518,8 +1518,12 @@ if oneNewPivot
                 int candidateSweepBar = array.get(actionableSweepCreatedBars, sweepIndex)
                 int candidateSweepState = array.get(actionableSweepStates, sweepIndex)
                 bool candidateSweepFresh = b0 >= candidateSweepBar and b0 - candidateSweepBar <= maxAnchorSweepAgeBars and candidateSweepState != 2 and candidateSweepState != 3
-                bool bullishTermLow = candidateSweepKind == "Intermediate Low" or candidateSweepKind == "Long-term Low"
-                bool bearishTermHigh = candidateSweepKind == "Intermediate High" or candidateSweepKind == "Long-term High"
+                bool bullishIntermediateLow = candidateSweepKind == "Intermediate Low" or candidateSweepKind == "PDL"
+                bool bearishIntermediateHigh = candidateSweepKind == "Intermediate High" or candidateSweepKind == "PDH"
+                bool bullishLongTermLow = candidateSweepKind == "Long-term Low" or candidateSweepKind == "PWL" or candidateSweepKind == "PML" or candidateSweepKind == "52WL"
+                bool bearishLongTermHigh = candidateSweepKind == "Long-term High" or candidateSweepKind == "PWH" or candidateSweepKind == "PMH" or candidateSweepKind == "52WH"
+                bool bullishTermLow = bullishIntermediateLow or bullishLongTermLow
+                bool bearishTermHigh = bearishIntermediateHigh or bearishLongTermHigh
                 if na(bullishAnchorSweepId) and bullishTermLow and candidateSweepDirection == 1 and candidateSweepFresh
                     bullishAnchorSweepId := candidateSweepId
                 if na(bearishAnchorSweepId) and bearishTermHigh and candidateSweepDirection == -1 and candidateSweepFresh
