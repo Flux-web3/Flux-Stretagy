@@ -73,7 +73,7 @@ The code has received repository-side static review and Python reference-contrac
 
 ## Platform constraints
 
-Pine drawings are script-managed and count against TradingView object limits. The current worst-case configured box budget is 390 against a 400-box declaration; 11 `request.security()` call sites and four `request.security_lower_tf()` call sites return 101 combined tuple elements; 63 `alertcondition()` calls remain below the 64 plot-count ceiling, alongside 10 textual dynamic `alert()` call sites that do not consume plot counts. There is no per-object mouse-click callback to clone a script drawing into a native independently managed drawing. Lower-timeframe history is also subject to TradingView data and plan limits. The LTF candidate mitigation pass uses suffix extrema and timestamp lower-bound searches to avoid a per-intrabar scan of every retained candidate. The architecture must still account for history-buffer, drawing-count and execution-time limits; TradingView runtime validation remains mandatory.
+Pine drawings are script-managed and count against TradingView object limits. The current worst-case configured box budget is 390 against a 400-box declaration; 12 `request.security()` call sites and four `request.security_lower_tf()` call sites return 104 combined tuple elements; 64 `alertcondition()` calls are at the 64 plot-count ceiling, alongside 12 textual dynamic `alert()` call sites that do not consume plot counts. There is no per-object mouse-click callback to clone a script drawing into a native independently managed drawing. Lower-timeframe history is also subject to TradingView data and plan limits. The LTF candidate mitigation pass uses suffix extrema and timestamp lower-bound searches to avoid a per-intrabar scan of every retained candidate. The architecture must still account for history-buffer, drawing-count and execution-time limits; TradingView runtime validation remains mandatory.
 
 ## Development sequence
 
@@ -92,3 +92,14 @@ Feature status and test cases are maintained in `docs/PRODUCT_SPEC.md`, `docs/AR
 ### LTF projection reference tests
 
 Run `python -m unittest discover -s tests -v` for independent reference models covering candidate midpoint-mitigation equivalence, parent-leg association/identity, Option A/Option B qualification contracts, three-slot LTF projection invariants, and chronological synthetic OHLC stream scenarios. Run `python scripts/static_audit.py` for lexical, delimiter and selected resource guards. These checks do **not** compile or execute the Pine indicator and do not prove production Pine helper equivalence. TradingView compilation, ordinary chart execution, historical inspection, live/reload checks and runtime stress testing remain release gates; Premium Bar Replay is optional.
+
+
+## Higher-timeframe directional regime filter
+
+A dedicated, confirmed HTF bias timeframe sits above the existing Option A / Option B qualification logic. It is independent of the three HTF projection slots. A strong bullish/bearish bias requires matching confirmed swing structure (HH+HL / LL+LH), a recent BOS and recent directional displacement. The lookback, pivot sensitivity, ATR multiple and candle body-share threshold are configurable.
+
+When a strong HTF bias exists, an LTF setup in the same direction is classified as an HTF-aligned continuation. A setup against that bias is rejected unless the HTF records, in order, an opposing liquidity sweep (wick through the latest confirmed swing level and close back through it), a subsequent opposing BOS or CHoCH, and subsequent strong displacement. Such an accepted countertrend setup is explicitly labelled and alerted as **scalp-only**. If no strong HTF bias exists, the existing Option A / Option B rules apply without a trend-direction gate. An invalid HTF bias timeframe fails closed while the filter is enabled and is visibly diagnosed.
+
+The scalp-only designation is an analytical restriction and alert classification. This indicator does not execute trades or technically enforce a target, stop, holding period or exit; those execution rules remain outside the indicator.
+
+The HTF regime filter adds one confirmed request.security context call returning three values. It does not alter parent sweep, Option A/B momentum/BOS, protected-extreme or entry-OB selection rules.
