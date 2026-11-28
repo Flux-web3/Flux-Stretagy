@@ -138,3 +138,14 @@ The source has received repository-side static review and independent Python ref
 ### Premium-independent validation policy
 
 TradingView Premium Bar Replay is not required. Use the repository's Python reference tests and static audit locally or through GitHub Actions; use Foresight only as an optional independent Pine debugger/replay environment after verifying compatibility and matching source data; and use TradingView Free for authoritative Pine Editor compilation, ordinary chart execution, historical chart inspection, live-bar alert observation and post-reload comparison. Label evidence by its actual lane. A passing Python or Foresight run is not a TradingView compile/runtime pass.
+
+
+### Higher-timeframe directional regime and countertrend classification
+
+- A dedicated configurable HTF bias timeframe is separate from the three HTF projection slots. It must be strictly higher than the chart timeframe when the filter is enabled. Invalid selections fail closed for parent setup qualification and produce a visible diagnostic.
+- Strong bullish bias requires confirmed HTF swing structure with higher high and higher low, bullish swing bias, a recent bullish BOS, and recent bullish displacement. Strong bearish bias is the inverse (lower low, lower high, bearish swing bias, recent bearish BOS and displacement). Pivot length, evidence lookback, displacement ATR multiple and minimum body/range share are configurable.
+- A valid Option A or Option B setup aligned with strong HTF bias is classified as an HTF continuation.
+- A valid Option A or Option B setup against strong HTF bias is rejected unless HTF evidence occurs in this order within the configured HTF-bar lookback: (1) sweep of the latest confirmed opposing swing liquidity level with a close back through that level; (2) a subsequent opposing BOS or CHoCH; (3) subsequent directional displacement meeting the configured ATR and candle-body-share thresholds.
+- An accepted countertrend setup is labelled and alerted as **scalp-only**. The indicator does not enforce scalp execution, profit targets, stop placement, maximum holding time or exits; it is an analytical indicator, not an execution engine.
+- If no strong HTF bias is established (including structurally ambiguous conditions), the existing Option A / Option B qualification rules operate without a directional HTF gate.
+- The HTF regime gate is applied after the existing parent Option A / Option B predicates are calculated. It cannot supply a missing parent liquidity sweep, momentum, BOS or protected second-leg extreme, and does not change which leg supplies the entry OB.
