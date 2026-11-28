@@ -121,3 +121,16 @@ Pure Python reference-model tests now exercise the association contract: Option 
 ## ADR-032 — Premium-independent validation workflow
 
 Decision: Do not make TradingView Premium Bar Replay a prerequisite for development or release validation. Use three complementary lanes: (1) deterministic Python reference-contract tests and a conservative source-integrity/resource audit, run locally and through GitHub Actions; (2) an independent Pine-compatible environment such as Foresight for optional compile/debug/step-through checks, only after confirming compatibility and data availability for this script; and (3) TradingView itself for authoritative Pine Editor compilation, ordinary chart execution, historical chart inspection, live-bar alerts and post-reload comparisons. Python models and independent Pine runtimes are supporting evidence, not substitutes for TradingView compilation or runtime. Any discovered discrepancy must be fixed and the full audit restarted. Premium Bar Replay remains optional.
+
+
+## ADR-032 — HTF trend alignment and countertrend scalp classification
+
+**Status:** Accepted and implemented as a first pass; TradingView compilation/runtime validation remains outstanding.
+
+**Decision:** Add a dedicated HTF directional regime filter above, not inside, the Option A / Option B pattern predicates. A strong HTF direction requires confirmed HH+HL or LL+LH swing structure, matching swing bias, a recent same-direction BOS and recent directional displacement. A valid LTF setup aligned with that bias is a continuation. A countertrend setup is rejected unless the HTF first sweeps/reclaims the latest confirmed swing liquidity level, then prints an opposing BOS or CHoCH, then prints qualifying displacement, all within the configured HTF evidence window. An accepted countertrend setup is labelled and alerted scalp-only.
+
+**Configuration:** Dedicated HTF timeframe, pivot length, evidence lookback, displacement ATR multiple and minimum body/range share. The bias timeframe must be strictly higher than the chart timeframe; when the filter is enabled, an invalid timeframe fails closed with a visible diagnostic.
+
+**Consequences:** The three HTF projection slots remain independent. The regime filter cannot manufacture parent sweep, Option A/B momentum/BOS, or protected-extreme evidence, and it does not change the selected entry-OB leg. Neutral/ambiguous HTF conditions do not impose a directional countertrend gate. “Scalp-only” is a classification; execution targets, stops, holding duration and exits are not enforced by this indicator.
+
+**Validation:** Independent Python contract tests cover aligned, neutral, countertrend accepted/rejected, missing evidence, sequence order and invalid timeframe. These tests do not establish Pine compiler or TradingView runtime correctness.
