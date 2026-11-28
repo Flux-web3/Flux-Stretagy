@@ -1,0 +1,148 @@
+//@version=6
+indicator("Liquidity & Market Structure Engine", shorttitle="LMS Engine", overlay=true, max_labels_count=300, max_lines_count=300, max_boxes_count=200)
+
+// Phase 1 foundation: confirmed swing/internal pivots and separate wick/close breaks.
+// Pivot labels are back-plotted to the pivot candle, but only become knowable after right bars.
+
+string G1 = "01 · Market Structure"
+bool showSwing = input.bool(true, "Show swing structure", group=G1)
+bool showInternal = input.bool(true, "Show internal structure", group=G1)
+int pivotLength = input.int(3, "Swing pivot length", minval=1, maxval=20, group=G1)
+bool showPivotLabels = input.bool(true, "Show HH / HL / LH / LL", group=G1)
+bool showWickBreaks = input.bool(true, "Show wick BOS", group=G1)
+bool showCloseBreaks = input.bool(true, "Show close BOS", group=G1)
+bool showChoch = input.bool(true, "Classify CHoCH", group=G1)
+
+string G2 = "02 · Style"
+color bullColor = input.color(color.lime, "Bullish", group=G2)
+color bearColor = input.color(color.red, "Bearish", group=G2)
+color pivotColor = input.color(color.gray, "Pivot text", group=G2)
+string labelSizeChoice = input.string("Small", "Label size", options=["Tiny", "Small", "Normal", "Large"], group=G2)
+
+string G3 = "03 · Resource Limits"
+int maxLabels = input.int(120, "Maximum managed labels", minval=20, maxval=280, group=G3)
+
+f_size(string choice) =>
+    choice == "Tiny" ? size.tiny : choice == "Normal" ? size.normal : choice == "Large" ? size.large : size.small
+
+var array<label> managedLabels = array.new<label>()
+
+f_add_label(int x, float y, string txt, bool isBull, bool isPivot) =>
+    label_style = isBull ? label.style_label_up : label.style_label_down
+    label_bg = isPivot ? color.new(pivotColor, 82) : color.new(isBull ? bullColor : bearColor, 15)
+    label_fg = isPivot ? pivotColor : (isBull ? color.black : color.white)
+    label newLabel = label.new(x, y, txt, style=label_style, color=label_bg, textcolor=label_fg, size=f_size(labelSizeChoice))
+    array.push(managedLabels, newLabel)
+    while array.size(managedLabels) > maxLabels
+        label.delete(array.shift(managedLabels))
+
+// Swing pivots and classifications.
+float pHigh = ta.pivothigh(high, pivotLength, pivotLength)
+float pLow = ta.pivotlow(low, pivotLength, pivotLength)
+
+var float lastHigh = na
+var float priorHigh = na
+var float lastLow = na
+var float priorLow = na
+var bool highWickDone = false
+var bool highCloseDone = false
+var bool lowWickDone = false
+var bool lowCloseDone = false
+var int swingBias = 0
+
+if not na(pHigh)
+    priorHigh := lastHigh
+    lastHigh := pHigh
+    highWickDone := false
+    highCloseDone := false
+    if showSwing and showPivotLabels
+        string tag = na(priorHigh) ? "SH" : pHigh > priorHigh ? "HH" : "LH"
+        f_add_label(bar_index - pivotLength, pHigh, tag, false, true)
+
+if not na(pLow)
+    priorLow := lastLow
+    lastLow := pLow
+    lowWickDone := false
+    lowCloseDone := false
+    if showSwing and showPivotLabels
+        string tag = na(priorLow) ? "SL" : pLow > priorLow ? "HL" : "LL"
+        f_add_label(bar_index - pivotLength, pLow, tag, true, true)
+
+// Separate event booleans; wick and close may both occur on one candle.
+bool swWickUp = showSwing and not na(lastHigh) and not highWickDone and high > lastHigh
+bool swCloseUp = showSwing and not na(lastHigh) and not highCloseDone and close > lastHigh
+bool swWickDown = showSwing and not na(lastLow) and not lowWickDone and low < lastLow
+bool swCloseDown = showSwing and not na(lastLow) and not lowCloseDone and close < lastLow
+
+if swWickUp
+    highWickDone := true
+    string eventText = swingBias == -1 and showChoch ? "Wick CHoCH ↑" : "Wick BOS ↑"
+    f_add_label(bar_index, high, eventText, true, false)
+    swingBias := 1
+if swCloseUp
+    highCloseDone := true
+    string eventText = swingBias == -1 and showChoch ? "Close CHoCH ↑" : "Close BOS ↑"
+    f_add_label(bar_index, high, eventText, true, false)
+    swingBias := 1
+if swWickDown
+    lowWickDone := true
+    string eventText = swingBias == 1 and showChoch ? "Wick CHoCH ↓" : "Wick BOS ↓"
+    f_add_label(bar_index, low, eventText, false, false)
+    swingBias := -1
+if swCloseDown
+    lowCloseDone := true
+    string eventText = swingBias == 1 and showChoch ? "Close CHoCH ↓" : "Close BOS ↓"
+    f_add_label(bar_index, low, eventText, false, false)
+    swingBias := -1
+
+// Internal structure uses a shorter pivot window and independent break state.
+int internalLength = math.max(1, int(math.floor(pivotLength / 2.0)))
+float iHigh = ta.pivothigh(high, internalLength, internalLength)
+float iLow = ta.pivotlow(low, internalLength, internalLength)
+
+var float lastIHigh = na
+var float lastILow = na
+var bool iHighWickDone = false
+var bool iHighCloseDone = false
+var bool iLowWickDone = false
+var bool iLowCloseDone = false
+
+if not na(iHigh)
+    lastIHigh := iHigh
+    iHighWickDone := false
+    iHighCloseDone := false
+if not na(iLow)
+    lastILow := iLow
+    iLowWickDone := false
+    iLowCloseDone := false
+
+bool inWickUp = showInternal and not na(lastIHigh) and not iHighWickDone and high > lastIHigh
+bool inCloseUp = showInternal and not na(lastIHigh) and not iHighCloseDone and close > lastIHigh
+bool inWickDown = showInternal and not na(lastILow) and not iLowWickDone and low < lastILow
+bool inCloseDown = showInternal and not na(lastILow) and not iLowCloseDone and close < lastILow
+
+if inWickUp
+    iHighWickDone := true
+    if showWickBreaks
+        f_add_label(bar_index, high, "Internal wick BOS ↑", true, false)
+if inCloseUp
+    iHighCloseDone := true
+    if showCloseBreaks
+        f_add_label(bar_index, high, "Internal close BOS ↑", true, false)
+if inWickDown
+    iLowWickDone := true
+    if showWickBreaks
+        f_add_label(bar_index, low, "Internal wick BOS ↓", false, false)
+if inCloseDown
+    iLowCloseDone := true
+    if showCloseBreaks
+        f_add_label(bar_index, low, "Internal close BOS ↓", false, false)
+
+alertcondition(swWickUp, "Swing bullish wick break", "Swing bullish wick break: {{ticker}} {{interval}}")
+alertcondition(swCloseUp, "Swing bullish close break", "Swing bullish close break: {{ticker}} {{interval}}")
+alertcondition(swWickDown, "Swing bearish wick break", "Swing bearish wick break: {{ticker}} {{interval}}")
+alertcondition(swCloseDown, "Swing bearish close break", "Swing bearish close break: {{ticker}} {{interval}}")
+alertcondition(inWickUp, "Internal bullish wick break", "Internal bullish wick break: {{ticker}} {{interval}}")
+alertcondition(inCloseUp, "Internal bullish close break", "Internal bullish close break: {{ticker}} {{interval}}")
+alertcondition(inWickDown, "Internal bearish wick break", "Internal bearish wick break: {{ticker}} {{interval}}")
+alertcondition(inCloseDown, "Internal bearish close break", "Internal bearish close break: {{ticker}} {{interval}}")
