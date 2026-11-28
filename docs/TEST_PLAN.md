@@ -236,9 +236,10 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-47: Five LTF projection slots each have independent ordered source ledgers, candidate mitigation state and parent-leg association. Repeated source timeframe selections remain separate slots and zone records.
 - T-48: Each LTF scanner alert identifies its own slot number/timeframe, parent setup/entry OB/sweep lineage and complete trade-plan outcome; a scanner cannot emit another slot's configured timeframe or state.
 - T-49: All four MTF modules expose five pre-built timeframe slots in Settings; no dynamically created input-row control is promised. Slots 2–5 can be enabled by the user without editing Pine source.
+- T-58: All five LTF entry-scanner bodies preserve the same qualification, sweep, BOS, momentum, freshness, risk and alert rules after normalizing slot-specific identifiers; no scanner may drift into a different setup contract.
 ## HTF structure projection — implemented first pass, not yet target-runtime validated
 - H-01: A slot processes HTF structure only when its selected timeframe is strictly greater than the chart timeframe; equal/lower selections produce a visible diagnostic and no HTF events.
-- H-02: HTF 1, HTF 2 and HTF 3 structure tracking can be enabled/disabled independently; changing one slot does not alter the other slots' state.
+- H-02: HTF 1 through HTF 5 structure tracking can be enabled/disabled independently; changing one slot does not alter the other slots' state.
 - H-03: The shared HTF swing pivot input controls source swing sensitivity; internal pivot length is max(1, floor(swing length / 2)) within each requested HTF context.
 - H-04: Swing high pivots classify as SH/HH/LH by comparison with the prior confirmed swing high; swing lows classify as SL/HL/LL by comparison with the prior confirmed swing low.
 - H-05: Internal high/low pivots receive the matching iSH/iHH/iLH and iSL/iHL/iLL classifications from their own prior confirmed internal pivots.
@@ -382,7 +383,7 @@ Additional Python reference-contract coverage is in:
 - `tests/test_ltf_projection_contract.py`: strict lower-timeframe validation, independent slot identity (including duplicate timeframe selections), deduplication identity and strict three-candle FVG inequalities.
 - `tests/test_ltf_historical_stream.py`: deterministic synthetic OHLC bars processed chronologically through three-candle FVG formation, source confirmation, midpoint mitigation, parent-confirmation timing and full-leg containment. This is a small reference fixture runner, not a full market-data backtester and not Pine execution.
 - `tests/test_ltf_entry_event_order.py`: independent old-reference-first sweep/BOS state model plus a static source-order guard for installing newly confirmed pivots afterward. It does not execute or compile Pine.
-- `tests/test_multi_timeframe_slots.py`: strict per-slot HTF/LTF ordering, duplicate entry-timeframe rejection, five-slot HTF consensus, repeated projection timeframe identity and source wiring for all four five-slot MTF modules. It does not execute or compile Pine.
+- `tests/test_multi_timeframe_slots.py`: strict per-slot HTF/LTF ordering, duplicate entry-timeframe rejection, five-slot HTF consensus, repeated projection timeframe identity, disabled-slot fallbacks, per-slot alerts and normalized source-body parity across all five LTF entry scanners. It does not execute or compile Pine.
 
 A passing GitHub Actions run means only that these repository checks passed at that commit. It is not TradingView compilation, Pine runtime, chart visual, alert-delivery, feed-parity or non-repainting evidence.
 
