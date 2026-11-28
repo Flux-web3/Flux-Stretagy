@@ -203,6 +203,26 @@ f_first_leg_momentum(int firstBar, int lastBar, int direction, int maxScanBars, 
                     hasDirectionalFvg := true
     [hasDirectionalFvg, hasDirectionalDisplacement]
 
+// Find the nearest active liquidity reference on the protected side of an
+// Option B second-leg extreme. It is contextual confluence, not a setup trigger.
+f_find_protected_liquidity(array<int> ids, array<float> prices, array<string> kinds, array<int> states, int direction, float protectedPrice) =>
+    int selectedId = na
+    float selectedPrice = na
+    string selectedKind = ""
+    if array.size(ids) > 0
+        for index = 0 to array.size(ids) - 1
+            if array.get(states, index) == 0
+                float candidatePrice = array.get(prices, index)
+                string candidateKind = array.get(kinds, index)
+                bool candidateOnProtectedSide = direction == 1 ? candidatePrice <= protectedPrice : candidatePrice >= protectedPrice
+                bool candidateRelevant = str.contains(candidateKind, "Open") or str.contains(candidateKind, "Overlap") or str.contains(candidateKind, "High") or str.contains(candidateKind, "Low") or candidateKind == "PDH" or candidateKind == "PDL" or candidateKind == "PWH" or candidateKind == "PWL" or candidateKind == "PMH" or candidateKind == "PML" or candidateKind == "52WH" or candidateKind == "52WL"
+                bool nearer = na(selectedPrice) or (direction == 1 ? candidatePrice > selectedPrice : candidatePrice < selectedPrice)
+                if candidateOnProtectedSide and candidateRelevant and nearer
+                    selectedId := array.get(ids, index)
+                    selectedPrice := candidatePrice
+                    selectedKind := candidateKind
+    [selectedId, selectedPrice, selectedKind]
+
 // First-leg entry OB: the last opposing candle immediately before the earliest
 // qualifying momentum impulse. This is deliberately distinct from breaker blocks
 // and causal mitigation blocks.
@@ -1356,7 +1376,10 @@ float firstLegDisplacementBodyShare = input.float(0.65, "First-leg minimum body 
 int maxAnchorSweepAgeBars = input.int(500, "Maximum liquidity-sweep age before first leg", minval=20, maxval=5000, group=G4)
 bool showFirstLegEntryOrderBlocks = input.bool(true, "Show first-leg entry order blocks", group=G4)
 int maxFirstLegEntryBlocks = input.int(20, "Maximum tracked first-leg entry blocks", minval=5, maxval=30, group=G4)
-int maxFirstLegEntryBlockLifeBars = input.int(300, "Expire first-leg entry blocks after bars", minval=20, maxval=5000, group=G4)
+int maxFirstLegEntryBlockLifeBars = input.int(300, "Expire entry order blocks after bars", minval=20, maxval=5000, group=G4)
+string setupQualificationPath = input.string("Option A + Option B", "Setup qualification path", options=["Option A + Option B", "Option A only", "Option B only"], group=G4, tooltip="Option A: first-leg momentum plus BOS in either leg. Option B: first leg has neither momentum nor BOS; second leg must have both, with its protected extreme intact.") 
+int maxProtectedSecondLegBars = input.int(500, "Maximum second-leg protection scan bars", minval=20, maxval=2000, group=G4)
+bool watchOptionBSupportLiquidity = input.bool(true, "Track liquidity below / above Option B second leg", group=G4)
 
 var array<int> dlTypes = array.new<int>()
 var array<float> dlPrices = array.new<float>()
@@ -1378,6 +1401,11 @@ var array<int> firstLegFvgDirections = array.new<int>()
 var array<box> firstLegEntryObBoxes = array.new<box>()
 var array<int> firstLegEntryObIds = array.new<int>()
 var array<int> firstLegEntryObParentSweepIds = array.new<int>()
+var array<int> firstLegEntryObLegNumbers = array.new<int>() // 1=Option A first leg, 2=Option B second leg
+var array<float> firstLegEntryObProtectedExtremes = array.new<float>() // bullish protected HL; bearish protected LH
+var array<int> firstLegEntryObSupportLiquidityIds = array.new<int>()
+var array<string> firstLegEntryObSupportLiquidityKinds = array.new<string>()
+var array<float> firstLegEntryObSupportLiquidityPrices = array.new<float>()
 var array<int> firstLegEntryObDirections = array.new<int>()
 var array<float> firstLegEntryObTops = array.new<float>()
 var array<float> firstLegEntryObBottoms = array.new<float>()
