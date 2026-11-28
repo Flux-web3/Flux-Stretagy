@@ -44,3 +44,6 @@ Decision: FVG visibility controls rendering only. Hidden FVG zones must remain i
 
 ## ADR-015 — Safe historical indexing
 Decision: Never index a breaker source candle beyond the configured history buffer. The current source rejects anchors older than the conservative 4,997-bar window and emits a separate alert rather than risking a runtime history-offset error.
+
+## ADR-016 — Direction-matched first-leg FVGs
+Decision: A bullish double-leg pattern retains bullish first-leg FVGs; a bearish pattern retains bearish first-leg FVGs. Direction-specific FVG alerts must be driven by the gap direction, not merely by the direction of the parent pattern.
