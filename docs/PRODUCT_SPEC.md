@@ -1,107 +1,104 @@
 # Product Requirements
 
 ## Product
-A Pine Script v6 overlay indicator for multi-market, multi-timeframe analysis. It connects structure, double-legged moves, first-leg momentum zones, block origins, liquidity sweeps and lower-timeframe context. It does not execute trades.
+
+A Pine Script v6 overlay indicator for multi-market analysis. It connects market structure, double-legged moves, first-leg momentum zones, breaker/mitigation blocks, liquidity sweeps and lower-timeframe context. It does not execute trades.
 
 ## Functional requirements
 
 ### Market structure
-- Internal and swing structure; configurable pivot length, default 3.
+- Internal and swing structure with configurable sensitivity; swing pivot length defaults to 3.
 - HH, HL, LH, LL, BOS and CHoCH.
-- Wick BOS and candle-close BOS are distinct events and labels.
-- Confirmed and developing events are visually distinguishable.
+- Wick and close breaks are separate event types and annotations.
+- Confirmed and developing events are visually distinct. Confirmed signals must not repaint; provisional signals must be labelled as such.
+- Hiding any annotation family must not disable the underlying detection or its alerts.
 
 ### Double-legged moves
-- Detect bullish and bearish two-leg sequences.
-- Either leg may break established structure.
-- Measure retracement of the first leg only.
-- Scan the first leg for FVGs, imbalances, displacement and configurable momentum zones.
-- Project first-leg momentum zones onto user-selected lower timeframes as candidate entry context.
+- Bullish low → high → higher low → higher high; bearish inverse.
+- A qualifying internal or swing structure break may occur in either directional leg. A break confined to the intervening pullback does not qualify.
+- Measure only the first-leg retracement; default 50%, configurable.
+- Scan the first leg for FVGs, broader imbalances, displacement and momentum zones.
+- Project first-leg zones to user-selected lower timeframes as context, never as guaranteed entries.
 
 ### Breaker blocks — owner definition
-A breaker block is the origin zone of a move that actually breaks market structure. It is not qualified merely because it is the last opposing candle.
-- Qualify only after the originating move achieves a structural break.
-- Track source move, broken structure, block bounds and direction.
-- Origin selection is configurable: full swing-origin candle range, last opposing candle, both, or automatic.
-- Automatic is the default: use the full swing-origin candle range when it is within the configured maximum width; otherwise use the last opposing candle within the bounded impulse search.
-- The width threshold is user-configurable in percent or ticks. Last-opposing-candle selection is direction-aware and searches back from the qualifying break.
-- Swing or internal structure breaks can qualify the origin; the origin anchor remains the latest confirmed swing pivot candle.
-- Track subsequent break of the relevant block boundary.
-- Lifecycle windows are configurable: expiry of an unbroken origin, expiry while waiting for the opposite-side retest, and expiry after retest without resolution.
-- Optional full-boundary reclaim invalidation ends the setup when price traverses back through the far side of the block; invalidation is distinct from expiry and from a failed-retest reversal.
-- Detect opposite-side mitigation/retest as a potential continuation in the opposite direction.
-- A retest without BOS remains a valid, separately labelled event.
+A breaker is the origin zone of a move that actually breaks market structure. A last opposing candle alone does not qualify a block.
+- Qualify the block only after the originating move achieves a structural break.
+- Track origin, break event, bounds, direction and lifecycle.
+- Origin selection: full swing-origin candle range, last opposing candle, both, or automatic.
+- Automatic default: use the full swing-origin candle range when within the configurable maximum width; otherwise use the last opposing candle found in the bounded impulse search.
+- Width threshold is configurable in percent or ticks. Last-opposing-candle search is direction-aware.
+- Swing or internal structure breaks may qualify the move. The current scaffold anchors the source at the latest confirmed swing pivot candle, including when an internal break qualifies it.
+- Track the relevant block-boundary break, opposite-side mitigation/retest, continuation BOS, failed-retest reversal, invalidation and expiry.
+- A retest without BOS is a valid separately labelled event.
+- Unbroken-origin, retest-wait and post-retest timeouts are independent and measured in chart bars. Expiry is distinct from far-boundary reclaim invalidation and failed-retest reversal.
 
 ### Failed breaker reversal
-After a breaker boundary is broken and price returns to mitigate it:
-- Monitor whether a qualifying BOS occurs in the new direction.
-- If not, identify the newly formed opposing swing/extreme.
-- If price takes that extreme, flag potential reversal/continuation in the original breaker direction.
-- Keep this separate from ordinary breaker retest and define timeout/invalidation rules.
+After a breaker boundary is broken and price returns to retest it:
+- Monitor for a qualifying BOS in the new direction.
+- If no such BOS occurs, track the post-break opposing extreme.
+- If price takes that opposing extreme, flag a potential resumption in the original breaker direction.
+- Do not conflate this with an ordinary retest, continuation BOS, expiry or invalidation.
 
 ### Mitigation blocks — owner definition
-A mitigation block is the origin block of a move that causes price to mitigate another block. Record the source block, target block and causal relationship. A last-opposing-candle heuristic alone is insufficient.
+A mitigation block is the origin block of a move that causes price to mitigate another block. The engine must record the source block, target block and causal relationship. A last-opposing-candle heuristic alone is insufficient.
 
-### Additional blocks
-Optional, independently toggleable conventional order blocks, rejection blocks, reclaimed blocks and FVG-associated blocks. Each has a documented qualification rule and its own lifecycle.
-
-### Block lifecycle
-Display zones before retest. Track detected, qualified, active, broken, awaiting opposite-side retest, retested, resolved, expired and invalidated states. Broken blocks remain tracked while a valid retest opportunity exists.
+### Additional block families
+Conventional order, rejection, reclaimed and FVG-associated blocks are optional, separately classified modules. Each requires its own qualification rule, lifecycle, invalidation and alerts.
 
 ### Liquidity
 Support current/prior daily levels, weekly/monthly levels, Asian/London/New York sessions, opens, overlaps, custom sessions, equal highs/lows and custom references. Distinguish wick sweep/reclaim, wick break/hold, close breakout and sweep followed by displacement/BOS.
 
 ### Persistent actionable sweep zones
-A sweep consumes the reference liquidity level but creates a separate actionable sweep zone. Do not delete that zone merely because the reference was swept. Keep recent sweep zones visible until their configured tradeability lifecycle ends. Track sweep time, extreme, bounds, direction, related structure/block, mitigation, resolution, invalidation and expiry.
+A sweep consumes the reference liquidity level and creates a separate actionable zone. Do not delete that zone merely because the reference was swept. Track sweep time, extreme, bounds, direction, related structure/block, mitigation, resolution, invalidation and expiry. Keep the zone visible while it remains tradeable.
 
 ### Prior highs/lows
-Track previous daily highs and lows independently. Taking PDH does not remove PDL. Once taken, remove the reference from untouched-liquidity display while retaining its actionable sweep zone as required.
+Track previous daily highs and lows independently. Taking PDH must not remove an untouched PDL. Once taken, a reference leaves the untouched-liquidity display while its actionable sweep zone remains tracked as required.
 
 ### Multi-timeframe
-User selects one or more timeframes. Each timeframe has independent controls for structure, double legs, momentum zones, blocks and liquidity. Calculate from the selected timeframe's own data; distinguish confirmed and developing HTF events.
+Users select one or more timeframes. Each timeframe has independent controls for structure, double legs, momentum zones, blocks and liquidity. Calculate events in the selected timeframe's own context. Confirmed and developing HTF events must be distinguished, with no lookahead leakage.
 
 ### Confluence
-Transparent configurable component weights and score breakdown. Distinguish developing, potential and confirmed setups. A score is not a guarantee.
+Provide transparent configurable component weights and score breakdown. Distinguish developing, potential and confirmed setups. A score is not a guarantee.
 
 ### Annotation controls and preservation
-Every annotation family has independent toggles. Where supported, edit text, colour, size, style, width, extension, placement and transparency. Automatic cleanup must not delete preserved annotations.
-Platform constraint: Pine Script has no per-object mouse-click callback and cannot convert a script drawing into a native user-owned drawing on click. Provide the closest honest preservation workflow (stable IDs and user-controlled keep list or native TradingView recreation); do not promise literal click-to-clone.
+- Independent visibility and style controls for each annotation family.
+- Where supported, edit text, colour, size, style, width, extension, placement and transparency.
+- Routine cleanup must not delete preserved annotations.
+- Pine Script cannot receive a per-object click callback or convert a script drawing into a native user-owned drawing on click. Use an honest manual preservation workflow; do not promise literal click-to-clone.
 
 ### Sessions and alerts
-Standard timezone-aware sessions enabled by default, custom sessions supported, with a reset-to-default checkbox. Provide individually configurable alerts for structure, sweeps, zone interactions, block qualification/break/retest, failed breaker reversal, mitigation, invalidation and score thresholds.
+Standard timezone-aware sessions enabled by default, custom settings and a reset-to-default control. Provide individually configurable alerts for structure, sweeps, zone interactions, block qualification/break/retest, failed breaker reversal, mitigation, invalidation, expiry and score thresholds.
 
 ## Non-functional requirements
-- Pine Script v6; no live execution.
-- Confirmed historical events must not repaint; no future leakage.
-- Developing events explicitly provisional.
-- Bounded arrays/drawings and efficient MTF requests.
-- Deterministic lifecycle transitions, test scenarios and readable modular code.
+- Pine Script v6; indicator only, no live execution.
+- Confirmed historical events must not repaint. No future leakage.
+- Developing events must be explicitly provisional.
+- Bounded arrays, drawing objects, history offsets and efficient MTF requests.
+- Deterministic lifecycle transitions, replay scenarios and readable modular code.
 
 ## Defaults
-All markets; internal and swing; wick and close BOS separately; pivot length 3; active/valid-only display except recent actionable sweep zones; FVG 50% mitigation; standard automatic sessions with reset; user-selected MTF; confluence enabled.
+All supported markets; swing/internal structure; wick/close breaks separately; swing pivot length 3; active/valid-only display except actionable sweep zones; FVG midpoint mitigation 50%; automatic breaker origin; percent or tick width threshold; standard timezone-aware sessions; user-selected MTF; transparent configurable confluence.
 
-## Acceptance
-A feature is complete only with a qualification rule, lifecycle/invalidation rule, confirmation policy, deterministic test scenario, toggle/style control, alert where relevant, object-budget behaviour and documented platform limitations.
+## Acceptance criteria
+A feature is not release-complete until it has a qualification rule, lifecycle/invalidation rule, confirmation policy, deterministic test scenario, visibility/style control, relevant alert, bounded object behaviour, platform-limit handling and replay evidence.
 
-## Implementation status (2026-11-28)
-- Implemented in the Pine scaffold: confirmed swing/internal pivots, swing/internal wick and close break events, swing and internal HH/HL/LH/LL classification, independent swing/internal CHoCH classification, and a basic confirmed double-leg sequence detector.
-- The double-leg detector requires alternating confirmed swing pivots, recognizes bullish low-high-higher-low-higher-high and bearish inverse sequences, and associates an internal or swing structure break occurring inside either directional leg (first pivot to second pivot, or third pivot to fourth pivot); a break confined to the intervening retracement does not qualify.
-- First-leg retracement is calculated at the third pivot; the default reference is 50% and configurable.
-- Implemented in the current scaffold: configurable breaker-origin selection (automatic full-range-first with wide-range fallback, full-only, last-opposing-only, or both), swing/internal break qualification, bounded block storage, wick/close boundary-break selection, opposite-side retest tracking, post-break extreme tracking, continuation-BOS and failed-retest reversal alerts, configurable origin/retest/post-retest expiry windows, and optional far-boundary reclaim invalidation.
-- Not implemented yet: first-leg imbalance/displacement classification beyond FVG detection, MTF projection, causal mitigation-block relationships, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
-- The script has not been compiled or replay-tested in TradingView. Static code review is not a substitute for platform validation.
+## Implementation status — 2026-11-28
 
-- First-leg FVG detection is now implemented for bullish and bearish three-candle gaps. Candidate zones are drawn only when not already 50%-mitigated within the configured validation window; active zones are removed and an alert is emitted when the midpoint is reached. Scan length, validation age and active-zone cap are bounded inputs.
+### Implemented in source (not TradingView-validated)
+- Confirmed chart-timeframe swing pivots and derived internal pivots. Internal pivot length is `max(1, floor(swingPivotLength / 2))`; it is 1 when the swing default is 3.
+- Separate swing/internal HH/HL/LH/LL classification and independent directional state for BOS/CHoCH.
+- Wick and close break conditions are independently recorded. Hiding swing/internal annotations does not stop detection or alerts. The CHoCH label toggle now hides CHoCH labels only; it does not relabel CHoCH events as BOS or suppress their alert conditions.
+- Confirmed bullish/bearish double-leg detector based on the latest four alternating confirmed swing pivots. It requires the appropriate higher/lower pivot relationships. Matching internal or swing break events inside either directional leg qualify the pattern; the intervening pullback is excluded.
+- First-leg retracement is calculated from the first impulse range to the third pivot; default ratio 0.50.
+- Bullish/bearish three-candle first-leg FVG scan. Gaps already midpoint-mitigated before pattern confirmation are not retained. Active zones are tracked to 50% mitigation. Zone state and mitigation alerts continue when FVG drawing visibility is disabled; hidden boxes use transparent styling.
+- FVG boxes are created retrospectively when the fourth pivot confirms the pattern, then anchored to the historical gap candles. The FVG creation alert occurs at pattern confirmation, not at the gap candle.
+- Breaker origin modes: Automatic (full range if within threshold, otherwise last opposing candle), Full range only, Last opposing candle only, Both. Width is configurable in percent or ticks. Swing or internal breaks qualify the move; the origin is the latest confirmed swing pivot candle.
+- Breaker boundary-break, opposite-side retest, continuation-BOS, failed-retest, expiry and invalidation state transitions. Three separate timeouts are chart-bar based. Expiry and invalidation stop the block's extension and further lifecycle processing.
+- Historical breaker-origin indexing is rejected with its own alert when the pivot anchor exceeds the conservative 4,997-bar history window, preventing an out-of-buffer source-candle reference.
+- Managed label, pivot, break-event, breaker and FVG collections are bounded.
 
-- Internal pivots now receive independent HH/HL/LH/LL labels, and internal BOS/CHoCH uses its own directional state. Structure detection and alerts continue when the corresponding visual family is hidden; display toggles only control rendering.
+### Not implemented
+Developing/provisional events; broader imbalance/displacement classification beyond three-candle FVGs; mitigation-block source-target causality; conventional order/rejection/reclaimed/FVG-associated block families; liquidity levels, sweeps and persistent actionable zones; MTF projection; lower-timeframe context; confluence scoring; stable per-annotation IDs and preservation workflow; full independent annotation styles.
 
-- Display-only controls for swing/internal structure, double-leg labels and first-leg FVG boxes do not disable the underlying detection or applicable alerts.
-
-- First-leg FVG creation and 50% mitigation have separate alert conditions.
-- Breaker origins now support four user-selectable modes. The default automatic mode keeps the full swing-origin candle range when within the configured width threshold and falls back to the last opposing candle when too wide. Both mode tracks both candidate ranges independently.
-- Breaker lifecycle now has separate configurable chart-bar expiry windows for unbroken origins, broken blocks awaiting retest, and retested setups awaiting resolution. Optional full-boundary reclaim invalidation has its own event and alert. Terminal states stop extending and are not processed again.
-
-- The current scaffold emits pivot, BOS/CHoCH, double-leg and FVG lifecycle events only on confirmed chart bars. A developing/provisional visual layer is still pending; current output should not be described as showing developing signals.
-- Separate swing and internal CHoCH alert conditions are available in addition to wick/close break alerts.
-
-- Double-leg qualification accepts either internal or swing BOS events, provided the event occurs inside the first or second directional leg.
+### Validation status
+The source has been statically reviewed only. It has **not** been compiled in TradingView or tested in Bar Replay. Do not treat static review as proof of compiler acceptance, runtime correctness, alert correctness, or non-repainting behaviour under live data.
