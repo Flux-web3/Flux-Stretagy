@@ -20,7 +20,7 @@
 - **Entry-context engine:** lower-timeframe interaction with first-leg momentum zones, related liquidity and structure.
 - **Confluence engine:** transparent configurable conditions and weighted score components.
 - **Annotation manager:** independent styles, visibility, logical identity, preservation workflow, object caps and cleanup.
-- **Alert engine:** user-configurable alerts tied to detection and lifecycle transitions.
+- **Alert engine:** user-configurable, separately selectable alerts tied to detection and lifecycle transitions, including swing/internal BOS and CHoCH separated by direction and wick/close mode.
 
 ## Target logical entities
 - `StructurePoint`: timeframe, side, price, pivot time, classification and confirmation state.
