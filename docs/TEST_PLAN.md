@@ -185,6 +185,9 @@ The cases below are planned validation scenarios, not completed TradingView test
 - T-26: If the selected first-leg FVG end boundary fails the stop-distance filter, use the parent entry-OB boundary only if it passes; if neither passes, show no entry price.
 - T-27: LTF sweep histories are capped at 200 per direction; FVG sequence/top/bottom arrays are capped at 200 per direction and remain index-aligned during oldest-record eviction and parent-OB reset.
 - T-28: LTF confirmation still accepts BOS in either directional leg, rejects pullback-only BOS, and mirrors the parent direction; the parent Option A/Option B BOS rules remain unchanged.
+- T-29: Every qualifying LTF sequence emits a dynamic alert containing direction, parent Option A/Option B path and entry-OB ID, parent sweep ID and entry-filter outcome. A failed stop-distance filter reports that no entry price was accepted; it must not be represented as a valid entry.
+- T-30: LTF alert is emitted only after the host chart bar confirms and available intrabars have been processed; it must not be documented as an intrabar real-time alert.
+- T-31: Two distinct LTF parent-OB confirmations processed inside one host chart bar are not silently collapsed; dynamic messages remain associated with their own parent OB and sweep IDs.
 - A-01: Annotation families have independent visibility controls.
 - A-02: Supported text/style inputs update drawings without changing detection.
 - A-03: Cleanup removes resolved automatic annotations.
@@ -195,6 +198,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 11 `request.security()` calls and one `request.security_lower_tf()` call, returning 18 combined tuple elements across requests.
 - A-09: LTF history arrays remain bounded at 200 entries per direction for sweeps and FVG records; FVG sequence/top/bottom arrays are pushed, shifted and reset together. These arrays must not create additional drawing or plot counts.
 - A-10: Run-scoped IDs for selected entry OBs, breaker blocks, mitigation sources, liquidity references, actionable sweep zones and FVG zones stay aligned with their parallel data arrays through eviction. First-leg and Option B second-leg FVGs share one monotonic counter and cannot collide. Mitigation links store target type plus ID, not an array index; no durability across script restarts is promised.
+- A-11: Dynamic LTF confirmation uses one `alert()` call and must not increase the 63 `alertcondition()` plot counts. Future code must keep all plot-producing calls at or below 64.
 
 ## Release gate
 
