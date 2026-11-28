@@ -3236,7 +3236,7 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                         bool parentObRiskAcceptable = not na(maxAllowedStopDistance) and stopDistanceFromOb > 0 and stopDistanceFromOb <= maxAllowedStopDistance
                         float selectedEntryPrice = fvgBoundaryRiskAcceptable ? fvgBoundaryEntry : parentObRiskAcceptable ? parentObBoundaryEntry : na
                         float initialRisk = na(selectedEntryPrice) ? na : readyDirection == 1 ? selectedEntryPrice - entryStopReference : entryStopReference - selectedEntryPrice
-                        bool stopValid = not na(initialRisk) and initialRisk > 0 and initialRisk <= maxStopLossPrice and initialRisk <= maxAllowedStopDistance and entryStopReference > 0
+                        bool stopValid = not na(initialRisk) and initialRisk > 0 and initialRisk <= maxStopLossPrice and initialRisk <= maxAllowedStopDistance and not na(entryStopReference)
                         float firstTargetPrice = stopValid ? (readyDirection == 1 ? selectedEntryPrice + initialRisk * 3.0 : selectedEntryPrice - initialRisk * 3.0) : na
                         bool continuationExitRangeValid = maxContinuationFinalTargetR >= minContinuationFinalTargetR and minContinuationFinalTargetR >= 1.0
 
