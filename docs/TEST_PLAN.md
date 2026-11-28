@@ -2,9 +2,20 @@
 
 ## Execution status
 
-The cases below are planned validation scenarios, not completed TradingView test evidence. The current source has received static review only. Every implemented case still requires Pine Editor compilation and TradingView Bar Replay before it can be marked passed.
+The cases below are validation scenarios, not completed TradingView test evidence. Premium Bar Replay is optional and is not a release prerequisite. Use the lanes below; never mark a Pine-runtime case passed solely because a Python reference model or independent Pine runtime passed.
 
-## Structure — implemented, not replay-tested
+## Premium-independent validation lanes
+
+1. **Repository static audit:** `python scripts/static_audit.py` checks selected lexical/string/delimiter and resource-budget invariants. It is not a Pine parser or compiler.
+2. **Python reference tests:** `python -m unittest discover -s tests -v` exercises independent models for mitigation, association, Option A/Option B qualification contracts and LTF projection-slot invariants. A passing model does not prove the Pine helper is equivalent.
+3. **GitHub Actions:** the `Reference validation` workflow runs Python syntax checks, the static audit and all reference tests on pushes and pull requests. A green workflow is not Pine compilation.
+4. **Independent Pine debugging:** Foresight may be used for Pine v5/v6 compilation, variable inspection and historical stepping after this script's compatibility and matching intrabar data are verified. Record unsupported functions, data substitutions and discrepancies. Its runtime is not TradingView.
+5. **TradingView Free:** compile the complete source in Pine Editor, add it to ordinary charts, inspect completed historical output by scrolling across available history, and check runtime errors/resource behaviour. Premium Bar Replay is not required.
+6. **Realtime/reload:** observe confirmed bars and alerts, record event timestamps/IDs, then compare the chart after reload. Account for TradingView's intrabar history allowance and provider-feed revisions.
+
+Evidence must be labelled by lane: static, Python reference, independent runtime, TradingView compile, TradingView historical chart, or TradingView realtime/reload. Do not combine these into a single generic “tested” status.
+
+## Structure — implemented, not yet target-runtime validated
 - S-01: A swing pivot is confirmed only after the configured right-side bars.
 - S-02: A wick crosses a swing high but closes below it; wick break only.
 - S-03: A candle closes above a swing high; close-break event is distinct from wick event.
@@ -25,7 +36,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - S-18: BOS alerts, CHoCH alerts and generic directional break alerts remain independently selectable; two-sided wick ambiguity does not trigger a directional wick BOS alert.
 - S-19: Count all plot-producing calls, including `alertcondition()`; the script must remain below TradingView's 64 plot-count ceiling after future alert and visual additions.
 
-## Double legs and leg-specific FVGs — implemented, not replay-tested unless marked pending
+## Double legs and leg-specific FVGs — implemented, not yet target-runtime validated unless marked pending
 - D-01: Bullish low → high → higher low → higher high sequence.
 - D-02: Bearish high → low → lower high → lower low inverse sequence.
 - D-03: A qualifying bullish swing or internal BOS in the first directional leg satisfies Option A's BOS condition only when its first-leg momentum and parent liquidity-anchor requirements also pass.
@@ -47,7 +58,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - D-19: First-leg Option A and second-leg Option B FVG creation alerts occur on fourth-pivot parent setup confirmation, although each box is anchored to its historical gap candles.
 - D-20: Every retained first-leg FVG zone stores the parent setup ID of the qualified Option A/Option B setup that created it; Option B second-leg FVG zones store the same parent setup ID as their parent setup. The ID remains aligned with each zone through bounded eviction and midpoint mitigation removal.
 - D-21: Broader imbalance/displacement classification is distinguished from three-candle FVG detection. **Pending implementation.**
-- D-22: Project the explicitly defined three-candle FVG family from three independent lower-timeframe streams onto the qualifying parent momentum leg. **Implemented first pass; P-01–P-50 require TradingView compilation and Bar Replay.** Broader displacement-zone geometry remains pending. A single LTF entry-confirmation pass is covered separately by T-05 onward.
+- D-22: Project the explicitly defined three-candle FVG family from three independent lower-timeframe streams onto the qualifying parent momentum leg. **Implemented first pass; P-01–P-50 require TradingView compilation and chart-runtime inspection.** Broader displacement-zone geometry remains pending. A single LTF entry-confirmation pass is covered separately by T-05 onward.
 - D-23: A CHoCH-only event in either leg does not qualify a double-leg pattern when no BOS occurs.
 - D-24: A matching internal BOS can supply BOS evidence without a swing BOS. For Option A, either directional leg can supply it; for Option B, only the second leg can supply it and the first leg must remain BOS-free. Mirror bullish and bearish cases.
 - D-25: Bullish third pivot is strictly above the first low and below the first high; otherwise the bullish pattern is rejected.
@@ -71,7 +82,9 @@ The cases below are planned validation scenarios, not completed TradingView test
 - D-43: Option A's selected first-leg entry OB and its first-leg FVG zones carry the same parent setup ID; Option B's selected second-leg entry OB and its second-leg FVG zones carry the same parent setup ID.
 - D-44: The LTF scan-armed label, LTF confirmation label and dynamic LTF alert preserve the same parent setup ID as the selected parent entry OB.
 
-## Breaker lifecycle — implemented first pass, not replay-tested
+The independent reference contract in `tests/test_parent_setup_paths.py` exercises the Option A/B qualification rules above and adds explicit negative checks for CHoCH-only substitution, BOS after parent confirmation, pullback-only BOS, missing parent sweep, path-specific entry-OB origin, independent path toggles and bullish/bearish symmetry. It is reference-model evidence, not Pine integration evidence.
+
+## Breaker lifecycle — implemented first pass, not yet target-runtime validated
 - B-01: A breaker origin is not created until a qualifying structural break occurs.
 - B-02: The qualified origin zone remains tracked before its later boundary break.
 - B-03: Boundary break starts the opposite-side retest watch.
@@ -105,7 +118,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - B-31: Breaker IDs remain aligned with all parallel state arrays through oldest-record eviction; IDs for surviving records do not change.
 - B-32: Automatic fallback never reuses the wide swing-origin candle; when the only opposing candle is the pivot candle, the oversized origin is rejected.
 
-## Mitigation blocks — implemented first pass, not replay-tested
+## Mitigation blocks — implemented first pass, not yet target-runtime validated
 - M-01: Queue a breaker target only after a qualified breaker transitions from boundary-broken to opposite-side retested.
 - M-02: Queue a first-leg FVG or Option B second-leg FVG target when price reaches its 50% midpoint mitigation.
 - M-03: Queue an actionable sweep-zone target when price reaches its configured mitigation depth; merely sweeping the reference level does not count as target-zone mitigation.
@@ -139,7 +152,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - M-31: Parent setup IDs remain aligned with target ID/type metadata through pending-queue overflow, resolution/removal and active mitigation-source eviction.
 - M-32: Source creation, mitigation, invalidation and expiry labels preserve the same parent setup ID where the target has one.
 
-## Liquidity — implemented first pass, not replay-tested; extensions remain pending
+## Liquidity — implemented first pass, not yet target-runtime validated; extensions remain pending
 - L-01: Confirmed intermediate- and long-term swing highs/lows are stored as eligible parent setup liquidity references.
 - L-02: Previous day, week, month and rolling 52-week highs/lows are tracked from completed source periods without exposing an unfinished higher-timeframe candle.
 - L-03: Taking PDH does not remove untouched PDL, and vice versa; each reference has independent state and ID.
@@ -196,7 +209,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - T-30: LTF alert is emitted only after the host chart bar confirms and available intrabars have been processed; it must not be documented as an intrabar real-time alert.
 - T-31: Two distinct LTF parent-OB confirmations processed inside one host chart bar are not silently collapsed; dynamic messages remain associated with their own parent setup, parent OB and sweep IDs.
 - T-32: The parent setup ID in the scan-armed label, confirmation label and dynamic alert matches the parent setup ID stored with the selected entry OB.
-## HTF structure projection — implemented first pass, not replay-tested
+## HTF structure projection — implemented first pass, not yet target-runtime validated
 - H-01: A slot processes HTF structure only when its selected timeframe is strictly greater than the chart timeframe; equal/lower selections produce a visible diagnostic and no HTF events.
 - H-02: HTF 1, HTF 2 and HTF 3 structure tracking can be enabled/disabled independently; changing one slot does not alter the other slots' state.
 - H-03: The shared HTF swing pivot input controls source swing sensitivity; internal pivot length is max(1, floor(swing length / 2)) within each requested HTF context.
@@ -214,7 +227,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - H-15: Hiding a slot's pivot or BOS/CHoCH labels does not stop its detection; the global HTF structure alert switch controls dynamic structure alert inclusion independently of label visibility.
 - H-16: Multiple swing/internal events, including events from multiple HTF slots, arriving on one confirmed host-chart bar are aggregated with their slot/timeframe labels and are not silently dropped.
 
-## HTF FVG context projection — implemented first pass, not replay-tested
+## HTF FVG context projection — implemented first pass, not yet target-runtime validated
 - F-01: A bullish HTF FVG is created only when the source-timeframe current low is strictly above the high two source candles earlier; its bounds are current low (top) and two-bars-earlier high (bottom).
 - F-02: A bearish HTF FVG is created only when the source-timeframe low two candles earlier is strictly above the current high; its bounds are two-bars-earlier low (top) and current high (bottom).
 - F-03: A source candle that meets neither three-candle condition creates no FVG event, ID, box, label or creation alert.
@@ -275,13 +288,13 @@ The cases below are planned validation scenarios, not completed TradingView test
 - P-22: Projected FVG alerts do not alter the existing LTF entry-confirmation alert or claim that a trade was executed.
 - P-23: Existing Option A/Option B qualification, entry-OB selection, parent sweep requirement and protected Option B extreme remain unchanged.
 - P-24: Displacement candle-body/ATR evidence is not converted into a drawable zone until zone bounds and lifecycle semantics are defined.
-- P-25: Static source audit confirms 11 `request.security()` call sites, four `request.security_lower_tf()` call sites, 101 combined tuple elements (80 existing + three seven-field LTF tuples), and a configured 390/400 worst-case box budget. TradingView compilation and replay remain required.
+- P-25: Static source audit confirms 11 `request.security()` call sites, four `request.security_lower_tf()` call sites, 101 combined tuple elements (80 existing + three seven-field LTF tuples), and a configured 390/400 worst-case box budget. The repository static audit guards selected lexical and resource invariants; TradingView compilation and chart execution remain required.
 - P-26: The candidate-ledger input tooltip discloses that lower-timeframe intrabar availability is plan-limited and that `calc_bars_count=100000` is not a guarantee of complete history; the bounded ledger does not imply unlimited coverage.
-- P-27: Timestamp deduplication prevents duplicate processing but does not claim immutable provider intrabars; historical/realtime/reload differences are disclosed and checked during replay.
+- P-27: Timestamp deduplication prevents duplicate processing but does not claim immutable provider intrabars; historical/realtime/reload differences are disclosed and checked through chart inspection and live/reload comparison.
 
 ## Release gate
 
-A module is not release-complete until it compiles in TradingView, all applicable scenarios are replay-tested, confirmed/developing timing is inspected, repaint behaviour is checked, and object/runtime limits are exercised. Any discrepancy must be fixed in source and the complete audit restarted before marking a case passed.
+A module is not release-complete until it compiles in TradingView, applicable deterministic reference scenarios pass, actual historical chart output and confirmed/developing timing are inspected, realtime/reload behaviour is checked, and object/runtime limits are exercised. Compatible independent replay may supplement these checks; Premium Bar Replay is not mandatory. Any discrepancy must be fixed in source and the complete audit restarted before marking a case passed.
 
 - P-28: Each LTF projection stream returns source time_close in addition to time and OHLC/ATR; the full three-candle interval is checked without synthesizing candle close time from nominal timeframe duration.
 - P-29: A bounded per-slot candidate ledger retains source FVGs from formation until parent association or explicit eviction; a parent setup confirmed after the source candles can still associate the eligible candidate.
@@ -315,7 +328,7 @@ A module is not release-complete until it compiles in TradingView, all applicabl
 - P-54: The association helper refuses to create a second active record with the same slot, source confirmation timestamp and parent setup ID; identical source timestamps in different slots remain distinct.
 - P-55: The three suffix arrays are rebuilt from only newly processed, valid source intrabars; repeated timestamps and source candles with unavailable `time_close` do not contaminate mitigation queries.
 
-## LTF parent-leg association reference model — added, not Pine/replay evidence
+## LTF parent-leg association reference model — added, not Pine integration evidence
 - P-56: Option A association selects only the first-leg interval; a candidate wholly in the second leg is rejected for Option A.
 - P-57: Option B association selects only the second-leg interval; a candidate wholly in the first leg is rejected for Option B.
 - P-58: Candidate direction must match the confirmed parent setup direction.
@@ -327,4 +340,49 @@ A module is not release-complete until it compiles in TradingView, all applicabl
 - P-64: Identical source confirmation time and parent setup ID in different projection slots produce distinct records; duplicate active slot/source-confirmation/parent-setup association is rejected.
 - P-65: Projected-zone IDs increase monotonically across slots and parent directions; oldest-record eviction respects the active cap and preserves survivor ordering.
 
-P-56–P-65 are encoded in the pure Python reference model in `tests/test_ltf_fvg_association.py`. The model is independent of Pine; it does not execute Pine or prove the production helper behaves identically. Run the repository test command before treating these reference cases as passed. Pine Editor compilation and TradingView Bar Replay remain mandatory.
+P-56–P-65 are encoded in the pure Python reference model in `tests/test_ltf_fvg_association.py`. The model is independent of Pine; it does not execute Pine or prove the production helper behaves identically. Run the repository test command before treating these reference cases as passed. Pine Editor compilation and TradingView chart-runtime inspection remain mandatory; Premium Bar Replay is optional.
+
+
+## Automated repository checks — implemented in the validation workflow
+
+The `Reference validation` GitHub Actions workflow runs on pushes to `main`, pull requests targeting `main`, and manual dispatch. It checks Python syntax, runs `scripts/static_audit.py`, and executes all Python reference tests with `unittest`. It intentionally does not claim to compile Pine.
+
+The static audit checks the Pine v6 directive, quoted-string termination, balanced delimiters, request call-site count, `alertcondition()` count and declared 390–500 box-object budget. It is a conservative guard, not a full Pine grammar parser. Review its output alongside the source and TradingView's own compiler.
+
+Additional Python reference-contract coverage is in:
+- `tests/test_parent_setup_paths.py`: Option A/B conditions, pullback-only BOS rejection, path-specific entry-OB leg, independent toggles, parent sweep requirement and bullish/bearish symmetry.
+- `tests/test_ltf_projection_contract.py`: strict lower-timeframe validation, independent slot identity (including duplicate timeframe selections), deduplication identity and strict three-candle FVG inequalities.
+- `tests/test_ltf_historical_stream.py`: deterministic synthetic OHLC bars processed chronologically through three-candle FVG formation, source confirmation, midpoint mitigation, parent-confirmation timing and full-leg containment. This is a small reference fixture runner, not a full market-data backtester and not Pine execution.
+
+A passing GitHub Actions run means only that these repository checks passed at that commit. It is not TradingView compilation, Pine runtime, chart visual, alert-delivery, feed-parity or non-repainting evidence.
+
+
+## Additional LTF projection reference cases
+
+- P-66: Equal or higher projection timeframe is rejected; no chart-timeframe or higher-timeframe fallback is substituted.
+- P-67: A positive selected timeframe strictly below the host timeframe is accepted.
+- P-68: Selecting the same timeframe in two different slots retains two independent slot identities.
+- P-69: Duplicate active identity is defined by slot + source confirmation timestamp + parent setup ID.
+- P-70: The same slot/source confirmation timestamp can retain distinct records for different parent setup IDs.
+- P-71: Bullish three-candle FVG requires current LTF low strictly above the high two LTF candles earlier; equality is not a gap.
+- P-72: Bearish three-candle FVG requires LTF low two candles earlier strictly above current high; equality is not a gap.
+- P-73: Overlapping source ranges do not form a three-candle FVG.
+
+P-66–P-73 are encoded as independent reference-contract tests in `tests/test_ltf_projection_contract.py`; they do not execute the Pine implementation. The parent-path contract tests in `tests/test_parent_setup_paths.py` are mapped to the D-series requirements described above.
+
+
+## Chronological synthetic OHLC stream cases
+
+- P-74: A bullish FVG candidate is created only after the third source candle closes, with correct bounds, midpoint, first-candle time and confirmation time.
+- P-75: A bearish FVG candidate follows the inverse strict three-candle inequality and retains the correct source times.
+- P-76: Equality at the first-candle boundary does not create a bullish FVG.
+- P-77: Overlapping candle ranges do not create an FVG.
+- P-78: A later source candle touching the midpoint mitigates the candidate.
+- P-79: The third FVG candle is not reused as a post-confirmation mitigation candle.
+- P-80: A source candle that closes after parent setup confirmation is not treated as pre-confirmation mitigation.
+- P-81: Bearish midpoint mitigation is evaluated using the later candle's high.
+- P-82: The complete source interval must be contained inside the selected parent leg.
+- P-83: Source timestamp gaps are preserved; the fixture does not synthesize nominal candle durations.
+- P-84: Overlapping source bars are rejected instead of being silently reordered or processed as independent candles.
+
+P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using deterministic synthetic OHLC fixtures. This adds chronological lifecycle coverage, but it is not a full historical market-data backtester and does not establish equivalence with the Pine implementation.
