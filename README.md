@@ -23,6 +23,7 @@ TradingView overlay indicator project using Pine Script v6.
 - Confirmed double-leg detection from the latest alternating confirmed swing-pivot sequence. The third pivot must retrace inside the first-leg range; either directional leg can qualify through a matching internal or swing BOS; CHoCH-only events and BOS events confined to the intervening pullback are excluded. The first-leg retracement is configurable (50% default).
 - Direction-matched three-candle FVG scans restricted to the first leg (bullish FVGs for bullish patterns; bearish FVGs for bearish patterns). Gaps already midpoint-mitigated before pattern confirmation are excluded. Remaining zones are tracked to 50% mitigation, with creation and mitigation alerts. Hiding the FVG drawings no longer disables lifecycle tracking.
 - Breaker-origin selection: Automatic (full swing-pivot candle range unless too wide, then last opposing candle), Full range only, Last opposing candle only, or Both. Width can be measured in percent or ticks. Swing or internal breaks qualify the move; the origin anchor is the latest confirmed swing pivot candle.
+- Breaker blocks receive a unique monotonic integer ID within the current indicator run. IDs appear in their lifecycle labels and stay aligned with block records as the bounded arrays shift; they are not durable IDs across script restarts or changes in loaded chart history.
 - Breaker boundary-break, opposite-side retest, continuation-BOS, failed-retest, expiry and invalidation state transitions. Post-retest continuation requires a BOS (not CHoCH); optional full-boundary reclaim invalidation takes precedence over the other post-retest outcomes. The three lifecycle timeouts are independently configurable in chart bars. Full far-boundary reclaim invalidation is optional.
 - Bounded label, breaker, pivot, break-history and FVG storage. Breaker source-candle indexing is rejected safely when the origin is outside the 4,997-bar conservative history window.
 
@@ -30,7 +31,7 @@ TradingView overlay indicator project using Pine Script v6.
 
 ## Not implemented yet
 
-Developing/provisional signals; broader imbalance and displacement classification; causal source-target mitigation-block relationships; conventional order/rejection/reclaimed/FVG-associated block families; liquidity references and persistent sweep zones; MTF projection; user-selected lower-timeframe context; confluence scoring; stable per-annotation IDs and preservation workflow; complete independent annotation styles; and integrated replay/repaint validation.
+Developing/provisional signals; broader imbalance and displacement classification; causal source-target mitigation-block relationships; conventional order/rejection/reclaimed/FVG-associated block families; liquidity references and persistent sweep zones; MTF projection; user-selected lower-timeframe context; confluence scoring; stable IDs for non-breaker entities, persistent annotation records and preservation workflow; complete independent annotation styles; and integrated replay/repaint validation.
 
 ## Current signal and validation policy
 
