@@ -303,6 +303,15 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
                 source,
             )
 
+    def test_all_htf_context_slots_report_invalid_fvg_only_timeframes(self):
+        source = self._source()
+        for slot in range(1, 6):
+            diagnostic = next(
+                line.strip() for line in source.splitlines()
+                if line.strip().startswith(f"if (trackHtf{slot}Liquidity or trackHtf{slot}Structure")
+            )
+            self.assertIn(f"trackHtf{slot}Fvgs", diagnostic)
+            self.assertIn(f"not htf{slot}IsHigher", diagnostic)
     def test_htf_fvg_lifecycle_preserves_each_slot_identity(self):
         source = self._source()
         lines = source.splitlines()
