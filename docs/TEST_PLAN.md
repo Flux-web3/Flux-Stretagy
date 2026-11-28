@@ -327,4 +327,4 @@ A module is not release-complete until it compiles in TradingView, all applicabl
 - P-64: Identical source confirmation time and parent setup ID in different projection slots produce distinct records; duplicate active slot/source-confirmation/parent-setup association is rejected.
 - P-65: Projected-zone IDs increase monotonically across slots and parent directions; oldest-record eviction respects the active cap and preserves survivor ordering.
 
-P-56–P-65 are exercised by a pure Python reference model in `tests/test_ltf_fvg_association.py`. They verify the stated contract independently; they do not execute Pine or prove the production helper behaves identically. Pine Editor compilation and TradingView Bar Replay remain mandatory.
+P-56–P-65 are encoded in the pure Python reference model in `tests/test_ltf_fvg_association.py`. The model is independent of Pine; it does not execute Pine or prove the production helper behaves identically. Run the repository test command before treating these reference cases as passed. Pine Editor compilation and TradingView Bar Replay remain mandatory.
