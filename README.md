@@ -35,7 +35,7 @@ TradingView overlay indicator project using Pine Script v6.
 
 ## Not implemented yet
 
-Developing/provisional signals; broader imbalance classification beyond the current three-candle FVG/displacement evidence; conventional order/rejection/reclaimed/FVG-associated block families; generalized per-module timeframe overlays beyond the three shared HTF slots; projection of parent-leg momentum zones to multiple user-selected lower timeframes (next scoped increment: three independent LTF FVG projection slots, restricted to the actual qualifying Option A first leg or Option B second leg; displacement-zone projection remains deferred until its geometry is defined); confluence scoring; broader lineage for future non-FVG momentum-zone types; stable IDs for individual structure pivots/events and future block families; persistent annotation records and preservation workflow; complete independent annotation styles; and integrated replay/repaint validation. Three HTF slots currently cover liquidity, swing/internal structure and HTF FVG context; this is not the complete generalized MTF system.
+Developing/provisional signals; broader imbalance classification beyond the current three-candle FVG/displacement evidence; conventional order/rejection/reclaimed/FVG-associated block families; generalized per-module timeframe overlays beyond the three shared HTF slots; projection of displacement-zone and other non-FVG momentum-zone families to lower timeframes (deferred until their bounds and lifecycle are defined); confluence scoring; broader lineage for future non-FVG momentum-zone types; stable IDs for individual structure pivots/events and future block families; persistent annotation records and preservation workflow; complete independent annotation styles; and integrated replay/repaint validation. Three HTF slots currently cover liquidity, swing/internal structure and HTF FVG context; this is not the complete generalized MTF system.
 
 ## Current signal and validation policy
 
@@ -66,7 +66,7 @@ Pine drawings are script-managed and count against TradingView object limits. Th
 3. Causal mitigation-block first pass and remaining conventional block families.
 4. Liquidity reference/sweep first pass, including equal-high/low pools and four custom references.
 5. Three-slot confirmed HTF liquidity, swing/internal structure and FVG-context projection and validation.
-6. Three independent lower-timeframe parent-leg FVG projection slots (Option A first leg / Option B second leg), then generalized per-module MTF overlays; displacement-zone projection remains blocked on an explicit zone-geometry definition.
+6. Three independent lower-timeframe parent-leg FVG projection slots (Option A first leg / Option B second leg) — first pass implemented; validate in TradingView. Generalized per-module MTF overlays and displacement-zone projection remain pending.
 7. Confluence, annotation controls, preservation and alerts.
 8. Integrated compilation, Bar Replay, repaint, runtime and object-budget validation.
 
