@@ -13,11 +13,11 @@
 ## Target components
 - **Structure engine:** internal/swing pivots, HH/HL/LH/LL, BOS/CHoCH and separate wick/close events.
 - **Leg engine:** liquidity-anchored bullish/bearish double-leg sequences with distinct Option A (first-leg momentum + BOS in either leg, first-leg entry OB) and Option B (no first-leg momentum/BOS + second-leg momentum/BOS + protected second-leg extreme, second-leg entry OB), qualifying swing/internal BOS events and first-leg-only retracement.
-- **Momentum engine:** first-leg FVG, imbalance, displacement and configurable momentum zones.
+- **Momentum engine:** Option A first-leg and Option B second-leg FVG/displacement evidence, with separately bounded and mitigated directional zone sets; broader imbalance classification remains a distinct extension.
 - **Block engine:** owner-defined breaker and mitigation blocks plus optional conventional block families.
 - **Liquidity engine:** daily/weekly/monthly and session references, sweep events and persistent actionable sweep zones.
 - **MTF engine:** user-selected higher/lower timeframe calculations and projection.
-- **Entry-context engine:** lower-timeframe interaction with first-leg momentum zones, related liquidity and structure.
+- **Entry-context engine:** lower-timeframe interaction with the selected parent entry OB, its originating leg's momentum context, related liquidity and short-term structure.
 - **Confluence engine:** transparent configurable conditions and weighted score components.
 - **Annotation manager:** independent styles, visibility, logical identity, preservation workflow, object caps and cleanup.
 - **Alert engine:** user-configurable, separately selectable alerts tied to detection and lifecycle transitions, including swing/internal BOS and CHoCH separated by direction and wick/close mode.
@@ -96,7 +96,7 @@ These references inform the architecture and static guardrails; they do not subs
 - CHoCH visibility suppresses only CHoCH labels; event classification and alerts remain intact.
 - Two-sided wick breaches for swing and internal structures are ambiguous, separately alerted and excluded from directional bias/BOS logic; confirmed close-breaks are processed independently.
 - Confirmed alternating-pivot double-leg detector; the third pivot must retrace inside the first-leg range. Option A requires first-leg momentum and a matching swing/internal BOS in either directional leg. Option B requires the first leg to have no momentum and no BOS, then second-leg momentum and a second-leg BOS while the second-leg extreme remains protected. The entry OB is sourced from the first leg for A and the second leg for B. CHoCH-only events and pullback-only breaks are excluded.
-- First-leg retracement and bounded direction-matched three-candle FVG scan (bullish gaps for bullish patterns; bearish gaps for bearish patterns).
+- First-leg retracement and bounded direction-matched three-candle FVG scans: first-leg zones for Option A / parent context and a separate second-leg FVG set for Option B (bullish gaps for bullish setups; bearish gaps for bearish setups).
 - FVGs already midpoint-mitigated before pattern confirmation are filtered. Active FVGs are tracked to midpoint mitigation even when drawings are hidden.
 - Breaker origin selection with distinct impulse-candle fallback and run-scoped unique block IDs, boundary break, retest, continuation BOS, failed-retest reversal, expiry and invalidation.
 - Causal mitigation source blocks with full swing-pivot candle ranges, target breaker ID links, delayed confirmed-pivot resolution, independent lifecycle and bounded storage.
