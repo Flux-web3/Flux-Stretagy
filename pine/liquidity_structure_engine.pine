@@ -139,7 +139,6 @@ if swWickUp
         f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swCloseUp
-    lastBullBreakBar := bar_index
     array.push(bullBreakBars, bar_index)
     if array.size(bullBreakBars) > maxBreakMemory
         array.shift(bullBreakBars)
@@ -158,7 +157,6 @@ if swWickDown
         f_add_label(bar_index, low, eventText, false, false)
     swingBias := -1
 if swCloseDown
-    lastBearBreakBar := bar_index
     array.push(bearBreakBars, bar_index)
     if array.size(bearBreakBars) > maxBreakMemory
         array.shift(bearBreakBars)
