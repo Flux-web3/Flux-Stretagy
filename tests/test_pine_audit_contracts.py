@@ -87,6 +87,22 @@ def ltf_sweep_retention_floor(
     return current_sequence - max_sweep_age - max_pattern_bars
 
 
+def ltf_sweep_sequence_retained(
+    sweep_sequence: int, current_sequence: int, max_sweep_age: int, max_pattern_bars: int
+) -> bool:
+    return sweep_sequence >= ltf_sweep_retention_floor(
+        current_sequence, max_sweep_age, max_pattern_bars
+    )
+
+
+def promoted_open_anchor_eligible(
+    kind: str, sweep_direction: int, expected_direction: int
+) -> bool:
+    promoted = "Intermediate" in kind or "Long-term" in kind
+    is_open = "Open" in kind
+    return promoted and is_open and sweep_direction == expected_direction
+
+
 def entry_ob_terminal_state(
     *,
     age: int,
@@ -140,14 +156,16 @@ def effective_pivot_history(base: int, equal_pool_lookback: int, origin_scan: in
 
 class ParentAnchorHistoryTests(unittest.TestCase):
     def test_anchor_selection_is_independent_of_visible_zone_cap(self):
-        visible_zones = list(range(151, 201))  # Only the newest 50 drawings survive.
+        # The original sweep is the only one at/before p0. Later zone creation
+        # evicts its drawing record from a 50-zone display cap before p3 confirms.
+        visible_zones = list(range(151, 201))
         events = [
             AnchorSweep(100, 1, 1000, 100.0, 98.0, 0),
-            *[AnchorSweep(i, 1, 1000 + i, 100.0, 98.0, 1) for i in range(101, 201)],
+            *[AnchorSweep(i, 1, 1000 + (i - 100), 101.0, 99.0, 0) for i in range(101, 201)],
         ]
-        selected = select_parent_anchor(events, 1, 1100, 500)
-        self.assertEqual(selected.sweep_id, 200)
-        self.assertNotIn(100, visible_zones)
+        selected = select_parent_anchor(events, 1, 1000, 500)
+        self.assertEqual(selected.sweep_id, 100)
+        self.assertNotIn(selected.sweep_id, visible_zones)
 
     def test_parent_anchor_lookup_uses_sweep_at_or_before_p0(self):
         events = [
@@ -218,12 +236,32 @@ class LtfSweepAgeTests(unittest.TestCase):
         self.assertEqual(ltf_sweep_retention_floor(1000, 200, 1200), -400)
 
     def test_sweep_at_retention_floor_is_not_pruned(self):
-        floor = ltf_sweep_retention_floor(1000, 200, 1200)
-        self.assertGreaterEqual(floor, ltf_sweep_retention_floor(1000, 200, 1200))
+        current, sweep_age, pattern_span = 1000, 200, 1200
+        floor = ltf_sweep_retention_floor(current, sweep_age, pattern_span)
+        self.assertTrue(ltf_sweep_sequence_retained(floor, current, sweep_age, pattern_span))
 
     def test_one_sequence_older_than_retention_floor_is_pruned(self):
-        floor = ltf_sweep_retention_floor(1000, 200, 1200)
-        self.assertLess(floor - 1, floor)
+        current, sweep_age, pattern_span = 1000, 200, 1200
+        floor = ltf_sweep_retention_floor(current, sweep_age, pattern_span)
+        self.assertFalse(ltf_sweep_sequence_retained(floor - 1, current, sweep_age, pattern_span))
+
+    def test_promoted_custom_open_can_anchor_bullish_sweep(self):
+        self.assertTrue(
+            promoted_open_anchor_eligible("Intermediate Custom Open · session ref", 1, 1)
+        )
+
+    def test_promoted_custom_open_can_anchor_bearish_sweep(self):
+        self.assertTrue(
+            promoted_open_anchor_eligible("Long-term Custom Open · session ref", -1, -1)
+        )
+
+    def test_context_only_custom_open_cannot_anchor_parent_setup(self):
+        self.assertFalse(promoted_open_anchor_eligible("Custom Open · session ref", 1, 1))
+
+    def test_custom_open_sweep_cannot_anchor_the_wrong_direction(self):
+        self.assertFalse(
+            promoted_open_anchor_eligible("Intermediate Custom Open · session ref", -1, 1)
+        )
 
 
 class LifecycleAndHistoryTests(unittest.TestCase):
