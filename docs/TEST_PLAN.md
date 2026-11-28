@@ -163,7 +163,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - L-21: A sweep of PDL/PDH, PWL/PWH, PML/PMH or 52WL/52WH can independently anchor the corresponding bullish/bearish parent two-leg setup when fresh under the anchor-age rule and not invalidated/expired; the actionable sweep zone may already be mitigated after the original grab.
 - L-22: Session opens, completed session extremes and London–New York overlap levels can provide contextual liquidity, but cannot independently satisfy the parent intermediate/long-term sweep requirement.
 
-## HTF liquidity projection and LTF entry confirmation implemented first pass; general MTF projection and annotation controls pending
+## HTF liquidity, structure, FVG projection and LTF entry confirmation — first pass; generalized MTF overlays remain pending
 - T-01: Users can select multiple timeframes.
 - T-02: Confirmed HTF events appear only after the source HTF bar confirms.
 - T-03: No lookahead leakage or historical/realtime mismatch is introduced.
@@ -177,14 +177,14 @@ The cases below are planned validation scenarios, not completed TradingView test
 - T-11: LTF scan expires after the configured maximum number of processed intrabars and reports expiration.
 - T-12: Multiple parent OBs do not cause the same LTF timestamp or same already-confirmed parent OB to trigger duplicate confirmation.
 - T-13: The LTF request is capped at 100,000 intrabars and all available returned intrabars are processed; reduced history on a plan-limited dataset is reported as a data-availability constraint, not interpreted as a failed market setup.
-- T-14: Each of the three HTF slots can be enabled/disabled independently and has its own source timeframe, line visibility and Context/Intermediate/Long-term classification.
-- T-15: An HTF slot whose selected timeframe is equal to or lower than the chart timeframe is rejected with a visible diagnostic and creates no HTF liquidity reference.
-- T-16: HTF pivots use only the latest confirmed source-timeframe values; a one-source-bar offset with `barmerge.lookahead_on` prevents developing values and future leakage.
+- T-14: Each of the three HTF slots has its own source timeframe and independent liquidity, structure and FVG tracking/visibility controls; liquidity term classification remains slot-specific and defaults to Context only.
+- T-15: An HTF slot whose selected timeframe is equal to or lower than the chart timeframe is rejected with a visible diagnostic and creates no HTF liquidity, structure or FVG output.
+- T-16: Every HTF context output (liquidity pivot, structure pivot/event and FVG fields) uses a one-source-bar offset with `barmerge.lookahead_on`; no developing source bar or future value is exposed.
 - T-17: Each confirmed HTF pivot is registered once by source pivot timestamp; repeated chart bars carrying the same HTF value do not create duplicate liquidity levels.
 - T-18: HTF lines begin on the chart bar where the confirmed source value becomes available; they are not back-plotted to imply earlier knowledge of the pivot.
 - T-19: HTF liquidity classification defaults to Context only; explicitly promoting a slot to Intermediate/Long-term allows eligible high/low sweeps to qualify as parent anchors.
-- T-20: Hiding an HTF slot's lines does not disable reference tracking, IDs or sweep detection; changing another slot does not alter it.
-- T-21: Each HTF slot retrieves its pivot price/time tuple in one request; combined tuple elements and unique request contexts remain within TradingView limits.
+- T-20: Hiding an HTF slot's liquidity lines does not disable reference tracking, IDs or sweep detection; its separate structure/FVG visibility switches do not disable those modules' tracking, and changing another slot does not alter it.
+- T-21: Each HTF slot retrieves its 22-value structure/liquidity/FVG context tuple in one request; all request call sites and the 80 combined tuple elements remain within TradingView limits.
 - T-22: Each confirmed LTF short-term pivot may generate at most one wick-sweep event; a pivot already close-broken or swept cannot be reused for another sweep event.
 - T-23: For each candidate pattern, select the most recent eligible sweep at or before its first pivot and within the configured age; a later sweep after the first pivot cannot overwrite the valid earlier sweep.
 - T-24: Bullish and bearish sweep association is mirrored; no setup confirms without a direction-matched pre-leg sweep.
@@ -196,18 +196,59 @@ The cases below are planned validation scenarios, not completed TradingView test
 - T-30: LTF alert is emitted only after the host chart bar confirms and available intrabars have been processed; it must not be documented as an intrabar real-time alert.
 - T-31: Two distinct LTF parent-OB confirmations processed inside one host chart bar are not silently collapsed; dynamic messages remain associated with their own parent setup, parent OB and sweep IDs.
 - T-32: The parent setup ID in the scan-armed label, confirmation label and dynamic alert matches the parent setup ID stored with the selected entry OB.
+## HTF structure projection — implemented first pass, not replay-tested
+- H-01: A slot processes HTF structure only when its selected timeframe is strictly greater than the chart timeframe; equal/lower selections produce a visible diagnostic and no HTF events.
+- H-02: HTF 1, HTF 2 and HTF 3 structure tracking can be enabled/disabled independently; changing one slot does not alter the other slots' state.
+- H-03: The shared HTF swing pivot input controls source swing sensitivity; internal pivot length is max(1, floor(swing length / 2)) within each requested HTF context.
+- H-04: Swing high pivots classify as SH/HH/LH by comparison with the prior confirmed swing high; swing lows classify as SL/HL/LL by comparison with the prior confirmed swing low.
+- H-05: Internal high/low pivots receive the matching iSH/iHH/iLH and iSL/iHL/iLL classifications from their own prior confirmed internal pivots.
+- H-06: Each slot labels a confirmed pivot only once by its source pivot timestamp even though the requested value repeats across chart bars.
+- H-07: A first qualifying swing wick break emits the directionally correct BOS/CHoCH from the pre-event swing bias and is not repeatedly emitted for the same pivot reference.
+- H-08: Swing close breaks are distinguished from wick breaks and are classified using the pre-event swing bias.
+- H-09: An opposing swing wick/close break is classified as CHoCH, not BOS; hiding CHoCH labels does not change its event mask or alert text.
+- H-10: Internal wick/close breaks use a separate internal bias and pivot stream; they do not borrow or overwrite swing bias.
+- H-11: If one HTF candle wicks through both current swing references or both current internal references, that family emits ambiguity and no directional wick classification or bias change.
+- H-12: A confirmed close break on the same candle as a two-sided wick ambiguity is processed independently and can update the relevant structure-family bias.
+- H-13: HTF structure output uses the previous confirmed source bar and `barmerge.lookahead_on`; historical and realtime processing do not expose the still-forming HTF candle.
+- H-14: A newly confirmed HTF pivot/event is drawn on the first confirmed host-chart bar where it becomes available, not back-plotted to the original pivot candle as if known then.
+- H-15: Hiding a slot's pivot or BOS/CHoCH labels does not stop its detection; the global HTF structure alert switch controls dynamic structure alert inclusion independently of label visibility.
+- H-16: Multiple swing/internal events, including events from multiple HTF slots, arriving on one confirmed host-chart bar are aggregated with their slot/timeframe labels and are not silently dropped.
+
+## HTF FVG context projection — implemented first pass, not replay-tested
+- F-01: A bullish HTF FVG is created only when the source-timeframe current low is strictly above the high two source candles earlier; its bounds are current low (top) and two-bars-earlier high (bottom).
+- F-02: A bearish HTF FVG is created only when the source-timeframe low two candles earlier is strictly above the current high; its bounds are two-bars-earlier low (top) and current high (bottom).
+- F-03: A source candle that meets neither three-candle condition creates no FVG event, ID, box, label or creation alert.
+- F-04: Gap detection uses source HTF OHLC inside the selected HTF request context, not chart-timeframe candles or a mixed-timeframe approximation.
+- F-05: An HTF FVG is exposed only after the third source candle has closed; its tuple fields use the one-source-bar offset with `barmerge.lookahead_on`.
+- F-06: The zone is anchored to the first of the three source candles, but its label/alert is emitted only on the confirmed host-chart bar where the confirmed source result becomes available.
+- F-07: A selected timeframe equal to or lower than the chart timeframe creates no HTF FVG zone, even though the safe request fallback evaluates on the chart timeframe.
+- F-08: Each slot's FVG tracking and zone visibility are independent; turning a slot off does not change the other slots' FVG records.
+- F-09: Hiding an HTF FVG box renders it transparently but retains its active ID, bounds, midpoint and lifecycle tracking.
+- F-10: HTF FVG IDs use one monotonically increasing run-scoped counter shared across all slots; IDs remain aligned to their zone records through eviction/removal and are not durable across reloads.
+- F-11: A bullish zone mitigates at 50% when a later eligible host bar reaches or crosses its midpoint downward; a bearish zone mirrors this with an upward midpoint touch.
+- F-12: If a host-chart candle opens before the source FVG confirmation time, its full OHLC range is not used to infer post-creation mitigation; processing resumes on a later eligible host bar.
+- F-13: Midpoint mitigation removes the zone box and all eight companion-array entries together, iterating from the last array index downward.
+- F-14: The combined HTF FVG cap applies across all three slots; oldest-zone eviction deletes its box and shifts all eight companion arrays without renumbering surviving IDs.
+- F-15: Each slot deduplicates its own FVG event by source confirmation timestamp; two slots intentionally configured to the same source timeframe remain separate slot records.
+- F-16: Creation and mitigation dynamic alerts include slot, source timeframe, direction and run-scoped zone ID; creation includes bounds/source time, while mitigation identifies the midpoint.
+- F-17: HTF FVG zones are context-only: they do not receive parent setup IDs, alter Option A/Option B setup qualification or enter the causal mitigation-target queue.
+
 - A-01: Annotation families have independent visibility controls.
 - A-02: Supported text/style inputs update drawings without changing detection.
 - A-03: Cleanup removes resolved automatic annotations.
 - A-04: Preserved annotations survive cleanup.
-- A-05: The maximum box configuration is bounded at 300 total: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB; liquidity lines remain at or below 200 and managed labels at or below 280.
+- A-05: The maximum configured box budget is 360: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG zones. The source declaration is 400 boxes, leaving 40 headroom; liquidity lines remain at or below 200 and managed labels at or below 280.
 - A-06: Documentation does not promise native click-to-clone.
 - A-07: All plot-generating calls, including `alertcondition()`, remain at or below TradingView's 64 plot-count limit. Current source has 63 alert conditions and one count of headroom.
-- A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 11 `request.security()` calls and one `request.security_lower_tf()` call, returning 18 combined tuple elements across requests.
+- A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 11 `request.security()` calls and one `request.security_lower_tf()` call, with 3 × 22 HTF fields + 8 scalar prior-period values + 6 LTF tuple fields = 80 combined tuple elements.
 - A-09: LTF history arrays remain bounded at 200 entries per direction for sweeps and FVG records; FVG sequence/top/bottom arrays are pushed, shifted and reset together. These arrays must not create additional drawing or plot counts.
 - A-10: Run-scoped IDs for selected entry OBs, breaker blocks, mitigation sources, liquidity references, actionable sweep zones and FVG zones stay aligned with their parallel data arrays through eviction. First-leg and Option B second-leg FVGs share one monotonic counter and cannot collide. Mitigation links store target type plus ID, not an array index; no durability across script restarts is promised.
-- A-11: Dynamic LTF confirmation uses one `alert()` call and must not increase the 63 `alertcondition()` plot counts. Future code must keep all plot-producing calls at or below 64.
+- A-11: Dynamic HTF context and LTF confirmation use two `alert()` call sites and must not increase the 63 `alertcondition()` plot counts. Both use the **Any alert() function call** alert condition; future code must keep all plot-producing calls at or below 64.
 - A-12: Parent setup ID arrays for FVG zones and selected entry OBs remain aligned through insertion, FVG midpoint removal and bounded eviction. The pending queue and source-block records retain parent IDs in lockstep with target IDs/types.
+- A-13: The 360-box worst-case configured total (including up to 60 HTF FVGs) remains below the 400-box declaration; object caps are not exceeded when all modules are enabled at maximum settings.
+- A-14: The source remains at 11 `request.security()` and one `request.security_lower_tf()` call site; 3 × 22 HTF fields + 8 prior-period scalar requests + 6 LTF fields = 80 combined tuple elements.
+- A-15: The source remains at 63 `alertcondition()` plot counts and two dynamic `alert()` call sites; the two dynamic calls do not add plot counts.
+- A-16: All nine HTF FVG arrays (box handle plus ID, slot, direction, top, bottom, midpoint, host creation bar and source confirmation time) remain aligned during insertion, oldest-record eviction and midpoint removal.
 
 ## Release gate
 
