@@ -239,7 +239,7 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         source = self._source()
         self.assertIn("ltfProjectedFvgSlots", source)
         self.assertIn("ltfProjectedFvgTimeframes", source)
-        self.assertIn("slot + source confirmation time + parent setup ID", source.lower())
+        self.assertIn("array.get(projectedSlots, existingIndex) == slot and array.get(projectedSourceConfirmedTimes, existingIndex) == candidateConfirmedTime and array.get(projectedParentIds, existingIndex) == parentSetupId", source)
 
     def test_disabled_or_invalid_slots_use_safe_chart_timeframe_fallbacks(self):
         source = self._source()
