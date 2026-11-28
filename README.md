@@ -14,7 +14,7 @@ TradingView overlay indicator project using Pine Script v6.
 - Use the owner's breaker definition: the origin zone of a move that actually breaks structure. Track its later boundary break, opposite-side retest, continuation BOS, failed-retest reversal, invalidation and expiry.
 - A mitigation block is the origin block of the move that causes another block to be mitigated. Source and target must be linked; a generic last-opposing-candle rule is not sufficient.
 - Track liquidity references separately from actionable sweep zones. A swept reference is consumed, but its actionable zone remains visible until its lifecycle ends. Confirmed equal highs/lows can form pools using configurable ATR/tick tolerance and lookback. Four user-positioned custom references support High/Low/Open direction and Context/Intermediate/Long-term classification; both default to Context only unless explicitly promoted.
-- Provide general user-selected MTF context, transparent configurable confluence, independent annotation controls and a documented preservation workflow. The current lower-timeframe entry-confirmation pass is narrower than full MTF zone projection. Pine cannot click-clone script drawings into native user drawings.
+- Provide transparent configurable confluence, independent annotation controls and a documented preservation workflow. Three configurable HTF liquidity-reference slots and one LTF entry-confirmation pass are implemented; general multi-timeframe structure, momentum-zone projection and independent timeframe overlays remain separate work. Pine cannot click-clone script drawings into native user drawings.
 
 ## Implemented in the current source
 
@@ -27,6 +27,7 @@ TradingView overlay indicator project using Pine Script v6.
 - Breaker boundary-break, opposite-side retest, continuation-BOS, failed-retest, expiry and invalidation state transitions. Post-retest continuation requires a BOS (not CHoCH); optional full-boundary reclaim invalidation takes precedence over the other post-retest outcomes. The three lifecycle timeouts are independently configurable in chart bars.
 - Causal mitigation blocks: a qualifying breaker retest, first-leg/Option B second-leg FVG mitigation, or actionable sweep-zone mitigation can queue a target. After the confirmation wait, the engine selects the most recent matching confirmed swing pivot in the target's origin-to-mitigation interval, provided price departed its full candle range and did not revisit it before reaching the target. The full pivot-candle range becomes a separately identified source block linked to the target type and ID. No generic last-opposing-candle fallback is used. Source blocks independently track mitigation, far-boundary invalidation and expiry; missing causal pivots and pending-queue overflow are alerted.
 - Liquidity first pass: confirmed intermediate/long-term swing highs/lows; prior-day, prior-week, prior-month and rolling 52-week highs/lows; Asia, London and New York opens/extremes and London–New York overlap references; confirmed equal-high/low pools; and four custom user-positioned references. Equal-pool tolerance is configurable in ATR fractions or ticks with a lookback. Equal and custom levels default to Context only, with optional Intermediate/Long-term promotion for parent anchors. References distinguish wick sweep/reclaim, wick break/hold and close breakout. A consumed reference is tracked separately from its actionable sweep box, which remains active until configured mitigation depth, far-boundary invalidation or expiry; displacement/BOS follow-through is alerted.
+- Three configurable HTF liquidity slots process only confirmed source-timeframe pivots and deduplicate each level by its source pivot timestamp. Each slot has its own timeframe, visibility and Context/Intermediate/Long-term class (Context only by default). HTF lines begin on the chart bar when the confirmed value becomes available; they are not back-plotted to the earlier pivot candle. A selected HTF must be greater than the chart timeframe.
 - One configurable LTF entry-confirmation pass processes available intrabars in timestamp order after a selected parent entry OB is reached; it requires a fresh short-term sweep, a two-leg sequence, first-LTF-leg momentum and a BOS in either LTF leg. The FVG boundary is preferred when its stop-distance filter passes; otherwise the parent OB boundary is used, and no entry price is shown if neither passes.
 - Bounded label, breaker, mitigation, liquidity-reference, actionable-sweep, entry-OB, pivot, break-history and per-leg FVG storage. Breaker source-candle indexing is rejected safely when the origin is outside the 4,997-bar conservative history window. The worst-case configured box cap is 300.
 
@@ -34,7 +35,7 @@ TradingView overlay indicator project using Pine Script v6.
 
 ## Not implemented yet
 
-Developing/provisional signals; broader imbalance and displacement classification; conventional order/rejection/reclaimed/FVG-associated block families; general per-module MTF projection and multiple HTF overlays; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; complete independent annotation styles; and integrated replay/repaint validation. A single configurable lower-timeframe entry-confirmation pass is present, but broader parent-zone projection and multiple simultaneous lower-timeframe contexts are not.
+Developing/provisional signals; broader imbalance and displacement classification; conventional order/rejection/reclaimed/FVG-associated block families; general per-module MTF structure/momentum-zone projection and independent timeframe overlays; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; complete independent annotation styles; and integrated replay/repaint validation. Three HTF liquidity-reference slots and one configurable LTF entry-confirmation pass are present, but the broader MTF system is not.
 
 ## Current signal and validation policy
 
@@ -64,8 +65,9 @@ Pine drawings are script-managed and count against TradingView object limits. Th
 2. Double-leg, leg-specific momentum and one configurable lower-timeframe entry-confirmation pass.
 3. Causal mitigation-block first pass and remaining conventional block families.
 4. Liquidity reference/sweep first pass, including equal-high/low pools and four custom references.
-5. General MTF projection, multiple timeframe overlays and expanded lower-timeframe context.
-6. Confluence, annotation controls, preservation and alerts.
-7. Integrated compilation, Bar Replay, repaint, runtime and object-budget validation.
+5. Three-slot confirmed HTF liquidity-reference projection and validation.
+6. General MTF structure/momentum-zone projection, multiple timeframe overlays and expanded lower-timeframe context.
+7. Confluence, annotation controls, preservation and alerts.
+8. Integrated compilation, Bar Replay, repaint, runtime and object-budget validation.
 
 Feature status and test cases are maintained in `docs/PRODUCT_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` and `docs/TEST_PLAN.md`.
