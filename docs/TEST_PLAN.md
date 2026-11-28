@@ -31,7 +31,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - D-10: The retracement default is 50% and updates with the user input.
 - D-11: Simultaneous high and low pivot confirmation is not arbitrarily ordered into a four-pivot sequence.
 - D-12: Pivot and break-event histories remain bounded.
-- D-13: Bullish and bearish FVG scans inspect only the first leg, not the second leg.
+- D-13: FVG scanning is restricted to the first leg and matches direction: bullish patterns retain bullish FVGs; bearish patterns retain bearish FVGs.
 - D-14: An FVG already at or beyond 50% mitigation before pattern confirmation is not retained as active.
 - D-15: An active FVG is retained until its midpoint is reached, then removed from active tracking and emits a mitigation event.
 - D-16: FVG scan length, validation age and active-zone count remain bounded.
