@@ -40,6 +40,22 @@ f_add_label(int x, float y, string txt, bool isBull, bool isPivot) =>
 
 
 
+f_queue_mitigation_target(array<int> targetIds, array<string> targetTypes, array<int> startBars, array<int> retestBars, array<int> approachDirections, int targetId, string targetType, int startBar, int retestBar, int approachDirection, int maxPending) =>
+    array.push(targetIds, targetId)
+    array.push(targetTypes, targetType)
+    array.push(startBars, startBar)
+    array.push(retestBars, retestBar)
+    array.push(approachDirections, approachDirection)
+    bool overflowed = false
+    while array.size(targetIds) > maxPending
+        array.shift(targetIds)
+        array.shift(targetTypes)
+        array.shift(startBars)
+        array.shift(retestBars)
+        array.shift(approachDirections)
+        overflowed := true
+    overflowed
+
 f_store_liquidity_level(array<line> lines, array<int> ids, array<float> prices, array<int> directions, array<string> kinds, array<int> states, array<int> createdBars, int levelId, int leftBar, float price, int direction, string kind, color lineColor, bool visible, bool showLabel, int maxCount) =>
     line newLine = na
     if visible
@@ -386,6 +402,7 @@ var array<float> mitigationPivotBottoms = array.new<float>()
 // A target retest is held pending until all candidate swing pivots preceding it
 // could have completed their right-side confirmation bars.
 var array<int> pendingMitigationTargetIds = array.new<int>()
+var array<string> pendingMitigationTargetTypes = array.new<string>()
 var array<int> pendingMitigationBreakBars = array.new<int>()
 var array<int> pendingMitigationRetestBars = array.new<int>()
 var array<int> pendingMitigationDirections = array.new<int>()
@@ -394,6 +411,7 @@ var array<int> pendingMitigationDirections = array.new<int>()
 var array<box> mitigationBoxes = array.new<box>()
 var array<int> mitigationIds = array.new<int>()
 var array<int> mitigationTargetIds = array.new<int>()
+var array<string> mitigationTargetTypes = array.new<string>()
 var array<int> mitigationDirections = array.new<int>()
 var array<float> mitigationTops = array.new<float>()
 var array<float> mitigationBottoms = array.new<float>()
@@ -810,16 +828,8 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                     array.set(breakerStates, blockIndex, 2)
                     array.set(breakerStateBars, blockIndex, bar_index)
                     breakerRetested := true
-                    array.push(pendingMitigationTargetIds, blockId)
-                    array.push(pendingMitigationBreakBars, array.get(breakerBreakBars, blockIndex))
-                    array.push(pendingMitigationRetestBars, bar_index)
-                    array.push(pendingMitigationDirections, originDirection)
-                    while array.size(pendingMitigationTargetIds) > maxPendingMitigationTargets
-                        array.shift(pendingMitigationTargetIds)
-                        array.shift(pendingMitigationBreakBars)
-                        array.shift(pendingMitigationRetestBars)
-                        array.shift(pendingMitigationDirections)
-                        mitigationPendingOverflow := true
+                    bool targetQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, blockId, "Breaker", array.get(breakerBreakBars, blockIndex), bar_index, originDirection, maxPendingMitigationTargets)
+                    mitigationPendingOverflow := mitigationPendingOverflow or targetQueueOverflow
                     if showBlockLifecycleLabels
                         f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, "Breaker #" + str.tostring(blockId) + " · retest · awaiting structure", originDirection == -1, false)
             else if state == 2
@@ -865,6 +875,7 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
 if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
     for pendingIndex = array.size(pendingMitigationTargetIds) - 1 to 0 by -1
         int targetId = array.get(pendingMitigationTargetIds, pendingIndex)
+        string targetType = array.get(pendingMitigationTargetTypes, pendingIndex)
         int targetBreakBar = array.get(pendingMitigationBreakBars, pendingIndex)
         int targetRetestBar = array.get(pendingMitigationRetestBars, pendingIndex)
         int approachDirection = array.get(pendingMitigationDirections, pendingIndex)
@@ -890,6 +901,7 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                 array.push(mitigationBoxes, sourceBox)
                 array.push(mitigationIds, sourceBlockId)
                 array.push(mitigationTargetIds, targetId)
+                array.push(mitigationTargetTypes, targetType)
                 array.push(mitigationDirections, approachDirection)
                 array.push(mitigationTops, sourceTop)
                 array.push(mitigationBottoms, sourceBottom)
@@ -900,6 +912,7 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                     box.delete(array.shift(mitigationBoxes))
                     array.shift(mitigationIds)
                     array.shift(mitigationTargetIds)
+                    array.shift(mitigationTargetTypes)
                     array.shift(mitigationDirections)
                     array.shift(mitigationTops)
                     array.shift(mitigationBottoms)
@@ -908,12 +921,13 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                     array.shift(mitigationStates)
                 mitigationBlockCreated := true
                 if showBlockLifecycleLabels
-                    f_add_label(selectedPivotBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · source for breaker #" + str.tostring(targetId), approachDirection == 1, false)
+                    f_add_label(selectedPivotBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · source for " + targetType + " #" + str.tostring(targetId), approachDirection == 1, false)
             else
                 mitigationSourceUnavailable := true
                 if showBlockLifecycleLabels
-                    f_add_label(bar_index, close, "Breaker #" + str.tostring(targetId) + " retested · no confirmed causal swing pivot", approachDirection == 1, false)
+                    f_add_label(bar_index, close, "Target " + targetType + " #" + str.tostring(targetId) + " mitigated · no confirmed causal swing pivot", approachDirection == 1, false)
             array.remove(pendingMitigationTargetIds, pendingIndex)
+            array.remove(pendingMitigationTargetTypes, pendingIndex)
             array.remove(pendingMitigationBreakBars, pendingIndex)
             array.remove(pendingMitigationRetestBars, pendingIndex)
             array.remove(pendingMitigationDirections, pendingIndex)
@@ -924,6 +938,7 @@ if barstate.isconfirmed and array.size(mitigationBoxes) > 0
     for mitigationIndex = array.size(mitigationBoxes) - 1 to 0 by -1
         int sourceBlockId = array.get(mitigationIds, mitigationIndex)
         int targetBlockId = array.get(mitigationTargetIds, mitigationIndex)
+        string targetBlockType = array.get(mitigationTargetTypes, mitigationIndex)
         int sourceDirection = array.get(mitigationDirections, mitigationIndex)
         int sourceCreatedBar = array.get(mitigationCreatedBars, mitigationIndex)
         float sourceTop = array.get(mitigationTops, mitigationIndex)
@@ -939,28 +954,28 @@ if barstate.isconfirmed and array.size(mitigationBoxes) > 0
                 box.set_right(array.get(mitigationBoxes, mitigationIndex), bar_index)
                 mitigationBlockExpired := true
                 if showBlockLifecycleLabels
-                    f_add_label(bar_index, sourceDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · expired · target breaker #" + str.tostring(targetBlockId), sourceDirection == 1, false)
+                    f_add_label(bar_index, sourceDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · expired · target " + targetBlockType + " #" + str.tostring(targetBlockId), sourceDirection == 1, false)
             else if sourceInvalidated
                 array.set(mitigationStates, mitigationIndex, 2)
                 box.set_extend(array.get(mitigationBoxes, mitigationIndex), extend.none)
                 box.set_right(array.get(mitigationBoxes, mitigationIndex), bar_index)
                 mitigationBlockInvalidated := true
                 if showBlockLifecycleLabels
-                    f_add_label(bar_index, sourceDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · invalidated · target breaker #" + str.tostring(targetBlockId), sourceDirection == 1, false)
+                    f_add_label(bar_index, sourceDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · invalidated · target " + targetBlockType + " #" + str.tostring(targetBlockId), sourceDirection == 1, false)
             else if sourceMitigated
                 array.set(mitigationStates, mitigationIndex, 1)
                 box.set_extend(array.get(mitigationBoxes, mitigationIndex), extend.none)
                 box.set_right(array.get(mitigationBoxes, mitigationIndex), bar_index)
                 mitigationBlockMitigated := true
                 if showBlockLifecycleLabels
-                    f_add_label(bar_index, sourceDirection == 1 ? sourceTop : sourceBottom, "Mitigation #" + str.tostring(sourceBlockId) + " · mitigated · target breaker #" + str.tostring(targetBlockId), sourceDirection == 1, false)
+                    f_add_label(bar_index, sourceDirection == 1 ? sourceTop : sourceBottom, "Mitigation #" + str.tostring(sourceBlockId) + " · mitigated · target " + targetBlockType + " #" + str.tostring(targetBlockId), sourceDirection == 1, false)
 
-alertcondition(mitigationBlockCreated, "Causal mitigation block created", "A swing-origin source block was linked to the breaker it caused price to mitigate: {{ticker}} {{interval}}")
+alertcondition(mitigationBlockCreated, "Causal mitigation block created", "A swing-origin source block was linked to the target zone it drove price into: {{ticker}} {{interval}}")
 alertcondition(mitigationBlockMitigated, "Causal mitigation block mitigated", "Price returned to a causal mitigation source block: {{ticker}} {{interval}}")
 alertcondition(mitigationBlockInvalidated, "Causal mitigation block invalidated", "Price broke the far boundary of a causal mitigation source block: {{ticker}} {{interval}}")
 alertcondition(mitigationBlockExpired, "Causal mitigation block expired", "A causal mitigation source block expired without mitigation: {{ticker}} {{interval}}")
-alertcondition(mitigationSourceUnavailable, "Mitigation source unavailable", "A target breaker was retested but no confirmed eligible swing pivot was available in the causal interval: {{ticker}} {{interval}}")
-alertcondition(mitigationPendingOverflow, "Mitigation pending queue overflow", "The bounded pending mitigation-target queue reached its limit; the oldest unresolved target was dropped: {{ticker}} {{interval}}")
+alertcondition(mitigationSourceUnavailable, "Mitigation source unavailable", "A target order block or zone was mitigated but no confirmed eligible swing pivot was available in the causal interval: {{ticker}} {{interval}}")
+alertcondition(mitigationPendingOverflow, "Mitigation pending queue overflow", "The bounded pending order-block/zone mitigation queue reached its limit; the oldest unresolved target was dropped: {{ticker}} {{interval}}")
 
 alertcondition(bullishBreakerCreated, "Bullish breaker origin created", "Bullish structure-breaking origin block created: {{ticker}} {{interval}}")
 alertcondition(bearishBreakerCreated, "Bearish breaker origin created", "Bearish structure-breaking origin block created: {{ticker}} {{interval}}")
