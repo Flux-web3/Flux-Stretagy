@@ -28,9 +28,9 @@ The cases below are planned validation scenarios, not completed TradingView test
 ## Double legs and leg-specific FVGs — implemented, not replay-tested unless marked pending
 - D-01: Bullish low → high → higher low → higher high sequence.
 - D-02: Bearish high → low → lower high → lower low inverse sequence.
-- D-03: A qualifying bullish swing or internal BOS in the first directional leg qualifies the bullish pattern.
-- D-04: A qualifying bullish swing or internal BOS in the second directional leg qualifies the bullish pattern.
-- D-05: Mirror D-03/D-04 for bearish patterns.
+- D-03: A qualifying bullish swing or internal BOS in the first directional leg satisfies Option A's BOS condition only when its first-leg momentum and parent liquidity-anchor requirements also pass.
+- D-04: A qualifying bullish swing or internal BOS in the second directional leg satisfies Option A's BOS condition when its first-leg momentum and parent liquidity-anchor requirements pass; Option B still requires its own second-leg momentum and BOS conditions.
+- D-05: Mirror D-03/D-04 for bearish Option A patterns; Option B remains restricted to second-leg momentum plus second-leg BOS.
 - D-06: A break occurring only in the intervening pullback does not qualify the pattern.
 - D-07: The pattern confirms only after the fourth pivot is confirmed.
 - D-08: A break after the fourth pivot candle but before its right-bar confirmation completes does not qualify that pattern.
@@ -49,7 +49,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - D-21: Broader imbalance/displacement classification is distinguished from three-candle FVG detection. **Pending implementation.**
 - D-22: Project parent-leg momentum zones to multiple user-selected lower timeframes without presenting interaction as a confirmed entry. **Pending implementation.** A single LTF entry-confirmation pass is covered separately by T-05 onward.
 - D-23: A CHoCH-only event in either leg does not qualify a double-leg pattern when no BOS occurs.
-- D-24: An internal BOS qualifies a pattern in either directional leg without requiring a swing BOS; mirror bullish and bearish cases.
+- D-24: A matching internal BOS can supply BOS evidence without a swing BOS. For Option A, either directional leg can supply it; for Option B, only the second leg can supply it and the first leg must remain BOS-free. Mirror bullish and bearish cases.
 - D-25: Bullish third pivot is strictly above the first low and below the first high; otherwise the bullish pattern is rejected.
 - D-26: Bearish third pivot is strictly below the first high and above the first low; otherwise the bearish pattern is rejected.
 - D-27: Bullish Option A qualifies when first-leg momentum is present and a matching BOS occurs only in leg one; no BOS in leg two is required.
