@@ -40,8 +40,8 @@ These are target data contracts. The present Pine scaffold uses parallel arrays 
 
 - Current source stores a state code, origin direction, block bounds, creation bar, last state-transition bar, break bar and post-break extremes.
 - Expiry windows independently govern active origins, retest waiting and post-retest resolution. They count chart bars, not elapsed clock time or exchange sessions.
-- Far-boundary reclaim invalidation is a separate terminal outcome.
-- A retest without BOS emits its own event. After retest, a new-direction BOS has priority over a failed-retest extreme break on the same bar.
+- Far-boundary reclaim invalidation is a separate terminal outcome and takes priority over other post-retest outcomes if conditions coincide on one chart bar.
+- A retest without BOS emits its own event. Post-retest continuation requires a new-direction BOS, not a CHoCH. When no invalidation or BOS occurs, the failed-retest extreme break is evaluated.
 - Terminal boxes stop extending and terminal states are not processed again.
 
 ### Mitigation block (target design, not implemented)
