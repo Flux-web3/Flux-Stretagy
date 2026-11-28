@@ -58,8 +58,8 @@ f_queue_mitigation_target(array<int> targetIds, array<string> targetTypes, array
     overflowed
 
 f_liquidity_level_class(string kind) =>
-    bool longTerm = kind == "PWH" or kind == "PWL" or kind == "PMH" or kind == "PML" or kind == "52WH" or kind == "52WL"
-    bool intermediateTerm = kind == "PDH" or kind == "PDL"
+    bool longTerm = str.contains(kind, "Long-term") or kind == "PWH" or kind == "PWL" or kind == "PMH" or kind == "PML" or kind == "52WH" or kind == "52WL"
+    bool intermediateTerm = str.contains(kind, "Intermediate") or kind == "PDH" or kind == "PDL"
     longTerm ? "Long-term" : intermediateTerm ? "Intermediate" : "Context"
 
 f_store_liquidity_level(array<line> lines, array<int> ids, array<float> prices, array<int> directions, array<string> kinds, array<string> classes, array<int> states, array<int> createdBars, int levelId, int leftBar, float price, int direction, string kind, color lineColor, bool visible, bool showLabel, int maxCount) =>
