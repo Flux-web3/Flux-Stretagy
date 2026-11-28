@@ -2546,9 +2546,9 @@ if oneNewPivot
                 if bullUseOptionB and not na(bullSupportLevelId)
                     f_add_label(bullChosenObOriginBar, v2, "Protected HL · " + bullSupportLevelKind + " #" + str.tostring(bullSupportLevelId) + " at " + str.tostring(bullSupportLevelPrice, format.mintick), true, true)
             if bullObInitialState == 1 and showDoubleLegs
-                f_add_label(bullObResolutionBar, bullChosenObTop, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · already retested, true, false)
+                f_add_label(bullObResolutionBar, bullChosenObTop, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · already retested", true, false)
             if bullObInitialState == 2 and showDoubleLegs
-                f_add_label(bullObResolutionBar, bullChosenObBottom, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · already invalidated, true, false)
+                f_add_label(bullObResolutionBar, bullChosenObBottom, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · already invalidated", true, false)
             float firstLegRange = v1 - v0
             float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
             float retracePrice = v1 - firstLegRange * retracementRatio
@@ -2656,9 +2656,9 @@ if oneNewPivot
                 if bearUseOptionB and not na(bearSupportLevelId)
                     f_add_label(bearChosenObOriginBar, v2, "Protected LH · " + bearSupportLevelKind + " #" + str.tostring(bearSupportLevelId) + " at " + str.tostring(bearSupportLevelPrice, format.mintick), false, true)
             if bearObInitialState == 1 and showDoubleLegs
-                f_add_label(bearObResolutionBar, bearChosenObBottom, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · already retested, false, false)
+                f_add_label(bearObResolutionBar, bearChosenObBottom, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · already retested", false, false)
             if bearObInitialState == 2 and showDoubleLegs
-                f_add_label(bearObResolutionBar, bearChosenObTop, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · already invalidated, false, false)
+                f_add_label(bearObResolutionBar, bearChosenObTop, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · already invalidated", false, false)
             float firstLegRange = v0 - v1
             float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
             float retracePrice = v1 + firstLegRange * retracementRatio
