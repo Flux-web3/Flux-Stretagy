@@ -23,7 +23,6 @@ float engineAtr14 = ta.atr(14)
 
 string G3 = "03 · Resource Limits"
 int maxLabels = input.int(120, "Maximum managed labels", minval=20, maxval=280, group=G3)
-int maxBreakMemory = input.int(100, "Stored swing break events", minval=20, maxval=300, group=G3)
 
 f_size(string choice) =>
     choice == "Tiny" ? size.tiny : choice == "Normal" ? size.normal : choice == "Large" ? size.large : size.small
@@ -726,10 +725,6 @@ var bool highCloseDone = false
 var bool lowWickDone = false
 var bool lowCloseDone = false
 var int swingBias = 0
-var array<int> bullBreakBars = array.new<int>()
-var array<int> bearBreakBars = array.new<int>()
-var array<int> internalBullBreakBars = array.new<int>()
-var array<int> internalBearBreakBars = array.new<int>()
 
 if barstate.isconfirmed and not na(pHigh)
     priorHigh := lastHigh
@@ -763,19 +758,11 @@ bool swWickDownValid = swWickDown and not swingTwoSidedWick
 if swWickUp
     highWickDone := true
     if swWickUpValid
-        if biasBeforeCurrentBreaks != -1
-            array.push(bullBreakBars, bar_index)
-            if array.size(bullBreakBars) > maxBreakMemory
-                array.shift(bullBreakBars)
         if showSwing and showWickBreaks and (showChoch or biasBeforeCurrentBreaks != -1)
             string eventText = biasBeforeCurrentBreaks == -1 ? "Wick CHoCH ↑" : "Wick BOS ↑"
             f_add_label(bar_index, high, eventText, true, false)
         swingBias := 1
 if swCloseUp
-    if biasBeforeCurrentBreaks != -1
-        array.push(bullBreakBars, bar_index)
-        if array.size(bullBreakBars) > maxBreakMemory
-            array.shift(bullBreakBars)
     highCloseDone := true
     if showSwing and showCloseBreaks and (showChoch or biasBeforeCurrentBreaks != -1)
         string eventText = biasBeforeCurrentBreaks == -1 ? "Close CHoCH ↑" : "Close BOS ↑"
@@ -784,19 +771,11 @@ if swCloseUp
 if swWickDown
     lowWickDone := true
     if swWickDownValid
-        if biasBeforeCurrentBreaks != 1
-            array.push(bearBreakBars, bar_index)
-            if array.size(bearBreakBars) > maxBreakMemory
-                array.shift(bearBreakBars)
         if showSwing and showWickBreaks and (showChoch or biasBeforeCurrentBreaks != 1)
             string eventText = biasBeforeCurrentBreaks == 1 ? "Wick CHoCH ↓" : "Wick BOS ↓"
             f_add_label(bar_index, low, eventText, false, false)
         swingBias := -1
 if swCloseDown
-    if biasBeforeCurrentBreaks != 1
-        array.push(bearBreakBars, bar_index)
-        if array.size(bearBreakBars) > maxBreakMemory
-            array.shift(bearBreakBars)
     lowCloseDone := true
     if showSwing and showCloseBreaks and (showChoch or biasBeforeCurrentBreaks != 1)
         string eventText = biasBeforeCurrentBreaks == 1 ? "Close CHoCH ↓" : "Close BOS ↓"
@@ -847,22 +826,23 @@ bool internalTwoSidedWick = inWickUp and inWickDown
 bool inWickUpValid = inWickUp and not internalTwoSidedWick
 bool inWickDownValid = inWickDown and not internalTwoSidedWick
 
+// Parent qualification uses the latest BOS as of each leg's actual endpoint.
+// This avoids event-count eviction: the series is sampled at p1 and p3, so a BOS
+// in the pullback cannot qualify either leg and a later event cannot overwrite an
+// earlier in-leg BOS during the fourth pivot's right-bar confirmation delay.
+bool bullishParentBosEvent = ((swWickUpValid or swCloseUp) and biasBeforeCurrentBreaks != -1) or ((inWickUpValid or inCloseUp) and internalBiasBeforeCurrentBreaks != -1)
+bool bearishParentBosEvent = ((swWickDownValid or swCloseDown) and biasBeforeCurrentBreaks != 1) or ((inWickDownValid or inCloseDown) and internalBiasBeforeCurrentBreaks != 1)
+int barsSinceBullishParentBos = ta.barssince(bullishParentBosEvent)
+int barsSinceBearishParentBos = ta.barssince(bearishParentBosEvent)
+
 if inWickUp
     iHighWickDone := true
     if inWickUpValid
-        if internalBiasBeforeCurrentBreaks != -1
-            array.push(internalBullBreakBars, bar_index)
-            if array.size(internalBullBreakBars) > maxBreakMemory
-                array.shift(internalBullBreakBars)
         if showInternal and showWickBreaks and (showChoch or internalBiasBeforeCurrentBreaks != -1)
             string internalEventText = internalBiasBeforeCurrentBreaks == -1 ? "Internal wick CHoCH ↑" : "Internal wick BOS ↑"
             f_add_label(bar_index, high, internalEventText, true, false)
         internalBias := 1
 if inCloseUp
-    if internalBiasBeforeCurrentBreaks != -1
-        array.push(internalBullBreakBars, bar_index)
-        if array.size(internalBullBreakBars) > maxBreakMemory
-            array.shift(internalBullBreakBars)
     iHighCloseDone := true
     if showInternal and showCloseBreaks and (showChoch or internalBiasBeforeCurrentBreaks != -1)
         string internalEventText = internalBiasBeforeCurrentBreaks == -1 ? "Internal close CHoCH ↑" : "Internal close BOS ↑"
@@ -871,19 +851,11 @@ if inCloseUp
 if inWickDown
     iLowWickDone := true
     if inWickDownValid
-        if internalBiasBeforeCurrentBreaks != 1
-            array.push(internalBearBreakBars, bar_index)
-            if array.size(internalBearBreakBars) > maxBreakMemory
-                array.shift(internalBearBreakBars)
         if showInternal and showWickBreaks and (showChoch or internalBiasBeforeCurrentBreaks != 1)
             string internalEventText = internalBiasBeforeCurrentBreaks == 1 ? "Internal wick CHoCH ↓" : "Internal wick BOS ↓"
             f_add_label(bar_index, low, internalEventText, false, false)
         internalBias := -1
 if inCloseDown
-    if internalBiasBeforeCurrentBreaks != 1
-        array.push(internalBearBreakBars, bar_index)
-        if array.size(internalBearBreakBars) > maxBreakMemory
-            array.shift(internalBearBreakBars)
     iLowCloseDone := true
     if showInternal and showCloseBreaks and (showChoch or internalBiasBeforeCurrentBreaks != 1)
         string internalEventText = internalBiasBeforeCurrentBreaks == 1 ? "Internal close CHoCH ↓" : "Internal close BOS ↓"
@@ -2660,38 +2632,16 @@ if oneNewPivot
         [bullSecondObOriginBar, bullSecondObTop, bullSecondObBottom] = f_find_first_leg_origin_ob(b2, b3, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
         [bearSecondObOriginBar, bearSecondObTop, bearSecondObBottom] = f_find_first_leg_origin_ob(b2, b3, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
 
-        bool bullBreakInFirstLeg = false
-        bool bullBreakInSecondLeg = false
-        bool bearBreakInFirstLeg = false
-        bool bearBreakInSecondLeg = false
-        if array.size(bullBreakBars) > 0
-            for breakIndex = 0 to array.size(bullBreakBars) - 1
-                int breakBar = array.get(bullBreakBars, breakIndex)
-                if breakBar >= b0 and breakBar <= b1
-                    bullBreakInFirstLeg := true
-                if breakBar >= b2 and breakBar <= b3
-                    bullBreakInSecondLeg := true
-        if array.size(bearBreakBars) > 0
-            for breakIndex = 0 to array.size(bearBreakBars) - 1
-                int breakBar = array.get(bearBreakBars, breakIndex)
-                if breakBar >= b0 and breakBar <= b1
-                    bearBreakInFirstLeg := true
-                if breakBar >= b2 and breakBar <= b3
-                    bearBreakInSecondLeg := true
-        if array.size(internalBullBreakBars) > 0
-            for breakIndex = 0 to array.size(internalBullBreakBars) - 1
-                int breakBar = array.get(internalBullBreakBars, breakIndex)
-                if breakBar >= b0 and breakBar <= b1
-                    bullBreakInFirstLeg := true
-                if breakBar >= b2 and breakBar <= b3
-                    bullBreakInSecondLeg := true
-        if array.size(internalBearBreakBars) > 0
-            for breakIndex = 0 to array.size(internalBearBreakBars) - 1
-                int breakBar = array.get(internalBearBreakBars, breakIndex)
-                if breakBar >= b0 and breakBar <= b1
-                    bearBreakInFirstLeg := true
-                if breakBar >= b2 and breakBar <= b3
-                    bearBreakInSecondLeg := true
+        int firstLegEndOffset = bar_index - b1
+        int secondLegEndOffset = bar_index - b3
+        int bullBosAgeAtFirstLegEnd = firstLegEndOffset >= 0 and firstLegEndOffset <= 4999 ? barsSinceBullishParentBos[firstLegEndOffset] : na
+        int bullBosAgeAtSecondLegEnd = secondLegEndOffset >= 0 and secondLegEndOffset <= 4999 ? barsSinceBullishParentBos[secondLegEndOffset] : na
+        int bearBosAgeAtFirstLegEnd = firstLegEndOffset >= 0 and firstLegEndOffset <= 4999 ? barsSinceBearishParentBos[firstLegEndOffset] : na
+        int bearBosAgeAtSecondLegEnd = secondLegEndOffset >= 0 and secondLegEndOffset <= 4999 ? barsSinceBearishParentBos[secondLegEndOffset] : na
+        bool bullBreakInFirstLeg = not na(bullBosAgeAtFirstLegEnd) and bullBosAgeAtFirstLegEnd <= b1 - b0
+        bool bullBreakInSecondLeg = not na(bullBosAgeAtSecondLegEnd) and bullBosAgeAtSecondLegEnd <= b3 - b2
+        bool bearBreakInFirstLeg = not na(bearBosAgeAtFirstLegEnd) and bearBosAgeAtFirstLegEnd <= b1 - b0
+        bool bearBreakInSecondLeg = not na(bearBosAgeAtSecondLegEnd) and bearBosAgeAtSecondLegEnd <= b3 - b2
         bool bullBreakInEitherLeg = bullBreakInFirstLeg or bullBreakInSecondLeg
         bool bearBreakInEitherLeg = bearBreakInFirstLeg or bearBreakInSecondLeg
 
