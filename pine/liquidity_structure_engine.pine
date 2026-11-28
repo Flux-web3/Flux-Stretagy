@@ -350,7 +350,7 @@ if barstate.isconfirmed and (swWickUp or swCloseUp or inWickUp or inCloseUp) and
             f_add_label(lastLowBar, fullBottom, "Bull breaker origin · full swing range", true, false)
         bullishBreakerCreated := true
     if useOpposing and not na(opposingOffset) and (blockOriginMode != "Both" or opposingOffset != originOffset)
-        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], 1, true, showBreakerBlocks, maxActiveBlocks)
+        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], 1, true, showBreakerBlocks, maxActiveBlocks)
         if showBlockLifecycleLabels
             f_add_label(bar_index - opposingOffset, low[opposingOffset], "Bull breaker origin · last opposing candle", true, false)
         bullishBreakerCreated := true
@@ -376,12 +376,12 @@ if barstate.isconfirmed and (swWickDown or swCloseDown or inWickDown or inCloseD
     bool useFull = blockOriginMode == "Full range only" or blockOriginMode == "Both" or (blockOriginMode == "Automatic (recommended)" and measuredRange <= maxOriginRange)
     bool useOpposing = blockOriginMode == "Last opposing candle only" or blockOriginMode == "Both" or (blockOriginMode == "Automatic (recommended)" and measuredRange > maxOriginRange and not na(opposingOffset))
     if useFull
-        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, lastHighBar, fullTop, fullBottom, -1, false, showBreakerBlocks, maxActiveBlocks)
+        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, lastHighBar, fullTop, fullBottom, -1, false, showBreakerBlocks, maxActiveBlocks)
         if showBlockLifecycleLabels
             f_add_label(lastHighBar, fullTop, "Bear breaker origin · full swing range", false, false)
         bearishBreakerCreated := true
     if useOpposing and not na(opposingOffset) and (blockOriginMode != "Both" or opposingOffset != originOffset)
-        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], -1, true, showBreakerBlocks, maxActiveBlocks)
+        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], -1, true, showBreakerBlocks, maxActiveBlocks)
         if showBlockLifecycleLabels
             f_add_label(bar_index - opposingOffset, high[opposingOffset], "Bear breaker origin · last opposing candle", false, false)
         bearishBreakerCreated := true
