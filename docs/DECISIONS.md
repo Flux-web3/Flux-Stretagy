@@ -47,3 +47,6 @@ Decision: Never index a breaker source candle beyond the configured history buff
 
 ## ADR-016 — Direction-matched first-leg FVGs
 Decision: A bullish double-leg pattern retains bullish first-leg FVGs; a bearish pattern retains bearish first-leg FVGs. Direction-specific FVG alerts must be driven by the gap direction, not merely by the direction of the parent pattern.
+
+## ADR-017 — Breaker post-retest outcome priority
+Decision: A post-retest continuation is counted only when the swing or internal structure engine registers a BOS in the flipped direction; CHoCH alone is insufficient. A full far-boundary reclaim invalidates the setup and takes precedence over continuation or failed-retest reversal when those conditions coincide on one chart bar. If no invalidation or BOS occurs, evaluate the failed-retest extreme.
