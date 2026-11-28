@@ -27,6 +27,8 @@ A breaker block is the origin zone of a move that actually breaks market structu
 - The width threshold is user-configurable in percent or ticks. Last-opposing-candle selection is direction-aware and searches back from the qualifying break.
 - Swing or internal structure breaks can qualify the origin; the origin anchor remains the latest confirmed swing pivot candle.
 - Track subsequent break of the relevant block boundary.
+- Lifecycle windows are configurable: expiry of an unbroken origin, expiry while waiting for the opposite-side retest, and expiry after retest without resolution.
+- Optional full-boundary reclaim invalidation ends the setup when price traverses back through the far side of the block; invalidation is distinct from expiry and from a failed-retest reversal.
 - Detect opposite-side mitigation/retest as a potential continuation in the opposite direction.
 - A retest without BOS remains a valid, separately labelled event.
 
@@ -85,7 +87,7 @@ A feature is complete only with a qualification rule, lifecycle/invalidation rul
 - Implemented in the Pine scaffold: confirmed swing/internal pivots, swing/internal wick and close break events, swing and internal HH/HL/LH/LL classification, independent swing/internal CHoCH classification, and a basic confirmed double-leg sequence detector.
 - The double-leg detector requires alternating confirmed swing pivots, recognizes bullish low-high-higher-low-higher-high and bearish inverse sequences, and associates an internal or swing structure break occurring inside either directional leg (first pivot to second pivot, or third pivot to fourth pivot); a break confined to the intervening retracement does not qualify.
 - First-leg retracement is calculated at the third pivot; the default reference is 50% and configurable.
-- Implemented in the current scaffold: configurable breaker-origin selection (automatic full-range-first with wide-range fallback, full-only, last-opposing-only, or both), swing/internal break qualification, bounded block storage, wick/close boundary-break selection, opposite-side retest tracking, post-break extreme tracking, continuation-BOS and failed-retest reversal alerts.
+- Implemented in the current scaffold: configurable breaker-origin selection (automatic full-range-first with wide-range fallback, full-only, last-opposing-only, or both), swing/internal break qualification, bounded block storage, wick/close boundary-break selection, opposite-side retest tracking, post-break extreme tracking, continuation-BOS and failed-retest reversal alerts, configurable origin/retest/post-retest expiry windows, and optional far-boundary reclaim invalidation.
 - Not implemented yet: first-leg imbalance/displacement classification beyond FVG detection, MTF projection, causal mitigation-block relationships, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
 - The script has not been compiled or replay-tested in TradingView. Static code review is not a substitute for platform validation.
 
@@ -97,6 +99,7 @@ A feature is complete only with a qualification rule, lifecycle/invalidation rul
 
 - First-leg FVG creation and 50% mitigation have separate alert conditions.
 - Breaker origins now support four user-selectable modes. The default automatic mode keeps the full swing-origin candle range when within the configured width threshold and falls back to the last opposing candle when too wide. Both mode tracks both candidate ranges independently.
+- Breaker lifecycle now has separate configurable expiry windows for unbroken origins, broken blocks awaiting retest, and retested setups awaiting resolution. Optional full-boundary reclaim invalidation has its own event and alert.
 
 - The current scaffold emits pivot, BOS/CHoCH, double-leg and FVG lifecycle events only on confirmed chart bars. A developing/provisional visual layer is still pending; current output should not be described as showing developing signals.
 - Separate swing and internal CHoCH alert conditions are available in addition to wick/close break alerts.
