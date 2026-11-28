@@ -11,7 +11,17 @@ import sys
 from pathlib import Path
 
 SOURCE = Path("pine/liquidity_structure_engine.pine")
-MAX_REQUEST_CALL_SITES = 40  # Conservative upper bound; Pine limits unique requests.
+MAX_REQUEST_CALL_SITES = 40  # Conservative call-site guard; Pine limits unique request contexts.
+MAX_REQUEST_TUPLE_ELEMENTS = 127
+EXPECTED_SECURITY_CALL_SITES = 18  # 8 scalar + 5 HTF bias UDT + 5 HTF context UDT requests.
+EXPECTED_LOWER_TF_CALL_SITES = 10  # 5 independent entry scans + 5 LTF FVG projections.
+EXPECTED_LOWER_TF_TUPLE_ELEMENTS = 65  # 5 * 6 entry fields + 5 * 7 projection fields.
+EXPECTED_HTF_BIAS_REQUESTS = 5
+EXPECTED_HTF_CONTEXT_REQUESTS = 5
+EXPECTED_ENTRY_LTF_REQUESTS = 5
+EXPECTED_PROJECTION_LTF_REQUESTS = 5
+EXPECTED_ALERTCONDITION_CALL_SITES = 64
+EXPECTED_DYNAMIC_ALERT_CALL_SITES = 10
 MAX_PLOT_CALL_SITES = 64
 MAX_DRAWING_OBJECTS = 500
 MIN_CONFIGURED_BOXES = 390  # Must cover the documented worst-case feature budget.
@@ -101,6 +111,15 @@ def count_plot_call_sites(masked: str) -> int:
     return alertconditions + plot_calls
 
 
+def count_tuple_fields(masked: str) -> int:
+    """Count explicit tuple elements returned by request.security_lower_tf sites."""
+    matches = re.findall(
+        r"\[([^\]\n]+)\]\s*=\s*request\.security_lower_tf\s*\(",
+        masked,
+    )
+    return sum(len([field for field in item.split(",") if field.strip()]) for item in matches)
+
+
 def main() -> int:
     if not SOURCE.is_file():
         print(f"ERROR: missing Pine source: {SOURCE}", file=sys.stderr)
@@ -118,7 +137,13 @@ def main() -> int:
     security = count_calls(masked, r"\brequest\.security\s*\(")
     lower_tf = count_calls(masked, r"\brequest\.security_lower_tf\s*\(")
     request_sites = security + lower_tf
+    tuple_elements = count_tuple_fields(masked)
+    htf_bias_requests = count_calls(masked, r"\bhtfBiasData\d\s*:=\s*request\.security\s*\(")
+    htf_context_requests = count_calls(masked, r"\bHtfContext\s+htf\dData\s*=\s*request\.security\s*\(")
+    entry_ltf_requests = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*entrySlot\d")
+    projection_ltf_requests = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*ltf\dProjectionTimeframe")
     alertconditions = count_calls(masked, r"\balertcondition\s*\(")
+    dynamic_alerts = count_calls(masked, r"\balert\s*\(")
     plot_calls = count_calls(masked, PLOT_CALL_PATTERN)
     plot_call_sites = count_plot_call_sites(masked)
 
@@ -145,6 +170,24 @@ def main() -> int:
             f"request call sites ({request_sites}) exceed conservative "
             f"{MAX_REQUEST_CALL_SITES}-call-site guard"
         )
+    expected_counts = {
+        "request.security": (security, EXPECTED_SECURITY_CALL_SITES),
+        "request.security_lower_tf": (lower_tf, EXPECTED_LOWER_TF_CALL_SITES),
+        "lower-timeframe tuple elements": (tuple_elements, EXPECTED_LOWER_TF_TUPLE_ELEMENTS),
+        "HTF bias request slots": (htf_bias_requests, EXPECTED_HTF_BIAS_REQUESTS),
+        "HTF context request slots": (htf_context_requests, EXPECTED_HTF_CONTEXT_REQUESTS),
+        "LTF entry request slots": (entry_ltf_requests, EXPECTED_ENTRY_LTF_REQUESTS),
+        "LTF projection request slots": (projection_ltf_requests, EXPECTED_PROJECTION_LTF_REQUESTS),
+        "alertcondition": (alertconditions, EXPECTED_ALERTCONDITION_CALL_SITES),
+        "dynamic alert": (dynamic_alerts, EXPECTED_DYNAMIC_ALERT_CALL_SITES),
+    }
+    for name, (actual, expected) in expected_counts.items():
+        if actual != expected:
+            errors.append(f"{name} count is {actual}; expected {expected} for the five-slot configuration")
+    if tuple_elements > MAX_REQUEST_TUPLE_ELEMENTS:
+        errors.append(
+            f"request tuple elements ({tuple_elements}) exceed {MAX_REQUEST_TUPLE_ELEMENTS}"
+        )
     if plot_call_sites > MAX_PLOT_CALL_SITES:
         errors.append(
             f"plot-producing call sites ({plot_call_sites}) exceed "
@@ -166,7 +209,11 @@ def main() -> int:
     print(f"  request.security call sites: {security}")
     print(f"  request.security_lower_tf call sites: {lower_tf}")
     print(f"  Combined request call sites: {request_sites}")
+    print(f"  Lower-timeframe request tuple elements: {tuple_elements}/{MAX_REQUEST_TUPLE_ELEMENTS}")
+    print(f"  HTF bias/context request slots: {htf_bias_requests}/{htf_context_requests}")
+    print(f"  LTF entry/projection request slots: {entry_ltf_requests}/{projection_ltf_requests}")
     print(f"  alertcondition call sites: {alertconditions}")
+    print(f"  Dynamic alert call sites: {dynamic_alerts}")
     print(f"  Other plot-producing call sites: {plot_calls}")
     print(f"  Plot-producing call-site proxy: {plot_call_sites}/{MAX_PLOT_CALL_SITES}")
     print("  NOTE: Pine plot counts may exceed call-site counts for some series-valued plot arguments.")
