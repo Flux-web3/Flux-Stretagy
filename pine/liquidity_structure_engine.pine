@@ -40,6 +40,31 @@ f_add_label(int x, float y, string txt, bool isBull, bool isPivot) =>
 
 
 
+f_store_liquidity_level(array<line> lines, array<int> ids, array<float> prices, array<int> directions, array<string> kinds, array<int> states, array<int> createdBars, int levelId, int leftBar, float price, int direction, string kind, color lineColor, bool visible, bool showLabel, int maxCount) =>
+    line newLine = na
+    if visible
+        newLine := line.new(x1=leftBar, y1=price, x2=bar_index, y2=price, xloc=xloc.bar_index, extend=extend.right, color=color.new(lineColor, 18), style=direction == 0 ? line.style_dotted : line.style_dashed, width=1)
+    array.push(lines, newLine)
+    array.push(ids, levelId)
+    array.push(prices, price)
+    array.push(directions, direction)
+    array.push(kinds, kind)
+    array.push(states, 0)
+    array.push(createdBars, bar_index)
+    if showLabel
+        f_add_label(bar_index, price, kind, direction == -1, false)
+    while array.size(lines) > maxCount
+        line oldLine = array.shift(lines)
+        if not na(oldLine)
+            line.delete(oldLine)
+        array.shift(ids)
+        array.shift(prices)
+        array.shift(directions)
+        array.shift(kinds)
+        array.shift(states)
+        array.shift(createdBars)
+    newLine
+
 f_store_breaker(array<box> boxes, array<int> ids, array<float> tops, array<float> bottoms, array<int> origins, array<int> states, array<int> createdBars, array<int> stateBars, array<int> breakBars, array<float> postHighs, array<float> postLows, array<bool> fallbacks, int leftBar, float top, float bottom, int direction, bool fallback, bool visible, int maxCount, int blockId) =>
     color baseColor = direction == 1 ? bullColor : bearColor
     box newBlock = box.new(left=leftBar, top=top, right=bar_index, bottom=bottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=visible ? color.new(baseColor, 87) : color.new(baseColor, 100), border_color=visible ? color.new(baseColor, 25) : color.new(baseColor, 100))
@@ -383,6 +408,72 @@ bool mitigationBlockInvalidated = false
 bool mitigationBlockExpired = false
 bool mitigationSourceUnavailable = false
 bool mitigationPendingOverflow = false
+
+string G7 = "07 · Liquidity References & Sweeps"
+string liquiditySessionProfile = input.string("Standard (recommended)", "Session profile", options=["Standard (recommended)", "Custom"], group=G7, tooltip="Select Standard to restore the default sessions and IANA time zones. Custom unlocks your own session times, days and time zones.")
+bool showLiquidityReferences = input.bool(true, "Show liquidity reference lines", group=G7)
+bool showLiquidityLabels = input.bool(true, "Show liquidity reference labels", group=G7)
+bool showUntakenLiquidityOnly = input.bool(true, "Hide consumed reference lines", group=G7)
+bool trackPreviousDay = input.bool(true, "Previous day high / low", group=G7)
+bool trackPreviousWeek = input.bool(true, "Previous week high / low", group=G7)
+bool trackPreviousMonth = input.bool(true, "Previous month high / low", group=G7)
+bool track52WeekRange = input.bool(true, "52-week high / low", group=G7)
+bool trackSessionOpens = input.bool(true, "Session opening prices", group=G7)
+bool trackSessionExtremes = input.bool(true, "Completed session highs / lows", group=G7)
+bool trackLondonNewYorkOverlap = input.bool(true, "London / New York overlap", group=G7)
+string customSessionDays = input.string("1234567", "Custom session days", group=G7, tooltip="Pine day digits: 1=Sunday through 7=Saturday.")
+string customAsiaSession = input.session("0000-0900", "Custom Asia hours", group=G7)
+string customAsiaTimezone = input.string("Asia/Tokyo", "Custom Asia IANA time zone", group=G7)
+string customLondonSession = input.session("0800-1700", "Custom London hours", group=G7)
+string customLondonTimezone = input.string("Europe/London", "Custom London IANA time zone", group=G7)
+string customNewYorkSession = input.session("0800-1700", "Custom New York hours", group=G7)
+string customNewYorkTimezone = input.string("America/New_York", "Custom New York IANA time zone", group=G7)
+int maxActiveLiquidityLevels = input.int(150, "Maximum tracked liquidity references", minval=20, maxval=200, group=G7)
+int maxActiveSweepZones = input.int(50, "Maximum active actionable sweep zones", minval=5, maxval=50, group=G7)
+int maxSweepZoneLifeBars = input.int(300, "Expire actionable sweep zones after bars", minval=20, maxval=5000, group=G7)
+int maxSweepFollowThroughBars = input.int(20, "Maximum bars for sweep displacement / BOS follow-through", minval=1, maxval=200, group=G7)
+float displacementAtrMultiple = input.float(1.0, "Displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G7)
+float displacementBodyShare = input.float(0.65, "Minimum candle body / range", minval=0.1, maxval=1.0, step=0.05, group=G7)
+
+string effectiveSessionDays = liquiditySessionProfile == "Standard (recommended)" ? "1234567" : customSessionDays
+string effectiveAsiaSession = liquiditySessionProfile == "Standard (recommended)" ? "0000-0900" : customAsiaSession
+string effectiveAsiaTimezone = liquiditySessionProfile == "Standard (recommended)" ? "Asia/Tokyo" : customAsiaTimezone
+string effectiveLondonSession = liquiditySessionProfile == "Standard (recommended)" ? "0800-1700" : customLondonSession
+string effectiveLondonTimezone = liquiditySessionProfile == "Standard (recommended)" ? "Europe/London" : customLondonTimezone
+string effectiveNewYorkSession = liquiditySessionProfile == "Standard (recommended)" ? "0800-1700" : customNewYorkSession
+string effectiveNewYorkTimezone = liquiditySessionProfile == "Standard (recommended)" ? "America/New_York" : customNewYorkTimezone
+
+var array<line> liquidityLines = array.new<line>()
+var array<int> liquidityLevelIds = array.new<int>()
+var array<float> liquidityLevelPrices = array.new<float>()
+var array<int> liquidityLevelDirections = array.new<int>() // +1 high, -1 low, 0 open: open can be swept either way
+var array<string> liquidityLevelKinds = array.new<string>()
+var array<int> liquidityLevelStates = array.new<int>() // 0 active, 1 wick sweep, 2 wick break/hold, 3 close breakout, 4 ambiguous
+var array<int> liquidityLevelCreatedBars = array.new<int>()
+var int nextLiquidityLevelId = 1
+
+var array<box> actionableSweepBoxes = array.new<box>()
+var array<int> actionableSweepIds = array.new<int>()
+var array<int> actionableSweepSourceIds = array.new<int>()
+var array<string> actionableSweepSourceKinds = array.new<string>()
+var array<int> actionableSweepDirections = array.new<int>()
+var array<float> actionableSweepTops = array.new<float>()
+var array<float> actionableSweepBottoms = array.new<float>()
+var array<int> actionableSweepCreatedBars = array.new<int>()
+var array<int> actionableSweepStates = array.new<int>() // 0 active, 1 mitigated, 2 invalidated, 3 expired
+var array<bool> actionableSweepFollowThroughDone = array.new<bool>()
+var int nextActionableSweepId = 1
+
+bool liquidityWickSweep = false
+bool liquidityWickBreakHold = false
+bool liquidityCloseBreakout = false
+bool liquidityWickAmbiguous = false
+bool liquiditySweepFollowThrough = false
+bool actionableSweepMitigated = false
+bool actionableSweepInvalidated = false
+bool actionableSweepExpired = false
+bool actionableSweepOverflow = false
+bool liquidityLevelOverflow = false
 
 bool bullishBreakerCreated = false
 bool bearishBreakerCreated = false
