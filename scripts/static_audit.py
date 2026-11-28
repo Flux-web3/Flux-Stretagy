@@ -112,9 +112,9 @@ def count_plot_call_sites(masked: str) -> int:
 
 
 def count_tuple_fields(masked: str) -> int:
-    """Count explicit tuple elements returned by request.security_lower_tf sites."""
+    """Count explicit tuple bindings returned by any request.security* call."""
     matches = re.findall(
-        r"\[([^\]\n]+)\]\s*=\s*request\.security_lower_tf\s*\(",
+        r"\[([^\]\n]+)\]\s*=\s*request\.(?:security|security_lower_tf)\s*\(",
         masked,
     )
     return sum(len([field for field in item.split(",") if field.strip()]) for item in matches)
