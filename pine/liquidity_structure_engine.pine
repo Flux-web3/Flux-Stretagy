@@ -1087,15 +1087,15 @@ float displacementBodyShare = input.float(0.65, "Minimum candle body / range", m
 
 string G8 = "08 · Lower-timeframe entry confirmation"
 bool enableEntryLtf1 = input.bool(true, "Enable LTF entry scanner 1", group=G8, inline="entry1")
-string entryLowerTimeframe1 = input.timeframe("5", "Timeframe 1", group=G8, inline="entry1", tooltip="Each enabled scanner independently evaluates its own lower-timeframe structure. The selected timeframe must be strictly lower than the chart timeframe. Slots 2–5 default to 1m–4m and are disabled until enabled.")
+string entryLowerTimeframe1 = input.timeframe("1", "Timeframe 1", group=G8, inline="entry1", tooltip="Each enabled scanner independently evaluates its own lower-timeframe structure. The selected timeframe must be strictly lower than the chart timeframe. Slot 1 defaults to 1m; slots 2–5 default to 2m–5m and are disabled until enabled.")
 bool enableEntryLtf2 = input.bool(false, "Enable LTF entry scanner 2", group=G8, inline="entry2")
-string entryLowerTimeframe2 = input.timeframe("1", "Timeframe 2", group=G8, inline="entry2")
+string entryLowerTimeframe2 = input.timeframe("2", "Timeframe 2", group=G8, inline="entry2")
 bool enableEntryLtf3 = input.bool(false, "Enable LTF entry scanner 3", group=G8, inline="entry3")
-string entryLowerTimeframe3 = input.timeframe("2", "Timeframe 3", group=G8, inline="entry3")
+string entryLowerTimeframe3 = input.timeframe("3", "Timeframe 3", group=G8, inline="entry3")
 bool enableEntryLtf4 = input.bool(false, "Enable LTF entry scanner 4", group=G8, inline="entry4")
-string entryLowerTimeframe4 = input.timeframe("3", "Timeframe 4", group=G8, inline="entry4")
+string entryLowerTimeframe4 = input.timeframe("4", "Timeframe 4", group=G8, inline="entry4")
 bool enableEntryLtf5 = input.bool(false, "Enable LTF entry scanner 5", group=G8, inline="entry5")
-string entryLowerTimeframe5 = input.timeframe("4", "Timeframe 5", group=G8, inline="entry5")
+string entryLowerTimeframe5 = input.timeframe("5", "Timeframe 5", group=G8, inline="entry5")
 int entryTimeframePivotLength = input.int(2, "Short-term pivot length", minval=1, maxval=10, group=G8)
 int maxEntryTimeframeSweepAgeBars = input.int(200, "Maximum short-term liquidity sweep age", minval=10, maxval=2000, group=G8)
 int maxEntryTimeframePatternBars = input.int(1200, "Maximum lower-timeframe bars per parent setup", minval=100, maxval=5000, group=G8)
@@ -1753,7 +1753,9 @@ if array.size(htfBiasDirections) > 0
             htfBiasConsensusInitialized := true
         else if slotDirection != htfBiasConsensusDirection
             htfBiasConsensusConflict := true
-int htfStrongDirection = htfBiasConfigurationValid and array.size(htfBiasDirections) > 0 and htfBiasConsensusInitialized and not htfBiasConsensusConflict and not htfBiasHasNeutralSlot ? htfBiasConsensusDirection : 0
+int htfBiasExpectedSlotCount = enableHtfRegimeFilter ? (enableHtfBias1 ? 1 : 0) + (enableHtfBias2 ? 1 : 0) + (enableHtfBias3 ? 1 : 0) + (enableHtfBias4 ? 1 : 0) + (enableHtfBias5 ? 1 : 0) : 0
+bool htfBiasAllEnabledDataAvailable = array.size(htfBiasDirections) == htfBiasExpectedSlotCount
+int htfStrongDirection = htfBiasConfigurationValid and htfBiasAllEnabledDataAvailable and array.size(htfBiasDirections) > 0 and htfBiasConsensusInitialized and not htfBiasConsensusConflict and not htfBiasHasNeutralSlot ? htfBiasConsensusDirection : 0
 bool htfBiasIsHigher = htfBiasConfigurationValid
 string htfBiasTimeframesLabel = (enableHtfBias1 ? "slot 1 " + htfBiasTimeframe1 : "") + (enableHtfBias2 ? (enableHtfBias1 ? ", " : "") + "slot 2 " + htfBiasTimeframe2 : "") + (enableHtfBias3 ? ((enableHtfBias1 or enableHtfBias2) ? ", " : "") + "slot 3 " + htfBiasTimeframe3 : "") + (enableHtfBias4 ? ((enableHtfBias1 or enableHtfBias2 or enableHtfBias3) ? ", " : "") + "slot 4 " + htfBiasTimeframe4 : "") + (enableHtfBias5 ? ((enableHtfBias1 or enableHtfBias2 or enableHtfBias3 or enableHtfBias4) ? ", " : "") + "slot 5 " + htfBiasTimeframe5 : "")
 
