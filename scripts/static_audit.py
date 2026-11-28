@@ -141,7 +141,7 @@ def main() -> int:
     htf_bias_requests = count_calls(masked, r"\bhtfBiasData\d\s*:=\s*request\.security\s*\(")
     htf_context_requests = count_calls(masked, r"\bHtfContext\s+htf\dData\s*=\s*request\.security\s*\(")
     entry_ltf_requests = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*entrySlot\d")
-    projection_ltf_requests = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*ltf\dProjectionTimeframe")
+    projection_ltf_requests = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*ltf\dProjectionRequestTimeframe")
     alertconditions = count_calls(masked, r"\balertcondition\s*\(")
     dynamic_alerts = count_calls(masked, r"\balert\s*\(")
     plot_calls = count_calls(masked, PLOT_CALL_PATTERN)
