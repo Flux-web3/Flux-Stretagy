@@ -2,7 +2,7 @@
 
 ## Product
 
-A Pine Script v6 overlay indicator for multi-market analysis. It connects market structure, double-legged moves, first-leg momentum zones, breaker/mitigation blocks, liquidity sweeps and lower-timeframe context. It does not execute trades.
+A Pine Script v6 overlay indicator for multi-market analysis. It connects market structure, Option A/Option B two-leg setups, leg-specific momentum zones, breaker/mitigation blocks, liquidity sweeps and lower-timeframe entry confirmation. It does not execute trades.
 
 ## Functional requirements
 
@@ -97,6 +97,7 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 ### Implemented in source (not TradingView-validated)
 - Parent setup qualification has distinct Option A and Option B rules: Option A requires first-leg momentum plus a BOS in either leg; Option B requires no first-leg momentum/BOS, then second-leg momentum plus second-leg BOS and an intact protected second-leg extreme. Entry OB origin is selected from leg one for A and leg two for B.
 - One configurable LTF entry-confirmation pass uses `request.security_lower_tf()` after the parent entry OB is reached. It waits for a fresh short-term liquidity sweep, a confirmed four-pivot LTF sequence, first-leg LTF momentum and a matching BOS in either LTF directional leg. It prefers the matching LTF FVG boundary when the stop-distance filter accepts it, otherwise the parent OB boundary; if neither passes the configured stop-distance limit, it reports the sequence without displaying an entry price.
+- Liquidity first pass: intermediate/long-term swing references, previous day/week/month and 52-week high/low references, timezone-aware Asia/London/New York sessions, session opens/extremes and dynamic London–New York overlap. Wick sweep/reclaim, wick break/hold and close breakout are distinct; consumed references are separated from persistent actionable sweep zones with mitigation, follow-through, invalidation and expiry alerts.
 - Confirmed chart-timeframe swing pivots and derived internal pivots. Internal pivot length is `max(1, floor(swingPivotLength / 2))`; it is 1 when the swing default is 3.
 - Separate swing/internal HH/HL/LH/LL classification and independent directional state for BOS/CHoCH.
 - Wick and close break conditions are independently recorded. Two-sided swing/internal wick breaches are held as ambiguous, separately alerted, and excluded from bias changes and BOS-dependent logic; close-break events on the same candle remain independently eligible. Hiding swing/internal annotations does not stop detection or alerts. The CHoCH label toggle now hides CHoCH labels only; it does not relabel CHoCH events as BOS or suppress their alert conditions.
@@ -112,7 +113,7 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 - Managed label, pivot, break-event, breaker and FVG collections are bounded.
 
 ### Not implemented
-Developing/provisional events; broader imbalance/displacement classification beyond three-candle FVGs; conventional order/rejection/reclaimed/FVG-associated block families; liquidity levels, sweeps and persistent actionable zones; general per-module MTF zone projection, multiple selectable HTFs/LTFs and independent timeframe overlays; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; full independent annotation styles. One configurable LTF entry-confirmation pass is implemented, not the broader projection system.
+Developing/provisional events; broader imbalance/displacement classification beyond three-candle FVGs; equal-high/low clustering and custom liquidity references; conventional order/rejection/reclaimed/FVG-associated block families; general per-module MTF zone projection, multiple selectable HTFs/LTFs and independent timeframe overlays; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; full independent annotation styles. One configurable LTF entry-confirmation pass and a first-pass liquidity-reference/sweep engine are implemented, not the broader projection system.
 
 ### Validation status
 The source has been statically reviewed only. It has **not** been compiled in TradingView or tested in Bar Replay. Do not treat static review as proof of compiler acceptance, runtime correctness, alert correctness, or non-repainting behaviour under live data.
