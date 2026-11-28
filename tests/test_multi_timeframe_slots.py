@@ -303,6 +303,16 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
                 source,
             )
 
+    def test_htf_fvg_lifecycle_preserves_each_slot_identity(self):
+        source = self._source()
+        lines = source.splitlines()
+        for slot in range(1, 6):
+            line = next(
+                row.strip() for row in lines
+                if row.strip().startswith("f_store_htf_fvg(")
+                and f"htf{slot}FvgId" in row
+            )
+            self.assertIn(f"htf{slot}FvgId, {slot},", line)
     def test_dynamic_entry_alerts_report_their_own_slot_and_timeframe(self):
         source = self._source()
         for slot in range(1, 6):
@@ -336,12 +346,13 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         normalized_blocks = []
         for slot_index, start in enumerate(starts):
             end = starts[slot_index + 1] if slot_index < 4 else diagnostics_start
-            block = "\n".join(lines[start:end])
+            block = "\n".join(lines[start:end]).strip()
             block = re.sub(r"entryLtf\d*", "entryLtf", block)
             block = re.sub(r"armedEntry\d*", "armedEntry", block)
             block = re.sub(r"entryLowerTimeframe\d", "entryLowerTimeframe", block)
             block = re.sub(r"entryTimeframeValid\d", "entryTimeframeValid", block)
             block = re.sub(r"entry scanner slot \d timeframe", "entry scanner slot N timeframe", block)
+            block = re.sub(r"// Independent LTF entry scanner slot \d+", "// Independent LTF entry scanner slot N", block)
             normalized_blocks.append(block)
 
         for block in normalized_blocks[1:]:
