@@ -45,7 +45,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - D-17: Hiding double-leg labels does not disable pattern detection or its confirmation alert.
 - D-18: Hiding FVG drawings does not disable FVG tracking, midpoint mitigation or mitigation alerts.
 - D-19: First-leg Option A and second-leg Option B FVG creation alerts occur on fourth-pivot parent setup confirmation, although each box is anchored to its historical gap candles.
-- D-20: Parent-leg IDs are attached to first-leg zones. **Pending implementation.**
+- D-20: Every retained first-leg FVG zone stores the parent setup ID of the qualified Option A/Option B setup that created it; Option B second-leg FVG zones store the same parent setup ID as their parent setup. The ID remains aligned with each zone through bounded eviction and midpoint mitigation removal.
 - D-21: Broader imbalance/displacement classification is distinguished from three-candle FVG detection. **Pending implementation.**
 - D-22: Project parent-leg momentum zones to multiple user-selected lower timeframes without presenting interaction as a confirmed entry. **Pending implementation.** A single LTF entry-confirmation pass is covered separately by T-05 onward.
 - D-23: A CHoCH-only event in either leg does not qualify a double-leg pattern when no BOS occurs.
@@ -67,6 +67,9 @@ The cases below are planned validation scenarios, not completed TradingView test
 - D-39: Option B's second-leg momentum and BOS must occur inside the second directional leg, not in the intervening pullback or after the confirmed fourth pivot.
 - D-40: A parent Option B second-leg BOS does not change the Option A rule: Option A still qualifies with first-leg momentum and a BOS in either leg.
 - D-41: FVG IDs are assigned monotonically by one shared run-scoped counter across first-leg and Option B second-leg zones; IDs remain aligned with the correct bounds, midpoint and direction arrays through eviction.
+- D-42: Each newly confirmed bullish or bearish parent setup receives one unique, monotonically increasing parent setup ID; no ID is allocated for an unqualified/disabled setup or a repeated processing of the same confirmed pattern.
+- D-43: Option A's selected first-leg entry OB and its first-leg FVG zones carry the same parent setup ID; Option B's selected second-leg entry OB and its second-leg FVG zones carry the same parent setup ID.
+- D-44: The LTF scan-armed label, LTF confirmation label and dynamic LTF alert preserve the same parent setup ID as the selected parent entry OB.
 
 ## Breaker lifecycle — implemented first pass, not replay-tested
 - B-01: A breaker origin is not created until a qualifying structural break occurs.
@@ -131,6 +134,10 @@ The cases below are planned validation scenarios, not completed TradingView test
 - M-26: An entry OB cannot queue itself as mitigated on its creation/confirmation bar; the qualifying retest must occur on a later chart bar.
 - M-27: A causal source pivot for an entry-OB target must be strictly after the entry OB creation bar and strictly before its first retest, with a confirmed pivot type matching the approach direction.
 - M-28: The pending queue retains the entry-OB target ID/type after the target's active drawing record is removed or shifted; source linkage never depends on a mutable array index.
+- M-29: The first retest of an entry OB or midpoint mitigation of a first-/second-leg FVG carries its parent setup ID through the pending queue and into the resolved mitigation-source record.
+- M-30: Generic breaker and actionable sweep targets carry `na` as parent setup ID; a missing parent must not inherit the ID of a different setup.
+- M-31: Parent setup IDs remain aligned with target ID/type metadata through pending-queue overflow, resolution/removal and active mitigation-source eviction.
+- M-32: Source creation, mitigation, invalidation and expiry labels preserve the same parent setup ID where the target has one.
 
 ## Liquidity — implemented first pass, not replay-tested; extensions remain pending
 - L-01: Confirmed intermediate- and long-term swing highs/lows are stored as eligible parent setup liquidity references.
@@ -187,7 +194,8 @@ The cases below are planned validation scenarios, not completed TradingView test
 - T-28: LTF confirmation still accepts BOS in either directional leg, rejects pullback-only BOS, and mirrors the parent direction; the parent Option A/Option B BOS rules remain unchanged.
 - T-29: Every qualifying LTF sequence emits a dynamic alert containing direction, parent Option A/Option B path and entry-OB ID, parent sweep ID and entry-filter outcome. A failed stop-distance filter reports that no entry price was accepted; it must not be represented as a valid entry.
 - T-30: LTF alert is emitted only after the host chart bar confirms and available intrabars have been processed; it must not be documented as an intrabar real-time alert.
-- T-31: Two distinct LTF parent-OB confirmations processed inside one host chart bar are not silently collapsed; dynamic messages remain associated with their own parent OB and sweep IDs.
+- T-31: Two distinct LTF parent-OB confirmations processed inside one host chart bar are not silently collapsed; dynamic messages remain associated with their own parent setup, parent OB and sweep IDs.
+- T-32: The parent setup ID in the scan-armed label, confirmation label and dynamic alert matches the parent setup ID stored with the selected entry OB.
 - A-01: Annotation families have independent visibility controls.
 - A-02: Supported text/style inputs update drawings without changing detection.
 - A-03: Cleanup removes resolved automatic annotations.
@@ -199,6 +207,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - A-09: LTF history arrays remain bounded at 200 entries per direction for sweeps and FVG records; FVG sequence/top/bottom arrays are pushed, shifted and reset together. These arrays must not create additional drawing or plot counts.
 - A-10: Run-scoped IDs for selected entry OBs, breaker blocks, mitigation sources, liquidity references, actionable sweep zones and FVG zones stay aligned with their parallel data arrays through eviction. First-leg and Option B second-leg FVGs share one monotonic counter and cannot collide. Mitigation links store target type plus ID, not an array index; no durability across script restarts is promised.
 - A-11: Dynamic LTF confirmation uses one `alert()` call and must not increase the 63 `alertcondition()` plot counts. Future code must keep all plot-producing calls at or below 64.
+- A-12: Parent setup ID arrays for FVG zones and selected entry OBs remain aligned through insertion, FVG midpoint removal and bounded eviction. The pending queue and source-block records retain parent IDs in lockstep with target IDs/types.
 
 ## Release gate
 
