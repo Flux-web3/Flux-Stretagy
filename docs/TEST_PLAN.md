@@ -73,6 +73,9 @@ The cases below are planned validation scenarios, not completed TradingView test
 - B-24: A block created on the current bar is not evaluated for boundary break or expiry on that same bar.
 - B-25: Terminal states are excluded from all later expiry, invalidation, retest and BOS checks.
 - B-26: A breaker source pivot older than the conservative history window is rejected with a dedicated alert and no out-of-buffer indexing.
+- B-27: After retest, a new-direction CHoCH without a BOS does not resolve the setup as continuation.
+- B-28: When far-boundary reclaim coincides with a failed-retest extreme break, invalidation takes precedence and the failed-reversal state is not emitted.
+- B-29: When far-boundary reclaim coincides with a continuation BOS, invalidation takes precedence and the continuation state is not emitted.
 
 ## Mitigation blocks — pending implementation
 - M-01: Identify the target block being mitigated.
