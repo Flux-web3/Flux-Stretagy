@@ -320,7 +320,12 @@ f_associate_ltf_fvgs(array<int> candidateDirections, array<float> candidateTops,
             int candidateConfirmedTime = array.get(candidateConfirmedTimes, candidateIndex)
             bool candidateWasMitigated = array.get(candidateMitigated, candidateIndex)
             bool fullLegContainment = candidateStartTime >= legStartTime and candidateConfirmedTime <= legEndTime
-            bool eligible = candidateDirection == parentDirection and fullLegContainment and not candidateWasMitigated
+            bool alreadyAssociated = false
+            if array.size(projectedBoxes) > 0
+                for existingIndex = 0 to array.size(projectedBoxes) - 1
+                    bool sameAssociation = array.get(projectedSlots, existingIndex) == slot and array.get(projectedSourceConfirmedTimes, existingIndex) == candidateConfirmedTime and array.get(projectedParentIds, existingIndex) == parentSetupId
+                    alreadyAssociated := alreadyAssociated or sameAssociation
+            bool eligible = candidateDirection == parentDirection and fullLegContainment and not candidateWasMitigated and not alreadyAssociated
             if eligible
                 int projectedId = array.get(nextProjectedId, 0)
                 array.set(nextProjectedId, 0, projectedId + 1)
