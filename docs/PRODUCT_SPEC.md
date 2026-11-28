@@ -21,7 +21,7 @@ A Pine Script v6 overlay indicator for multi-market analysis. It connects market
 - The two qualification paths are independently selectable; the default enables both. Option A and Option B are mirrored for bullish and bearish setups.
 - Measure only the first-leg retracement; default 50%, configurable.
 - Scan the first leg for Option A momentum, including FVGs and displacement. For Option B, scan the second leg for its required momentum, including a separately tracked direction-matched FVG/displacement context. Broader imbalance classification remains distinct from the three-candle FVG rule.
-- Project first-leg zones to user-selected lower timeframes as context, never as guaranteed entries.
+- Project the selected parent setup leg's momentum zones to user-selected lower timeframes as context, never as guaranteed entries. The current source has a narrower single-LTF entry-confirmation pass after the selected parent entry OB is reached; it does not yet project every parent zone or support multiple independent LTF/HTF overlays.
 
 ### Breaker blocks — owner definition
 A breaker is the origin zone of a move that actually breaks market structure. A last opposing candle alone does not qualify a block.
@@ -87,7 +87,7 @@ Standard timezone-aware sessions enabled by default, custom settings and a reset
 - Deterministic lifecycle transitions, replay scenarios and readable modular code.
 
 ## Defaults
-All supported markets; swing/internal structure; wick/close breaks separately; swing pivot length 3; active/valid-only display except actionable sweep zones; FVG midpoint mitigation 50%; automatic breaker origin; percent or tick width threshold; standard timezone-aware sessions; user-selected MTF; transparent configurable confluence.
+All supported markets; swing/internal structure; wick/close breaks separately; swing pivot length 3; active/valid-only display except actionable sweep zones; FVG midpoint mitigation 50%; automatic breaker origin; percent or tick width threshold; standard timezone-aware sessions; one configurable LTF entry-confirmation stream (implemented); general user-selected MTF; transparent configurable confluence.
 
 ## Acceptance criteria
 A feature is not release-complete until it has a qualification rule, lifecycle/invalidation rule, confirmation policy, deterministic test scenario, visibility/style control, relevant alert, bounded object behaviour, platform-limit handling and replay evidence.
@@ -96,6 +96,7 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 
 ### Implemented in source (not TradingView-validated)
 - Parent setup qualification has distinct Option A and Option B rules: Option A requires first-leg momentum plus a BOS in either leg; Option B requires no first-leg momentum/BOS, then second-leg momentum plus second-leg BOS and an intact protected second-leg extreme. Entry OB origin is selected from leg one for A and leg two for B.
+- One configurable LTF entry-confirmation pass uses `request.security_lower_tf()` after the parent entry OB is reached. It waits for a fresh short-term liquidity sweep, a confirmed four-pivot LTF sequence, first-leg LTF momentum and a matching BOS in either LTF directional leg. It prefers the matching LTF FVG boundary when the stop-distance filter accepts it, otherwise the parent OB boundary; if neither passes the configured stop-distance limit, it reports the sequence without displaying an entry price.
 - Confirmed chart-timeframe swing pivots and derived internal pivots. Internal pivot length is `max(1, floor(swingPivotLength / 2))`; it is 1 when the swing default is 3.
 - Separate swing/internal HH/HL/LH/LL classification and independent directional state for BOS/CHoCH.
 - Wick and close break conditions are independently recorded. Two-sided swing/internal wick breaches are held as ambiguous, separately alerted, and excluded from bias changes and BOS-dependent logic; close-break events on the same candle remain independently eligible. Hiding swing/internal annotations does not stop detection or alerts. The CHoCH label toggle now hides CHoCH labels only; it does not relabel CHoCH events as BOS or suppress their alert conditions.
@@ -111,7 +112,7 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 - Managed label, pivot, break-event, breaker and FVG collections are bounded.
 
 ### Not implemented
-Developing/provisional events; broader imbalance/displacement classification beyond three-candle FVGs; conventional order/rejection/reclaimed/FVG-associated block families; liquidity levels, sweeps and persistent actionable zones; MTF projection; lower-timeframe context; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; full independent annotation styles.
+Developing/provisional events; broader imbalance/displacement classification beyond three-candle FVGs; conventional order/rejection/reclaimed/FVG-associated block families; liquidity levels, sweeps and persistent actionable zones; general per-module MTF zone projection, multiple selectable HTFs/LTFs and independent timeframe overlays; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; full independent annotation styles. One configurable LTF entry-confirmation pass is implemented, not the broader projection system.
 
 ### Validation status
 The source has been statically reviewed only. It has **not** been compiled in TradingView or tested in Bar Replay. Do not treat static review as proof of compiler acceptance, runtime correctness, alert correctness, or non-repainting behaviour under live data.
