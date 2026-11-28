@@ -344,6 +344,16 @@ alertcondition(firstLegFvgMitigated, "First-leg FVG 50% mitigated", "A first-leg
 alertcondition(not na(lastBullPatternEnd) and bar_index == lastBullPatternEnd + pivotLength, "Bullish double-leg confirmed", "Bullish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 alertcondition(not na(lastBearPatternEnd) and bar_index == lastBearPatternEnd + pivotLength, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 
+
+alertcondition(swWickUp and biasBeforeCurrentBreaks == -1, "Swing bullish wick CHoCH", "Swing bullish wick CHoCH: {{ticker}} {{interval}}")
+alertcondition(swCloseUp and biasBeforeCurrentBreaks == -1, "Swing bullish close CHoCH", "Swing bullish close CHoCH: {{ticker}} {{interval}}")
+alertcondition(swWickDown and biasBeforeCurrentBreaks == 1, "Swing bearish wick CHoCH", "Swing bearish wick CHoCH: {{ticker}} {{interval}}")
+alertcondition(swCloseDown and biasBeforeCurrentBreaks == 1, "Swing bearish close CHoCH", "Swing bearish close CHoCH: {{ticker}} {{interval}}")
+alertcondition(inWickUp and internalBiasBeforeCurrentBreaks == -1, "Internal bullish wick CHoCH", "Internal bullish wick CHoCH: {{ticker}} {{interval}}")
+alertcondition(inCloseUp and internalBiasBeforeCurrentBreaks == -1, "Internal bullish close CHoCH", "Internal bullish close CHoCH: {{ticker}} {{interval}}")
+alertcondition(inWickDown and internalBiasBeforeCurrentBreaks == 1, "Internal bearish wick CHoCH", "Internal bearish wick CHoCH: {{ticker}} {{interval}}")
+alertcondition(inCloseDown and internalBiasBeforeCurrentBreaks == 1, "Internal bearish close CHoCH", "Internal bearish close CHoCH: {{ticker}} {{interval}}")
+
 alertcondition(swWickUp, "Swing bullish wick break", "Swing bullish wick break: {{ticker}} {{interval}}")
 alertcondition(swCloseUp, "Swing bullish close break", "Swing bullish close break: {{ticker}} {{interval}}")
 alertcondition(swWickDown, "Swing bearish wick break", "Swing bearish wick break: {{ticker}} {{interval}}")
