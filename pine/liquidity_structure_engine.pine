@@ -863,6 +863,56 @@ if oneMitigationSourcePivot
             nextLiquidityLevelId += 1
             equalLiquidityPoolCreated := true
 
+// Project only the latest confirmed pivot from each selected higher timeframe.
+// A pivot is registered once by its originating HTF timestamp. The request helper
+// returns [1]-offset source values, so no developing HTF pivot is exposed.
+if barstate.isconfirmed and trackHtf1Liquidity and htf1IsHigher
+    string htf1ClassPrefix = htf1LiquidityClass == "Context only" ? "" : htf1LiquidityClass + " "
+    if not na(htf1HighTime) and (na(lastHtf1HighTime) or htf1HighTime != lastHtf1HighTime)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, htf1HighPrice, 1, htf1ClassPrefix + "HTF 1 High · " + htf1Timeframe, bearColor, showLiquidityReferences and showHtf1Liquidity, showLiquidityLabels and showHtf1Liquidity, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+        lastHtf1HighTime := htf1HighTime
+        htfLiquidityReferenceCreated := true
+    if not na(htf1LowTime) and (na(lastHtf1LowTime) or htf1LowTime != lastHtf1LowTime)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, htf1LowPrice, -1, htf1ClassPrefix + "HTF 1 Low · " + htf1Timeframe, bullColor, showLiquidityReferences and showHtf1Liquidity, showLiquidityLabels and showHtf1Liquidity, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+        lastHtf1LowTime := htf1LowTime
+        htfLiquidityReferenceCreated := true
+
+if barstate.isconfirmed and trackHtf2Liquidity and htf2IsHigher
+    string htf2ClassPrefix = htf2LiquidityClass == "Context only" ? "" : htf2LiquidityClass + " "
+    if not na(htf2HighTime) and (na(lastHtf2HighTime) or htf2HighTime != lastHtf2HighTime)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, htf2HighPrice, 1, htf2ClassPrefix + "HTF 2 High · " + htf2Timeframe, bearColor, showLiquidityReferences and showHtf2Liquidity, showLiquidityLabels and showHtf2Liquidity, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+        lastHtf2HighTime := htf2HighTime
+        htfLiquidityReferenceCreated := true
+    if not na(htf2LowTime) and (na(lastHtf2LowTime) or htf2LowTime != lastHtf2LowTime)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, htf2LowPrice, -1, htf2ClassPrefix + "HTF 2 Low · " + htf2Timeframe, bullColor, showLiquidityReferences and showHtf2Liquidity, showLiquidityLabels and showHtf2Liquidity, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+        lastHtf2LowTime := htf2LowTime
+        htfLiquidityReferenceCreated := true
+
+if barstate.isconfirmed and trackHtf3Liquidity and htf3IsHigher
+    string htf3ClassPrefix = htf3LiquidityClass == "Context only" ? "" : htf3LiquidityClass + " "
+    if not na(htf3HighTime) and (na(lastHtf3HighTime) or htf3HighTime != lastHtf3HighTime)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, htf3HighPrice, 1, htf3ClassPrefix + "HTF 3 High · " + htf3Timeframe, bearColor, showLiquidityReferences and showHtf3Liquidity, showLiquidityLabels and showHtf3Liquidity, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+        lastHtf3HighTime := htf3HighTime
+        htfLiquidityReferenceCreated := true
+    if not na(htf3LowTime) and (na(lastHtf3LowTime) or htf3LowTime != lastHtf3LowTime)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, htf3LowPrice, -1, htf3ClassPrefix + "HTF 3 Low · " + htf3Timeframe, bullColor, showLiquidityReferences and showHtf3Liquidity, showLiquidityLabels and showHtf3Liquidity, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+        lastHtf3LowTime := htf3LowTime
+        htfLiquidityReferenceCreated := true
+
+if barstate.isfirst
+    if trackHtf1Liquidity and not htf1IsHigher
+        f_add_label(bar_index, close, "HTF 1 timeframe must be higher than the chart timeframe", false, false)
+    if trackHtf2Liquidity and not htf2IsHigher
+        f_add_label(bar_index, close, "HTF 2 timeframe must be higher than the chart timeframe", false, false)
+    if trackHtf3Liquidity and not htf3IsHigher
+        f_add_label(bar_index, close, "HTF 3 timeframe must be higher than the chart timeframe", false, false)
+
 // User-defined reference levels are registered once per script run.
 // Their term class is explicit; Context-only custom references cannot anchor a parent setup.
 if barstate.isfirst
@@ -1512,6 +1562,7 @@ if barstate.isconfirmed and array.size(mitigationBoxes) > 0
                     f_add_label(bar_index, sourceDirection == 1 ? sourceTop : sourceBottom, "Mitigation #" + str.tostring(sourceBlockId) + " · mitigated · target " + targetBlockType + " #" + str.tostring(targetBlockId), sourceDirection == 1, false)
 
 alertcondition(equalLiquidityPoolCreated, "Equal high/low liquidity pool created", "A configured equal-high or equal-low liquidity pool was confirmed: {{ticker}} {{interval}}")
+alertcondition(htfLiquidityReferenceCreated, "Confirmed higher-timeframe liquidity level created", "A confirmed HTF swing liquidity level was added to the active reference map: {{ticker}} {{interval}}")
 alertcondition(liquidityWickSweep, "Liquidity wick sweep/reclaim", "A tracked liquidity reference was wicked and reclaimed: {{ticker}} {{interval}}")
 alertcondition(liquidityWickBreakHold, "Liquidity wick break/hold", "Price wicked through a liquidity reference and held beyond it: {{ticker}} {{interval}}")
 alertcondition(liquidityCloseBreakout, "Liquidity close breakout", "A tracked liquidity reference was broken by candle close: {{ticker}} {{interval}}")
