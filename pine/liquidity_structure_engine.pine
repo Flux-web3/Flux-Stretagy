@@ -180,6 +180,10 @@ f_scan_first_leg(int firstBar, int lastBar, int patternEndBar, int patternDirect
 // Swing pivots and classifications.
 float pHigh = ta.pivothigh(high, pivotLength, pivotLength)
 float pLow = ta.pivotlow(low, pivotLength, pivotLength)
+float intermediateLiquidityHigh = ta.pivothigh(high, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
+float intermediateLiquidityLow = ta.pivotlow(low, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
+float longTermLiquidityHigh = ta.pivothigh(high, longTermLiquidityPivotLength, longTermLiquidityPivotLength)
+float longTermLiquidityLow = ta.pivotlow(low, longTermLiquidityPivotLength, longTermLiquidityPivotLength)
 
 var float lastHigh = na
 var float priorHigh = na
@@ -449,6 +453,10 @@ bool trackPreviousDay = input.bool(true, "Previous day high / low", group=G7)
 bool trackPreviousWeek = input.bool(true, "Previous week high / low", group=G7)
 bool trackPreviousMonth = input.bool(true, "Previous month high / low", group=G7)
 bool track52WeekRange = input.bool(true, "52-week high / low", group=G7)
+bool trackIntermediateTermLiquidity = input.bool(true, "Intermediate-term swing highs / lows", group=G7)
+int intermediateLiquidityPivotLength = input.int(20, "Intermediate-term pivot length", minval=5, maxval=100, group=G7)
+bool trackLongTermLiquidity = input.bool(true, "Long-term swing highs / lows", group=G7)
+int longTermLiquidityPivotLength = input.int(50, "Long-term pivot length", minval=10, maxval=200, group=G7)
 bool trackSessionOpens = input.bool(true, "Session opening prices", group=G7)
 bool trackSessionExtremes = input.bool(true, "Completed session highs / lows", group=G7)
 bool trackLondonNewYorkOverlap = input.bool(true, "London / New York overlap", group=G7)
@@ -585,6 +593,22 @@ if oneMitigationSourcePivot
         array.shift(mitigationPivotBars)
         array.shift(mitigationPivotTops)
         array.shift(mitigationPivotBottoms)
+
+// Confirmed intermediate- and long-term swing extremes are independent liquidity pools.
+if barstate.isconfirmed and trackIntermediateTermLiquidity
+    if not na(intermediateLiquidityHigh)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index - intermediateLiquidityPivotLength, intermediateLiquidityHigh, 1, "Intermediate High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+    if not na(intermediateLiquidityLow)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index - intermediateLiquidityPivotLength, intermediateLiquidityLow, -1, "Intermediate Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+if barstate.isconfirmed and trackLongTermLiquidity
+    if not na(longTermLiquidityHigh)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index - longTermLiquidityPivotLength, longTermLiquidityHigh, 1, "Long-term High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
+    if not na(longTermLiquidityLow)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index - longTermLiquidityPivotLength, longTermLiquidityLow, -1, "Long-term Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        nextLiquidityLevelId += 1
 
 // Higher-timeframe references are drawn only when a completed source period rolls.
 if barstate.isconfirmed and dailyReferenceSupported and trackPreviousDay and newDayPeriod
