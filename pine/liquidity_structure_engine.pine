@@ -177,6 +177,31 @@ f_scan_first_leg(int firstBar, int lastBar, int patternEndBar, int patternDirect
                         array.shift(directions)
     created
 
+// First-leg momentum evidence is directional and bounded. A qualifying first leg
+// must contain a three-candle FVG or at least one strong displacement candle.
+f_first_leg_momentum(int firstBar, int lastBar, int direction, int maxScanBars, float atrMultiple, float minBodyShare) =>
+    bool hasDirectionalFvg = false
+    bool hasDirectionalDisplacement = false
+    int scanStart = math.max(math.max(firstBar, lastBar - maxScanBars + 1), bar_index - 4997)
+    if scanStart <= lastBar
+        for candleBar = scanStart to lastBar
+            int offset = bar_index - candleBar
+            float candleBody = math.abs(close[offset] - open[offset])
+            float candleRange = math.max(high[offset] - low[offset], syminfo.mintick)
+            float candleAtr = ta.atr(14)[offset]
+            bool directionalCandle = direction == 1 ? close[offset] > open[offset] : close[offset] < open[offset]
+            bool displacement = directionalCandle and not na(candleAtr) and candleBody >= candleAtr * atrMultiple and candleBody / candleRange >= minBodyShare
+            if displacement
+                hasDirectionalDisplacement := true
+            if candleBar >= firstBar + 2
+                bool bullishGap = low[offset] > high[offset + 2]
+                bool bearishGap = low[offset + 2] > high[offset]
+                if direction == 1 and bullishGap
+                    hasDirectionalFvg := true
+                if direction == -1 and bearishGap
+                    hasDirectionalFvg := true
+    [hasDirectionalFvg, hasDirectionalDisplacement]
+
 // Swing pivots and classifications.
 float pHigh = ta.pivothigh(high, pivotLength, pivotLength)
 float pLow = ta.pivotlow(low, pivotLength, pivotLength)
@@ -1245,12 +1270,22 @@ int maxFirstLegScanBars = input.int(80, "Maximum first-leg bars to scan", minval
 int maxFvgAgeBars = input.int(200, "Maximum FVG age to validate", minval=20, maxval=500, group=G4)
 float retracementRatio = input.float(0.50, "First-leg retracement ratio", minval=0.10, maxval=0.90, step=0.05, group=G4)
 int maxPivotMemory = input.int(12, "Stored confirmed pivots", minval=4, maxval=40, group=G4)
+int maxFirstLegMomentumBars = input.int(200, "Maximum first-leg momentum scan bars", minval=20, maxval=500, group=G4)
+float firstLegDisplacementAtrMultiple = input.float(1.0, "First-leg displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G4)
+float firstLegDisplacementBodyShare = input.float(0.65, "First-leg minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=G4)
+int maxAnchorSweepAgeBars = input.int(500, "Maximum liquidity-sweep age before first leg", minval=20, maxval=5000, group=G4)
 
 var array<int> dlTypes = array.new<int>()
 var array<float> dlPrices = array.new<float>()
 var array<int> dlBars = array.new<int>()
 var int lastBullPatternEnd = na
 var int lastBearPatternEnd = na
+var int lastBullPatternSweepId = na
+var int lastBearPatternSweepId = na
+bool bullishLiquidityAnchoredPattern = false
+bool bearishLiquidityAnchoredPattern = false
+bool bullishFirstLegMomentumQualified = false
+bool bearishFirstLegMomentumQualified = false
 var array<box> firstLegFvgBoxes = array.new<box>()
 var array<int> firstLegFvgIds = array.new<int>()
 var array<int> firstLegFvgCreatedBars = array.new<int>()
@@ -1288,6 +1323,31 @@ if oneNewPivot
         int b3 = array.get(dlBars, n - 1)
         bool bullishSequence = t0 == -1 and t1 == 1 and t2 == -1 and t3 == 1 and v2 > v0 and v2 < v1 and v3 > v1
         bool bearishSequence = t0 == 1 and t1 == -1 and t2 == 1 and t3 == -1 and v2 < v0 and v2 > v1 and v3 < v1
+
+        // The parent pattern must begin at/after a sweep of intermediate- or
+        // long-term sell-side liquidity for bullish setups, or buy-side liquidity
+        // for bearish setups. Newest eligible raid is used; array indices are not stored.
+        int bullishAnchorSweepId = na
+        int bearishAnchorSweepId = na
+        if array.size(actionableSweepIds) > 0
+            for sweepIndex = array.size(actionableSweepIds) - 1 to 0 by -1
+                int candidateSweepId = array.get(actionableSweepIds, sweepIndex)
+                string candidateSweepKind = array.get(actionableSweepSourceKinds, sweepIndex)
+                int candidateSweepDirection = array.get(actionableSweepDirections, sweepIndex)
+                int candidateSweepBar = array.get(actionableSweepCreatedBars, sweepIndex)
+                int candidateSweepState = array.get(actionableSweepStates, sweepIndex)
+                bool candidateSweepFresh = b0 >= candidateSweepBar and b0 - candidateSweepBar <= maxAnchorSweepAgeBars and candidateSweepState != 2 and candidateSweepState != 3
+                bool bullishTermLow = candidateSweepKind == "Intermediate Low" or candidateSweepKind == "Long-term Low"
+                bool bearishTermHigh = candidateSweepKind == "Intermediate High" or candidateSweepKind == "Long-term High"
+                if na(bullishAnchorSweepId) and bullishTermLow and candidateSweepDirection == 1 and candidateSweepFresh
+                    bullishAnchorSweepId := candidateSweepId
+                if na(bearishAnchorSweepId) and bearishTermHigh and candidateSweepDirection == -1 and candidateSweepFresh
+                    bearishAnchorSweepId := candidateSweepId
+
+        [bullFirstLegHasFvg, bullFirstLegHasDisplacement] = f_first_leg_momentum(b0, b1, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+        [bearFirstLegHasFvg, bearFirstLegHasDisplacement] = f_first_leg_momentum(b0, b1, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+        bool bullFirstLegMomentumOk = bullFirstLegHasFvg or bullFirstLegHasDisplacement
+        bool bearFirstLegMomentumOk = bearFirstLegHasFvg or bearFirstLegHasDisplacement
         bool bullBreakInEitherLeg = false
         bool bearBreakInEitherLeg = false
         if array.size(bullBreakBars) > 0
@@ -1312,8 +1372,11 @@ if oneNewPivot
                     bearBreakInEitherLeg := true
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
         // A BOS must occur inside leg one or leg two, not only during the intervening retracement.
-        if bullishSequence and bullBreakInEitherLeg and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
+        if bullishSequence and not na(bullishAnchorSweepId) and bullFirstLegMomentumOk and bullBreakInEitherLeg and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
             lastBullPatternEnd := b3
+            lastBullPatternSweepId := bullishAnchorSweepId
+            bullishLiquidityAnchoredPattern := true
+            bullishFirstLegMomentumQualified := true
             float firstLegRange = v1 - v0
             float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
             float retracePrice = v1 - firstLegRange * retracementRatio
@@ -1323,8 +1386,11 @@ if oneNewPivot
             firstLegBullFvgCreated := createdBullFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
-        if bearishSequence and bearBreakInEitherLeg and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
+        if bearishSequence and not na(bearishAnchorSweepId) and bearFirstLegMomentumOk and bearBreakInEitherLeg and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
             lastBearPatternEnd := b3
+            lastBearPatternSweepId := bearishAnchorSweepId
+            bearishLiquidityAnchoredPattern := true
+            bearishFirstLegMomentumQualified := true
             float firstLegRange = v0 - v1
             float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
             float retracePrice = v1 + firstLegRange * retracementRatio
@@ -1362,6 +1428,8 @@ alertcondition(firstLegBearFvgCreated, "Bearish first-leg FVG created", "Bearish
 alertcondition(firstLegFvgMitigated, "First-leg FVG 50% mitigated", "A first-leg FVG reached 50% mitigation: {{ticker}} {{interval}}")
 alertcondition(not na(lastBullPatternEnd) and bar_index == lastBullPatternEnd + pivotLength, "Bullish double-leg confirmed", "Bullish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 alertcondition(not na(lastBearPatternEnd) and bar_index == lastBearPatternEnd + pivotLength, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
+alertcondition(bullishLiquidityAnchoredPattern, "Bullish liquidity-anchored two-leg setup", "An intermediate/long-term sell-side liquidity sweep, first-leg momentum and two-leg bullish BOS setup confirmed: {{ticker}} {{interval}}")
+alertcondition(bearishLiquidityAnchoredPattern, "Bearish liquidity-anchored two-leg setup", "An intermediate/long-term buy-side liquidity sweep, first-leg momentum and two-leg bearish BOS setup confirmed: {{ticker}} {{interval}}")
 
 
 alertcondition(swWickUpValid and biasBeforeCurrentBreaks != -1, "Swing bullish wick BOS", "Swing bullish wick BOS: {{ticker}} {{interval}}")
