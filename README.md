@@ -32,9 +32,9 @@ Build a configurable TradingView indicator that connects structural events, the 
 
 ## Current implementation
 
-Committed in the Pine scaffold: confirmed swing/internal pivots; swing HH/HL/LH/LL labels; initial BOS/CHoCH classification; separate swing/internal wick and close break flags; basic bullish/bearish double-leg detection from alternating confirmed swing pivots; either-leg swing BOS association within the first-to-fourth pivot interval; and configurable first-leg retracement (default 50%).
+Committed in the Pine scaffold: confirmed swing/internal pivots; swing HH/HL/LH/LL labels; initial BOS/CHoCH classification; separate swing/internal wick and close break flags; basic bullish/bearish double-leg detection from alternating confirmed swing pivots; either-leg swing BOS association within the first-to-fourth pivot interval; and configurable first-leg retracement (default 50%). The first-leg scan also detects bullish/bearish three-candle FVGs, filters gaps already mitigated to 50% within its validation window, and retains active zones until midpoint mitigation.
 
-Not yet implemented: first-leg FVG/imbalance/displacement scanning, MTF projection, breaker/mitigation blocks, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
+Not yet implemented: broader imbalance/displacement classification beyond FVGs, MTF projection, breaker/mitigation blocks, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
 
 **Validation status:** The Pine source has been committed and statically reviewed, but has not been compiled or replay-tested in TradingView. The scaffold is not release-ready.
 
