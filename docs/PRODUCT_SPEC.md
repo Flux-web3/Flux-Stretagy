@@ -87,7 +87,7 @@ Standard timezone-aware sessions enabled by default, custom settings and a reset
 - Deterministic lifecycle transitions, replay scenarios and readable modular code.
 
 ## Defaults
-All supported markets; swing/internal structure; wick/close breaks separately; swing pivot length 3; active/valid-only display except actionable sweep zones; FVG midpoint mitigation 50%; automatic breaker origin; percent or tick width threshold; standard timezone-aware sessions; one configurable LTF entry-confirmation stream (implemented); general user-selected MTF; transparent configurable confluence.
+All supported markets; swing/internal structure; wick/close breaks separately; swing pivot length 3; active/valid-only display except actionable sweep zones; FVG midpoint mitigation 50%; automatic breaker origin; percent or tick width threshold; standard timezone-aware sessions; three configurable HTF liquidity slots (implemented); one configurable LTF entry-confirmation stream (implemented); general per-module MTF projections remain planned; transparent configurable confluence.
 
 ## Acceptance criteria
 A feature is not release-complete until it has a qualification rule, lifecycle/invalidation rule, confirmation policy, deterministic test scenario, visibility/style control, relevant alert, bounded object behaviour, platform-limit handling and replay evidence.
@@ -114,7 +114,7 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 - Managed label, pivot, break-event, breaker and FVG collections are bounded.
 
 ### Not implemented
-Developing/provisional events; broader imbalance/displacement classification beyond three-candle FVGs; conventional order/rejection/reclaimed/FVG-associated block families; general per-module MTF structure/momentum-zone projection, multiple independent timeframe overlays and multiple LTF confirmation streams; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; full independent annotation styles. Three HTF liquidity-reference slots, one configurable LTF entry-confirmation pass, a first-pass liquidity-reference/sweep engine (including equal pools and custom references) and first-pass causal links from breaker/FVG/sweep targets are implemented, not the broader projection system.
+Developing/provisional events; broader imbalance/displacement classification beyond three-candle FVGs; conventional order/rejection/reclaimed/FVG-associated block families; general per-module HTF structure/momentum-zone projection, parent-zone projection to multiple independent LTFs and independent timeframe overlays; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; full independent annotation styles. Three HTF liquidity-reference slots, one configurable LTF entry-confirmation pass, a first-pass liquidity-reference/sweep engine (including equal pools and custom references) and first-pass causal links from breaker/FVG/sweep targets are implemented, not the broader projection system.
 
 ### Validation status
 The source has been statically reviewed only. It has **not** been compiled in TradingView or tested in Bar Replay. Do not treat static review as proof of compiler acceptance, runtime correctness, alert correctness, or non-repainting behaviour under live data.
