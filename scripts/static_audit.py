@@ -105,13 +105,17 @@ def main() -> int:
     if alertconditions > MAX_ALERTCONDITION_CALLS:
         errors.append(
             f"alertcondition call sites ({alertconditions}) exceed "
-            f"{MAX_PLOT_COUNTS}-plot guard"
+            f"{MAX_ALERTCONDITION_CALLS}-call guard"
         )
     if not boxes_match:
         errors.append("indicator declaration or max_boxes_count not found")
         boxes = None
     else:
         boxes = int(boxes_match.group(1))
+        if boxes < MIN_CONFIGURED_BOXES:
+            errors.append(
+                f"max_boxes_count ({boxes}) is below the documented {MIN_CONFIGURED_BOXES}-box budget"
+            )
         if boxes > MAX_DRAWING_BOXES:
             errors.append(
                 f"max_boxes_count ({boxes}) exceeds {MAX_DRAWING_BOXES}"
