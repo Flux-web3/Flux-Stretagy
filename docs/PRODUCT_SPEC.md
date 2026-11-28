@@ -117,6 +117,16 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 - Historical breaker-origin indexing is rejected with its own alert when the pivot anchor exceeds the conservative 4,997-bar history window, preventing an out-of-buffer source-candle reference.
 - Managed label, pivot, break-event, breaker and FVG collections are bounded.
 
+### Next MTF projection scope: independent lower-timeframe parent-leg FVGs
+
+The next implementation increment is three independently configurable lower-timeframe projection slots. Each slot has its own enable, timeframe, tracking and visibility settings. It accepts only a timeframe strictly lower than the chart timeframe; invalid equal/higher selections produce a diagnostic and no projection.
+
+The first supported projected momentum-zone family is the existing three-candle FVG definition only. Bullish: LTF current low > high two LTF candles earlier. Bearish: LTF low two candles earlier > current high. Do not project a generic displacement zone until its price bounds and lifecycle are explicitly defined; the current ATR/body-share displacement test is momentum evidence, not a zone-geometry definition.
+
+Associate projected LTF FVGs only with the actual qualifying parent momentum leg: Option A first leg or Option B second leg. All three LTF candles must be inside that leg's source-time interval. Association happens after parent setup confirmation and carries its parent setup ID; projected zones never qualify or modify the parent setup. FVGs already midpoint-mitigated before parent confirmation are excluded, consistent with the existing parent-chart FVG behavior. Once drawn, the projected zone remains tracked to its 50% midpoint lifecycle. Hidden drawings remain tracked.
+
+Use ordered `request.security_lower_tf()` intrabar arrays, process each source timestamp once and in chronological order, and retain source creation/confirmation times. Use time-based box coordinates. Maintain bounded aligned records and one run-scoped ID sequence across slots, with slot + source confirmation time + parent setup ID as the deduplication key. The same timeframe selected in multiple slots remains separate. The initial combined projected-zone cap is 30 (default 15), preserving a 390/400 configured box budget. These projections are annotations/context only, not entry signals or execution instructions.
+
 ### Not implemented
 Developing/provisional events; broader imbalance classification beyond the current FVG/displacement evidence; conventional order/rejection/reclaimed/FVG-associated block families; generalized per-module timeframe overlays beyond the three shared HTF slots; parent-leg momentum-zone projection to multiple independent LTFs; confluence scoring; broader lineage for future non-FVG momentum-zone types; stable IDs for individual structure pivots/events and future block families; persistent annotation records and preservation workflow; full independent annotation styles. Three shared HTF slots now cover liquidity, swing/internal structure and HTF FVG context; one configurable LTF entry-confirmation pass, first-pass liquidity/sweep processing and causal links from selected entry-OB/breaker/first- and second-leg FVG/actionable-sweep targets are implemented. The generalized MTF/parent-zone projection system remains incomplete.
 
