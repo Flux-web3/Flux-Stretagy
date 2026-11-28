@@ -50,7 +50,7 @@ These checks do not parse, compile or execute Pine. Python tests validate indepe
 | Worst-case planned boxes | 390 |
 | Declared `max_boxes_count` | 400 |
 
-The static audit checks selected lexical, delimiter and resource constraints. Its request-call-site count is a conservative guard, not a count of unique TradingView request contexts. The box budget is a configured worst-case estimate; actual runtime resource and execution-time behaviour still requires chart testing. Pine drawings are script-managed and cannot be click-converted into native user drawings.
+The static audit checks selected lexical, delimiter and resource constraints. Its request-call-site count is a conservative guard, not a count of unique TradingView request contexts. Its plot-producing call-site count is only a regression proxy, not an exact Pine plot-count calculation; series-valued plot arguments can consume additional counts. The current source has 64 `alertcondition()` calls and no other plot-producing calls. The box budget is a configured worst-case estimate; actual runtime resource and execution-time behaviour still requires chart testing. Pine drawings are script-managed and cannot be click-converted into native user drawings.
 
 ## Documentation
 
