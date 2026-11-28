@@ -13,7 +13,7 @@
 - Structure engine: internal/swing pivots, HH/HL/LH/LL, BOS and CHoCH; wick and close events independently.
 - Leg engine: bullish/bearish two-leg sequences; either leg may break structure; first-leg retracement only.
 - Momentum engine: first-leg FVG, imbalance, displacement and configurable momentum zones.
-- Block engine: owner-defined breaker and mitigation blocks plus optional conventional block families.
+- Block engine: owner-defined breaker and mitigation blocks plus optional conventional block families. Breaker origin selection supports automatic full-range-first with wide-range fallback, full-only, last-opposing-only and both; qualifying structure breaks may be swing or internal.
 - Liquidity engine: daily/weekly/monthly and session references; sweep events and persistent actionable sweep zones.
 - MTF engine: user-selected timeframe requests and projections.
 - Entry-context engine: lower-timeframe interaction with first-leg momentum zones and associated liquidity/structure.
@@ -62,8 +62,9 @@ Set maximum active objects per family, bound arrays, reuse/delete drawing handle
 - First-leg retracement calculation at the third pivot with configurable ratio (default 0.50).
 - Bounded pivot and swing-break history arrays.
 - First-leg bullish/bearish FVG scan with bounded history offsets, pre-confirmation mitigation check, active box cap and 50% mitigation cleanup.
+- Breaker-origin scaffold: full swing-pivot candle range by default, configurable maximum width in percent or ticks, last-opposing-candle fallback, optional dual-origin display, swing/internal qualification, bounded block arrays, boundary-break/retest lifecycle, post-break extreme tracking, continuation-BOS and failed-retest reversal alerts.
 
-The current implementation is a first pass. The double-leg detector now scans the first leg for bullish and bearish three-candle FVGs and tracks active zones to 50% mitigation. It does not yet classify broader imbalance/displacement zones or project zones to lower timeframes. TradingView compilation and Bar Replay validation remain outstanding.
+The current implementation is a first pass. The double-leg detector now scans the first leg for bullish and bearish three-candle FVGs and tracks active zones to 50% mitigation. It does not yet classify broader imbalance/displacement zones or project zones to lower timeframes. The breaker implementation currently uses the latest confirmed swing pivot candle as its origin anchor, even when an internal break qualifies it. It does not yet implement causal source-target mitigation-block relationships, block timeout/expiry controls or full independent block-type families. TradingView compilation and Bar Replay validation remain outstanding.
 
 - Internal pivot classification and independent internal directional bias for CHoCH.
 
