@@ -46,6 +46,24 @@ f_add_label(int x, float y, string txt, bool isBull, bool isPivot) =>
     while array.size(managedLabels) > maxLabels
         label.delete(array.shift(managedLabels))
 
+ 
+f_store_ltf_trade_plan_lines(array<line> entryLines, array<line> stopLines, array<line> tp1Lines, array<line> finalLines, int direction, float entryPrice, float stopPrice, float tp1Price, float finalPrice, int maxPlans) =>
+    color directionColor = direction == 1 ? bullColor : bearColor
+    line entryLine = line.new(x1=bar_index, y1=entryPrice, x2=bar_index + 1, y2=entryPrice, xloc=xloc.bar_index, extend=extend.right, color=color.new(pivotColor, 0), style=line.style_dashed, width=1)
+    line stopLine = line.new(x1=bar_index, y1=stopPrice, x2=bar_index + 1, y2=stopPrice, xloc=xloc.bar_index, extend=extend.right, color=color.new(bearColor, 0), style=line.style_solid, width=2)
+    line tp1Line = line.new(x1=bar_index, y1=tp1Price, x2=bar_index + 1, y2=tp1Price, xloc=xloc.bar_index, extend=extend.right, color=color.new(directionColor, 0), style=line.style_dotted, width=2)
+    line finalLine = line.new(x1=bar_index, y1=finalPrice, x2=bar_index + 1, y2=finalPrice, xloc=xloc.bar_index, extend=extend.right, color=color.new(color.orange, 0), style=line.style_solid, width=2)
+    array.push(entryLines, entryLine)
+    array.push(stopLines, stopLine)
+    array.push(tp1Lines, tp1Line)
+    array.push(finalLines, finalLine)
+    while array.size(entryLines) > maxPlans
+        line.delete(array.shift(entryLines))
+        line.delete(array.shift(stopLines))
+        line.delete(array.shift(tp1Lines))
+        line.delete(array.shift(finalLines))
+    array.size(entryLines)
+
 
 
 f_queue_mitigation_target(array<int> targetIds, array<string> targetTypes, array<int> parentSetupIds, array<int> startBars, array<int> retestBars, array<int> approachDirections, int targetId, string targetType, int parentSetupId, int startBar, int retestBar, int approachDirection, int maxPending) =>
@@ -1047,6 +1065,9 @@ bool showEntryTimeframeLabels = input.bool(true, "Show lower-timeframe confirmat
 float entryTimeframeDisplacementAtrMultiple = input.float(1.0, "Lower-timeframe displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G8)
 float entryTimeframeDisplacementBodyShare = input.float(0.65, "Lower-timeframe minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=G8)
 float maxEntryStopDistanceAtr = input.float(2.0, "Maximum preferred entry stop distance (LTF ATR)", minval=0.25, maxval=10.0, step=0.25, group=G8)
+float maxEntryStopLossUnits = input.float(8.0, "Maximum stop loss (pips FX / ticks otherwise)", minval=0.5, maxval=100.0, step=0.5, group=G8, tooltip="Default 8 pips for Forex majors. Applied as a hard maximum to every LTF entry plan; configurable. Non-Forex symbols use minimum ticks.")
+bool showLtfTradePlanLevels = input.bool(true, "Draw LTF entry / stop / target levels", group=G8)
+int maxRetainedLtfTradePlans = input.int(15, "Maximum retained LTF trade plans", minval=1, maxval=15, group=G8, tooltip="Each plan uses four lines. Together with up to 200 liquidity-reference lines, the line budget remains at or below 260 of 300.")
 
 string G9B = "08A · Higher-timeframe directional regime"
 bool enableHtfRegimeFilter = input.bool(true, "Apply strong HTF bias filter", group=G9B, tooltip="A strong HTF trend favours aligned continuation setups. Countertrend setups require an HTF liquidity sweep, a subsequent opposing BOS/CHoCH, and subsequent strong displacement. Countertrend setups are labelled scalp-only.")
@@ -1058,6 +1079,8 @@ float htfMomentumBodyShare = input.float(0.65, "HTF minimum body / range", minva
 bool allowCountertrendScalps = input.bool(true, "Allow exceptional countertrend scalp setups", group=G9B, tooltip="When disabled, all setups against an established strong HTF regime are rejected, even if reversal evidence is present.")
 bool showHtfRegimeDiagnostics = input.bool(true, "Show HTF acceptance / rejection diagnostics", group=G9B, tooltip="Annotates aligned continuation, neutral acceptance, scalp-only countertrend acceptance and HTF-gate rejection reasons.")
 float countertrendStopBufferUnits = input.float(1.5, "Countertrend stop buffer (pips for FX / ticks otherwise)", minval=0.5, maxval=10.0, step=0.5, group=G9B, tooltip="For Forex symbols this is measured in pips; 1–2 pips is the recommended starting range for major pairs. For non-Forex symbols it is measured in minimum ticks. The stop is placed beyond the protected LTF second pivot.")
+float minContinuationFinalTargetR = input.float(10.0, "Minimum continuation final target (R)", minval=1.0, maxval=50.0, step=0.5, group=G9B, tooltip="Non-countertrend final liquidity exits must be at least this many times initial risk. Default 10R.")
+float maxContinuationFinalTargetR = input.float(20.0, "Maximum continuation final target (R)", minval=1.0, maxval=100.0, step=0.5, group=G9B, tooltip="Non-countertrend final liquidity exits must be no farther than this R multiple. Default 20R. The nearest active opposing liquidity level in this range is selected.")
 
 string G9 = "09 · Higher-timeframe liquidity projection"
 int htfLiquidityPivotLength = input.int(3, "Shared HTF swing pivot length", minval=1, maxval=20, group=G9, tooltip="Shared by HTF liquidity and structure pivots. Internal HTF pivot length is max(1, floor(length / 2)).")
@@ -1223,6 +1246,10 @@ string effectiveNewYorkSession = liquiditySessionProfile == "Standard (recommend
 string effectiveNewYorkTimezone = liquiditySessionProfile == "Standard (recommended)" ? "America/New_York" : customNewYorkTimezone
 
 var array<line> liquidityLines = array.new<line>()
+var array<line> ltfTradeEntryLines = array.new<line>()
+var array<line> ltfTradeStopLines = array.new<line>()
+var array<line> ltfTradeTp1Lines = array.new<line>()
+var array<line> ltfTradeFinalTargetLines = array.new<line>()
 var array<int> liquidityLevelIds = array.new<int>()
 var array<float> liquidityLevelPrices = array.new<float>()
 var array<int> liquidityLevelDirections = array.new<int>() // +1 high, -1 low, 0 open: open can be swept either way
@@ -3194,65 +3221,76 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                         bool hasMatchingFvg = not na(matchedFvgSequence)
                         float parentObBoundaryEntry = readyDirection == 1 ? armedEntryObTop : armedEntryObBottom
 
-                        // A countertrend long is protected below its immediate LTF higher-low
-                        // (p2); a countertrend short is protected above its immediate lower-high
-                        // (p2). The buffer is expressed in FX pips or non-FX minimum ticks.
+                        // A countertrend setup uses its immediate protected p2 pivot plus a
+                        // configurable pip/tick buffer. Other setups retain the parent-protected
+                        // stop reference stored with the selected entry OB.
                         float stopBufferPrice = countertrendStopBufferUnits * f_price_base_unit()
                         float rawCountertrendStop = readyDirection == 1 ? p2Price - stopBufferPrice : p2Price + stopBufferPrice
                         float countertrendStopPrice = readyDirection == 1 ? math.floor(rawCountertrendStop / syminfo.mintick) * syminfo.mintick : math.ceil(rawCountertrendStop / syminfo.mintick) * syminfo.mintick
                         float entryStopReference = armedEntryScalpOnly ? countertrendStopPrice : armedEntryStopReference
+                        float maxStopLossPrice = maxEntryStopLossUnits * f_price_base_unit()
+                        float maxAllowedStopDistance = not na(intrabarAtr) ? math.min(intrabarAtr * maxEntryStopDistanceAtr, maxStopLossPrice) : na
                         float stopDistanceFromFvg = readyDirection == 1 ? fvgBoundaryEntry - entryStopReference : entryStopReference - fvgBoundaryEntry
                         float stopDistanceFromOb = readyDirection == 1 ? parentObBoundaryEntry - entryStopReference : entryStopReference - parentObBoundaryEntry
-                        float maxAllowedStopDistance = intrabarAtr * maxEntryStopDistanceAtr
-                        bool fvgBoundaryRiskAcceptable = hasMatchingFvg and not na(intrabarAtr) and stopDistanceFromFvg >= 0 and stopDistanceFromFvg <= maxAllowedStopDistance
-                        bool parentObRiskAcceptable = not na(intrabarAtr) and stopDistanceFromOb >= 0 and stopDistanceFromOb <= maxAllowedStopDistance
+                        bool fvgBoundaryRiskAcceptable = hasMatchingFvg and not na(maxAllowedStopDistance) and stopDistanceFromFvg > 0 and stopDistanceFromFvg <= maxAllowedStopDistance
+                        bool parentObRiskAcceptable = not na(maxAllowedStopDistance) and stopDistanceFromOb > 0 and stopDistanceFromOb <= maxAllowedStopDistance
                         float selectedEntryPrice = fvgBoundaryRiskAcceptable ? fvgBoundaryEntry : parentObRiskAcceptable ? parentObBoundaryEntry : na
-                        float countertrendEntryRisk = na(selectedEntryPrice) ? na : readyDirection == 1 ? selectedEntryPrice - countertrendStopPrice : countertrendStopPrice - selectedEntryPrice
-                        bool countertrendStopValid = not na(countertrendEntryRisk) and countertrendEntryRisk > 0 and countertrendStopPrice > 0
-                        float countertrendFirstTarget = countertrendStopValid ? (readyDirection == 1 ? selectedEntryPrice + countertrendEntryRisk * 3.0 : selectedEntryPrice - countertrendEntryRisk * 3.0) : na
+                        float initialRisk = na(selectedEntryPrice) ? na : readyDirection == 1 ? selectedEntryPrice - entryStopReference : entryStopReference - selectedEntryPrice
+                        bool stopValid = not na(initialRisk) and initialRisk > 0 and initialRisk <= maxStopLossPrice and initialRisk <= maxAllowedStopDistance and entryStopReference > 0
+                        float firstTargetPrice = stopValid ? (readyDirection == 1 ? selectedEntryPrice + initialRisk * 3.0 : selectedEntryPrice - initialRisk * 3.0) : na
+                        bool continuationExitRangeValid = maxContinuationFinalTargetR >= minContinuationFinalTargetR and minContinuationFinalTargetR >= 1.0
 
-                        // The final objective must be an active, untaken opposing liquidity
-                        // reference beyond the 3R first target. Structure pivots alone are not
-                        // treated as the final liquidity target.
-                        float scalpFinalTargetPrice = na
-                        int scalpFinalTargetId = na
-                        string scalpFinalTargetKind = ""
+                        // Countertrend exits use the nearest active opposing liquidity beyond
+                        // TP1. Other entries require a liquidity level whose reward/risk lies
+                        // inside the configured 10R–20R continuation exit band.
+                        float finalTargetPrice = na
+                        int finalTargetId = na
+                        string finalTargetKind = ""
+                        float finalTargetR = na
                         float nearestFinalTargetDistance = na
-                        if armedEntryScalpOnly and countertrendStopValid and not na(countertrendFirstTarget)
-                            if array.size(liquidityLevelIds) > 0
-                                for targetIndex = 0 to array.size(liquidityLevelIds) - 1
-                                    bool targetStillActive = array.get(liquidityLevelStates, targetIndex) == 0
-                                    bool opposingLiquidity = array.get(liquidityLevelDirections, targetIndex) == readyDirection
-                                    if targetStillActive and opposingLiquidity
-                                        float candidateTargetPrice = array.get(liquidityLevelPrices, targetIndex)
-                                        bool targetBeyondFirstTarget = readyDirection == 1 ? candidateTargetPrice > countertrendFirstTarget : candidateTargetPrice < countertrendFirstTarget
-                                        bool targetBeyondCurrentPrice = readyDirection == 1 ? candidateTargetPrice > intrabarClose : candidateTargetPrice < intrabarClose
-                                        if targetBeyondFirstTarget and targetBeyondCurrentPrice
-                                            float targetDistanceFromFirstTarget = math.abs(candidateTargetPrice - countertrendFirstTarget)
-                                            if na(nearestFinalTargetDistance) or targetDistanceFromFirstTarget < nearestFinalTargetDistance
-                                                scalpFinalTargetPrice := candidateTargetPrice
-                                                scalpFinalTargetId := array.get(liquidityLevelIds, targetIndex)
-                                                scalpFinalTargetKind := array.get(liquidityLevelKinds, targetIndex)
-                                                nearestFinalTargetDistance := targetDistanceFromFirstTarget
+                        if stopValid and not na(firstTargetPrice) and (armedEntryScalpOnly or continuationExitRangeValid) and array.size(liquidityLevelIds) > 0
+                            for targetIndex = 0 to array.size(liquidityLevelIds) - 1
+                                bool targetStillActive = array.get(liquidityLevelStates, targetIndex) == 0
+                                bool opposingLiquidity = array.get(liquidityLevelDirections, targetIndex) == readyDirection
+                                if targetStillActive and opposingLiquidity
+                                    float candidateTargetPrice = array.get(liquidityLevelPrices, targetIndex)
+                                    bool targetBeyondFirstTarget = readyDirection == 1 ? candidateTargetPrice > firstTargetPrice : candidateTargetPrice < firstTargetPrice
+                                    bool targetBeyondCurrentPrice = readyDirection == 1 ? candidateTargetPrice > intrabarClose : candidateTargetPrice < intrabarClose
+                                    float candidateReward = math.abs(candidateTargetPrice - selectedEntryPrice)
+                                    float candidateRewardR = candidateReward / initialRisk
+                                    bool targetRInRange = armedEntryScalpOnly or (candidateRewardR >= minContinuationFinalTargetR and candidateRewardR <= maxContinuationFinalTargetR)
+                                    if targetBeyondFirstTarget and targetBeyondCurrentPrice and targetRInRange
+                                        if na(nearestFinalTargetDistance) or candidateReward < nearestFinalTargetDistance
+                                            finalTargetPrice := candidateTargetPrice
+                                            finalTargetId := array.get(liquidityLevelIds, targetIndex)
+                                            finalTargetKind := array.get(liquidityLevelKinds, targetIndex)
+                                            finalTargetR := candidateRewardR
+                                            nearestFinalTargetDistance := candidateReward
 
-                        bool countertrendPlanValid = countertrendStopValid and not na(countertrendFirstTarget) and not na(scalpFinalTargetPrice)
-                        float acceptedEntryPrice = armedEntryScalpOnly and not countertrendPlanValid ? na : selectedEntryPrice
+                        bool finalExitConfigurationValid = armedEntryScalpOnly or continuationExitRangeValid
+                        bool tradePlanValid = stopValid and not na(firstTargetPrice) and not na(finalTargetPrice) and finalExitConfigurationValid
+                        float acceptedEntryPrice = tradePlanValid ? selectedEntryPrice : na
                         entryLtfPatternReady := true
 
                         entryLtfLastConfirmedParentObId := armedEntryObId
-                        if showEntryTimeframeLabels
-                            if not na(acceptedEntryPrice)
-                                string scalpPlanLabel = armedEntryScalpOnly ? " · SL " + str.tostring(countertrendStopPrice, format.mintick) + " (immediate " + (readyDirection == 1 ? "LTF low" : "LTF high") + " ± buffer) · TP1 3R " + str.tostring(countertrendFirstTarget, format.mintick) + " · final liquidity " + scalpFinalTargetKind + " #" + str.tostring(scalpFinalTargetId) + " @ " + str.tostring(scalpFinalTargetPrice, format.mintick) : ""
-                                f_add_label(bar_index, acceptedEntryPrice, (readyDirection == 1 ? "Bull " : "Bear ") + (armedEntryScalpOnly ? "COUNTERTREND SCALP-ONLY · " : "") + "LTF liquidity grab → momentum → 2 legs → short-term BOS · parent setup #" + str.tostring(armedEntryParentSetupId) + " · parent OB #" + str.tostring(armedEntryObId) + (fvgBoundaryRiskAcceptable ? " · LTF FVG boundary" : " · parent OB boundary") + " · entry " + str.tostring(acceptedEntryPrice, format.mintick) + scalpPlanLabel, readyDirection == 1, false)
-                            else if armedEntryScalpOnly and not countertrendStopValid
-                                f_add_label(bar_index, close, "Countertrend LTF sequence confirmed but the immediate-pivot stop is invalid relative to the selected entry · no scalp entry", readyDirection == 1, false)
-                            else if armedEntryScalpOnly and na(scalpFinalTargetPrice)
-                                f_add_label(bar_index, close, "Countertrend LTF sequence confirmed · TP1 is 3R, but no active opposing liquidity level exists beyond TP1 · no scalp entry", readyDirection == 1, false)
-                            else
-                                f_add_label(bar_index, close, "LTF sequence confirmed but candidate entry exceeds maximum stop-distance filter", readyDirection == 1, false)
+                        if showLtfTradePlanLevels and tradePlanValid
+                            f_store_ltf_trade_plan_lines(ltfTradeEntryLines, ltfTradeStopLines, ltfTradeTp1Lines, ltfTradeFinalTargetLines, readyDirection, acceptedEntryPrice, entryStopReference, firstTargetPrice, finalTargetPrice, maxRetainedLtfTradePlans)
 
-                        string ltfEntryOutcome = na(selectedEntryPrice) ? "No entry price: both the LTF FVG and parent entry-OB boundaries failed the stop-distance filter." : armedEntryScalpOnly and not countertrendStopValid ? "No scalp entry: the immediate LTF protected pivot plus configured pip/tick buffer does not produce a valid positive risk distance from the candidate entry." : armedEntryScalpOnly and na(scalpFinalTargetPrice) ? "No scalp entry: TP1 is fixed at 3R, but no active unconsumed opposing liquidity level exists beyond TP1 for the final target." : armedEntryScalpOnly ? "COUNTERTREND SCALP PLAN | entry " + str.tostring(acceptedEntryPrice, format.mintick) + " | stop " + str.tostring(countertrendStopPrice, format.mintick) + " beyond immediate LTF " + (readyDirection == 1 ? "higher-low" : "lower-high") + " | TP1 3R " + str.tostring(countertrendFirstTarget, format.mintick) + " | final liquidity target " + scalpFinalTargetKind + " #" + str.tostring(scalpFinalTargetId) + " @ " + str.tostring(scalpFinalTargetPrice, format.mintick) + "." : "Entry candidate " + str.tostring(acceptedEntryPrice, format.mintick) + (fvgBoundaryRiskAcceptable ? " (LTF FVG boundary)." : " (parent entry-OB boundary).")
-                        string ltfAlertMessage = (readyDirection == 1 ? "Bullish" : "Bearish") + " lower-timeframe structure confirmation | " + syminfo.ticker + " | chart timeframe " + timeframe.period + " | entry timeframe " + entryLowerTimeframe + " | parent setup #" + str.tostring(armedEntryParentSetupId) + " | " + (armedEntryObLegNumber == 2 ? "Option B second-leg entry OB #" : "Option A first-leg entry OB #") + str.tostring(armedEntryObId) + (armedEntryScalpOnly ? " | COUNTERTREND SCALP-ONLY" : "") + " | parent sweep #" + str.tostring(armedEntrySweepId) + " | " + ltfEntryOutcome + " Analytical confirmation only; no trade was executed."
+                        if showEntryTimeframeLabels
+                            if tradePlanValid
+                                string tradePlanLabel = (armedEntryScalpOnly ? "COUNTERTREND SCALP-ONLY" : "HTF-ALIGNED / NEUTRAL ENTRY") + " · SL " + str.tostring(entryStopReference, format.mintick) + " · TP1 3R " + str.tostring(firstTargetPrice, format.mintick) + " · final liquidity " + finalTargetKind + " #" + str.tostring(finalTargetId) + " @ " + str.tostring(finalTargetPrice, format.mintick) + " (" + str.tostring(finalTargetR, "#.0") + "R)"
+                                f_add_label(bar_index, acceptedEntryPrice, (readyDirection == 1 ? "Bull " : "Bear ") + tradePlanLabel + " · entry " + str.tostring(acceptedEntryPrice, format.mintick), readyDirection == 1, false)
+                            else if not stopValid
+                                f_add_label(bar_index, close, "LTF sequence confirmed but selected entry exceeds the " + str.tostring(maxEntryStopLossUnits, "#.0") + " pip/tick maximum stop-loss cap or has invalid stop placement · no entry", readyDirection == 1, false)
+                            else if not finalExitConfigurationValid
+                                f_add_label(bar_index, close, "LTF sequence confirmed but minimum final R must be less than or equal to maximum final R · no entry", readyDirection == 1, false)
+                            else if armedEntryScalpOnly
+                                f_add_label(bar_index, close, "Countertrend LTF sequence confirmed · no active opposing liquidity level beyond TP1 · no scalp entry", readyDirection == 1, false)
+                            else
+                                f_add_label(bar_index, close, "LTF sequence confirmed · no active opposing liquidity target in the " + str.tostring(minContinuationFinalTargetR, "#.0") + "R–" + str.tostring(maxContinuationFinalTargetR, "#.0") + "R exit range · no entry", readyDirection == 1, false)
+
+                        string ltfEntryOutcome = not stopValid ? "No entry: selected stop is invalid or exceeds the hard maximum of " + str.tostring(maxEntryStopLossUnits, "#.0") + " pips/ticks (also subject to the LTF ATR limit)." : not finalExitConfigurationValid ? "No entry: continuation final-exit R range is invalid; maximum must be greater than or equal to minimum." : na(finalTargetPrice) and armedEntryScalpOnly ? "No scalp entry: no active, unconsumed opposing liquidity level exists beyond TP1." : na(finalTargetPrice) ? "No entry: no active, unconsumed opposing liquidity target exists in the configured " + str.tostring(minContinuationFinalTargetR, "#.0") + "R–" + str.tostring(maxContinuationFinalTargetR, "#.0") + "R range." : "Entry " + str.tostring(acceptedEntryPrice, format.mintick) + " | stop " + str.tostring(entryStopReference, format.mintick) + " | initial risk " + str.tostring(initialRisk, format.mintick) + " (" + str.tostring(initialRisk / f_price_base_unit(), "#.0") + " pips/ticks) | TP1 3R " + str.tostring(firstTargetPrice, format.mintick) + " | final liquidity " + finalTargetKind + " #" + str.tostring(finalTargetId) + " @ " + str.tostring(finalTargetPrice, format.mintick) + " (" + str.tostring(finalTargetR, "#.0") + "R)."
+                        string ltfAlertMessage = (readyDirection == 1 ? "Bullish" : "Bearish") + " lower-timeframe structure confirmation | " + syminfo.ticker + " | chart timeframe " + timeframe.period + " | entry timeframe " + entryLowerTimeframe + " | parent setup #" + str.tostring(armedEntryParentSetupId) + " | " + (armedEntryObLegNumber == 2 ? "Option B second-leg entry OB #" : "Option A first-leg entry OB #") + str.tostring(armedEntryObId) + (armedEntryScalpOnly ? " | COUNTERTREND SCALP-ONLY" : " | CONTINUATION / NEUTRAL") + " | parent sweep #" + str.tostring(armedEntrySweepId) + " | " + ltfEntryOutcome + " Analytical confirmation only; no trade was executed."
                         alert(ltfAlertMessage, alert.freq_all)
                         armedEntryDirection := 0
                         armedEntrySweepId := na
