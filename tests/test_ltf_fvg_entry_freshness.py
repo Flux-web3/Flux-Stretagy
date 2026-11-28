@@ -75,7 +75,7 @@ class LtfFvgEntryFreshnessTests(unittest.TestCase):
         bullish = FvgEntryCandidate(10, 1, 1.1050)
         bearish = FvgEntryCandidate(10, -1, 1.1100)
         retained = retire_touched_candidates([bullish, bearish], 11, 1.1050, 1.1000)
-        self.assertEqual(retained, [bullish])
+        self.assertEqual(retained, [bearish])
 
     def test_pine_removes_all_parallel_fvg_fields_together(self):
         source_path = Path(__file__).resolve().parents[1] / "pine" / "liquidity_structure_engine.pine"
