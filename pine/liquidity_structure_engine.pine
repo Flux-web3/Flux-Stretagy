@@ -101,8 +101,6 @@ var bool highCloseDone = false
 var bool lowWickDone = false
 var bool lowCloseDone = false
 var int swingBias = 0
-var int lastBullBreakBar = na
-var int lastBearBreakBar = na
 var array<int> bullBreakBars = array.new<int>()
 var array<int> bearBreakBars = array.new<int>()
 
@@ -125,20 +123,20 @@ if not na(pLow)
         f_add_label(bar_index - pivotLength, pLow, tag, true, true)
 
 // Separate event booleans; wick and close may both occur on one candle.
-bool swWickUp = showSwing and not na(lastHigh) and not highWickDone and high > lastHigh
-bool swCloseUp = showSwing and not na(lastHigh) and not highCloseDone and close > lastHigh
-bool swWickDown = showSwing and not na(lastLow) and not lowWickDone and low < lastLow
-bool swCloseDown = showSwing and not na(lastLow) and not lowCloseDone and close < lastLow
+bool swWickUp = not na(lastHigh) and not highWickDone and high > lastHigh
+bool swCloseUp = not na(lastHigh) and not highCloseDone and close > lastHigh
+bool swWickDown = not na(lastLow) and not lowWickDone and low < lastLow
+bool swCloseDown = not na(lastLow) and not lowCloseDone and close < lastLow
 int biasBeforeCurrentBreaks = swingBias
 
 if swWickUp
-    lastBullBreakBar := bar_index
     array.push(bullBreakBars, bar_index)
     if array.size(bullBreakBars) > maxBreakMemory
         array.shift(bullBreakBars)
     highWickDone := true
-    string eventText = biasBeforeCurrentBreaks == -1 and showChoch ? "Wick CHoCH ↑" : "Wick BOS ↑"
-    f_add_label(bar_index, high, eventText, true, false)
+    if showSwing and showWickBreaks
+        string eventText = biasBeforeCurrentBreaks == -1 and showChoch ? "Wick CHoCH ↑" : "Wick BOS ↑"
+        f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swCloseUp
     lastBullBreakBar := bar_index
@@ -146,17 +144,18 @@ if swCloseUp
     if array.size(bullBreakBars) > maxBreakMemory
         array.shift(bullBreakBars)
     highCloseDone := true
-    string eventText = biasBeforeCurrentBreaks == -1 and showChoch ? "Close CHoCH ↑" : "Close BOS ↑"
-    f_add_label(bar_index, high, eventText, true, false)
+    if showSwing and showCloseBreaks
+        string eventText = biasBeforeCurrentBreaks == -1 and showChoch ? "Close CHoCH ↑" : "Close BOS ↑"
+        f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swWickDown
-    lastBearBreakBar := bar_index
     array.push(bearBreakBars, bar_index)
     if array.size(bearBreakBars) > maxBreakMemory
         array.shift(bearBreakBars)
     lowWickDone := true
-    string eventText = biasBeforeCurrentBreaks == 1 and showChoch ? "Wick CHoCH ↓" : "Wick BOS ↓"
-    f_add_label(bar_index, low, eventText, false, false)
+    if showSwing and showWickBreaks
+        string eventText = biasBeforeCurrentBreaks == 1 and showChoch ? "Wick CHoCH ↓" : "Wick BOS ↓"
+        f_add_label(bar_index, low, eventText, false, false)
     swingBias := -1
 if swCloseDown
     lastBearBreakBar := bar_index
@@ -164,8 +163,9 @@ if swCloseDown
     if array.size(bearBreakBars) > maxBreakMemory
         array.shift(bearBreakBars)
     lowCloseDone := true
-    string eventText = biasBeforeCurrentBreaks == 1 and showChoch ? "Close CHoCH ↓" : "Close BOS ↓"
-    f_add_label(bar_index, low, eventText, false, false)
+    if showSwing and showCloseBreaks
+        string eventText = biasBeforeCurrentBreaks == 1 and showChoch ? "Close CHoCH ↓" : "Close BOS ↓"
+        f_add_label(bar_index, low, eventText, false, false)
     swingBias := -1
 
 // Internal structure uses a shorter pivot window and independent break state.
@@ -189,26 +189,26 @@ if not na(iLow)
     iLowWickDone := false
     iLowCloseDone := false
 
-bool inWickUp = showInternal and not na(lastIHigh) and not iHighWickDone and high > lastIHigh
-bool inCloseUp = showInternal and not na(lastIHigh) and not iHighCloseDone and close > lastIHigh
-bool inWickDown = showInternal and not na(lastILow) and not iLowWickDone and low < lastILow
-bool inCloseDown = showInternal and not na(lastILow) and not iLowCloseDone and close < lastILow
+bool inWickUp = not na(lastIHigh) and not iHighWickDone and high > lastIHigh
+bool inCloseUp = not na(lastIHigh) and not iHighCloseDone and close > lastIHigh
+bool inWickDown = not na(lastILow) and not iLowWickDone and low < lastILow
+bool inCloseDown = not na(lastILow) and not iLowCloseDone and close < lastILow
 
 if inWickUp
     iHighWickDone := true
-    if showWickBreaks
+    if showInternal and showWickBreaks
         f_add_label(bar_index, high, "Internal wick BOS ↑", true, false)
 if inCloseUp
     iHighCloseDone := true
-    if showCloseBreaks
+    if showInternal and showCloseBreaks
         f_add_label(bar_index, high, "Internal close BOS ↑", true, false)
 if inWickDown
     iLowWickDone := true
-    if showWickBreaks
+    if showInternal and showWickBreaks
         f_add_label(bar_index, low, "Internal wick BOS ↓", false, false)
 if inCloseDown
     iLowCloseDone := true
-    if showCloseBreaks
+    if showInternal and showCloseBreaks
         f_add_label(bar_index, low, "Internal close BOS ↓", false, false)
 
 
