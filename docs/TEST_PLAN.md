@@ -259,7 +259,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - A-11: Dynamic HTF context and LTF confirmation use 6 `alert()` call sites and must not increase the 64 `alertcondition()` plot counts. Both use the **Any alert() function call** alert condition; future code must keep all plot-producing calls at or below 64.
 - A-12: Parent setup ID arrays for FVG zones and selected entry OBs remain aligned through insertion, FVG midpoint removal and bounded eviction. The pending queue and source-block records retain parent IDs in lockstep with target IDs/types.
 - A-13: The 390-box worst-case configured total remains below the 400-box declaration: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation source + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG + 30 projected LTF FVG.
-- A-14: The source remains at 12 `request.security()` and four `request.security_lower_tf()` call sites; 3 × 22 HTF fields + 8 prior-period scalar requests + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 104 combined tuple elements.
+- A-14: The source remains at 12 `request.security()` and four `request.security_lower_tf()` call sites; 3 × 22 HTF context fields + 3 HTF regime fields + 8 prior-period scalar requests + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 104 combined tuple elements.
 - A-15: The source remains at 64 `alertcondition()` plot counts and 6 dynamic `alert()` call sites; dynamic `alert()` calls do not add plot counts.
 - A-16: All nine HTF FVG arrays (box handle plus ID, slot, direction, top, bottom, midpoint, host creation bar and source confirmation time) remain aligned during insertion, oldest-record eviction and midpoint removal.
 
@@ -288,7 +288,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - P-22: Projected FVG alerts do not alter the existing LTF entry-confirmation alert or claim that a trade was executed.
 - P-23: Existing Option A/Option B qualification, entry-OB selection, parent sweep requirement and protected Option B extreme remain unchanged.
 - P-24: Displacement candle-body/ATR evidence is not converted into a drawable zone until zone bounds and lifecycle semantics are defined.
-- P-25: Static source audit confirms 12 `request.security()` call sites, four `request.security_lower_tf()` call sites, 104 combined tuple elements (80 existing + three seven-field LTF tuples), and a configured 390/400 worst-case box budget. The repository static audit guards selected lexical and resource invariants; TradingView compilation and chart execution remain required.
+- P-25: Static source audit confirms 12 `request.security()` call sites, four `request.security_lower_tf()` call sites, 104 combined tuple elements (80 existing + three seven-field LTF tuples + three HTF regime fields), and a configured 390/400 worst-case box budget. The repository static audit guards selected lexical and resource invariants; TradingView compilation and chart execution remain required.
 - P-26: The candidate-ledger input tooltip discloses that lower-timeframe intrabar availability is plan-limited and that `calc_bars_count=100000` is not a guarantee of complete history; the bounded ledger does not imply unlimited coverage.
 - P-27: Timestamp deduplication prevents duplicate processing but does not claim immutable provider intrabars; historical/realtime/reload differences are disclosed and checked through chart inspection and live/reload comparison.
 
