@@ -1551,6 +1551,43 @@ if oneNewPivot
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · LH retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", false, true)
 
+// First-leg origin order blocks remain active until a price return, far-boundary
+// invalidation or expiry. The source sweep ID is retained independently.
+if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
+    for entryObIndex = array.size(firstLegEntryObBoxes) - 1 to 0 by -1
+        int entryObState = array.get(firstLegEntryObStates, entryObIndex)
+        int entryObId = array.get(firstLegEntryObIds, entryObIndex)
+        int entryObSweepId = array.get(firstLegEntryObParentSweepIds, entryObIndex)
+        int entryObDirection = array.get(firstLegEntryObDirections, entryObIndex)
+        int entryObCreatedBar = array.get(firstLegEntryObCreatedBars, entryObIndex)
+        float entryObTop = array.get(firstLegEntryObTops, entryObIndex)
+        float entryObBottom = array.get(firstLegEntryObBottoms, entryObIndex)
+        if entryObState == 0 and bar_index > entryObCreatedBar
+            bool entryObExpired = bar_index - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
+            bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? low < entryObBottom : close < entryObBottom) : (blockBreakRule == "Wick" ? high > entryObTop : close > entryObTop)
+            bool entryObTouched = low <= entryObTop and high >= entryObBottom
+            if entryObInvalidated
+                array.set(firstLegEntryObStates, entryObIndex, 2)
+                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                firstLegEntryObInvalidated := true
+                if showDoubleLegs
+                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, "First-leg OB #" + str.tostring(entryObId) + " · invalidated · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+            else if entryObTouched
+                array.set(firstLegEntryObStates, entryObIndex, 1)
+                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                firstLegEntryObRetested := true
+                if showDoubleLegs
+                    f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, "First-leg OB #" + str.tostring(entryObId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+            else if entryObExpired
+                array.set(firstLegEntryObStates, entryObIndex, 3)
+                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                firstLegEntryObExpired := true
+                if showDoubleLegs
+                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, "First-leg OB #" + str.tostring(entryObId) + " · expired · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+
 bool firstLegFvgMitigated = false
 // Active first-leg FVG zones remain visible until 50% mitigation. Delete in reverse
 // index order so array removals do not shift entries that are still to be checked.
@@ -1575,6 +1612,10 @@ if barstate.isconfirmed and array.size(firstLegFvgBoxes) > 0
 
 alertcondition(firstLegBullFvgCreated, "Bullish first-leg FVG created", "Bullish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(firstLegBearFvgCreated, "Bearish first-leg FVG created", "Bearish first-leg FVG detected: {{ticker}} {{interval}}")
+alertcondition(firstLegEntryObCreated, "First-leg origin order block created", "A liquidity-anchored two-leg setup created a first-leg origin order block: {{ticker}} {{interval}}")
+alertcondition(firstLegEntryObRetested, "First-leg origin order block reached", "Price returned to a first-leg origin order block entry zone: {{ticker}} {{interval}}")
+alertcondition(firstLegEntryObInvalidated, "First-leg origin order block invalidated", "Price broke the far boundary of a first-leg origin order block: {{ticker}} {{interval}}")
+alertcondition(firstLegEntryObExpired, "First-leg origin order block expired", "A first-leg origin order block expired without a retest: {{ticker}} {{interval}}")
 alertcondition(firstLegFvgMitigated, "First-leg FVG 50% mitigated", "A first-leg FVG reached 50% mitigation: {{ticker}} {{interval}}")
 alertcondition(not na(lastBullPatternEnd) and bar_index == lastBullPatternEnd + pivotLength, "Bullish double-leg confirmed", "Bullish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 alertcondition(not na(lastBearPatternEnd) and bar_index == lastBearPatternEnd + pivotLength, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
