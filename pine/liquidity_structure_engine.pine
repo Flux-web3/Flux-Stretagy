@@ -2844,7 +2844,17 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
             bool optionBProtectedBroken = entryObLegNumber == 2 and not na(entryObProtectedExtreme) and (entryObDirection == 1 ? low < entryObProtectedExtreme : high > entryObProtectedExtreme)
             bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? low < entryObBottom : close < entryObBottom) : (blockBreakRule == "Wick" ? high > entryObTop : close > entryObTop)
             bool entryObTouched = low <= entryObTop and high >= entryObBottom
-            if optionBProtectedBroken
+            if entryObExpired
+                // Once the configured lifetime has elapsed, the block is no
+                // longer eligible for a late retest or invalidation event.
+                array.set(firstLegEntryObStates, entryObIndex, 3)
+                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
+                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                firstLegEntryObExpired := true
+                if showDoubleLegs
+                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · expired without a timely retest · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+            else if optionBProtectedBroken
                 array.set(firstLegEntryObStates, entryObIndex, 2)
                 array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
                 box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
@@ -2873,14 +2883,6 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                 mitigationPendingOverflow := mitigationPendingOverflow or entryObQueueOverflow
                 if showDoubleLegs
                     f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
-            else if entryObExpired
-                array.set(firstLegEntryObStates, entryObIndex, 3)
-                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
-                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
-                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
-                firstLegEntryObExpired := true
-                if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · expired · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
 
 // Lower-timeframe entry engine.
 if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 0
