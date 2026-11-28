@@ -364,6 +364,7 @@ if barstate.isconfirmed and not na(pLow)
 
 // One block per latest confirmed swing-origin level. Swing or internal structure breaks qualify; wick and close events on one bar create once.
 // max_bars_back is 5000; keep source-candle history offsets within a conservative 4997-bar window.
+// Opposing-candle fallback scans only candles after the swing pivot and before the break.
 bool bullishBreakerTrigger = barstate.isconfirmed and (swWickUpValid or swCloseUp or inWickUpValid or inCloseUp) and not bullBlockCreatedForHigh and not na(lastLowBar) and lastLowBar < bar_index
 if bullishBreakerTrigger and bar_index - lastLowBar > 4997
     breakerOriginUnavailable := true
@@ -376,7 +377,7 @@ if bullishBreakerTrigger and bar_index - lastLowBar <= 4997
     float fullBottom = low[originOffset]
     float fullRange = fullTop - fullBottom
     float measuredRange = blockRangeUnit == "Ticks" ? fullRange / syminfo.mintick : fullRange / math.max(math.abs(close[originOffset]), syminfo.mintick) * 100.0
-    int searchLimit = math.min(originOffset, maxBlockScanBars)
+    int searchLimit = math.min(math.max(originOffset - 1, 0), maxBlockScanBars)
     int opposingOffset = na
     if searchLimit >= 1
         for scanOffset = 1 to searchLimit
@@ -417,7 +418,7 @@ if bearishBreakerTrigger and bar_index - lastHighBar <= 4997
     float fullBottom = low[originOffset]
     float fullRange = fullTop - fullBottom
     float measuredRange = blockRangeUnit == "Ticks" ? fullRange / syminfo.mintick : fullRange / math.max(math.abs(close[originOffset]), syminfo.mintick) * 100.0
-    int searchLimit = math.min(originOffset, maxBlockScanBars)
+    int searchLimit = math.min(math.max(originOffset - 1, 0), maxBlockScanBars)
     int opposingOffset = na
     if searchLimit >= 1
         for scanOffset = 1 to searchLimit
