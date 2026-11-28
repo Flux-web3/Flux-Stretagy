@@ -475,6 +475,50 @@ bool actionableSweepExpired = false
 bool actionableSweepOverflow = false
 bool liquidityLevelOverflow = false
 
+// Completed higher-timeframe references use the prior confirmed source period.
+// The [1] offset with lookahead_on avoids leaking the still-forming D/W/M candle.
+float previousDayHigh = request.security(syminfo.tickerid, "D", high[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float previousDayLow = request.security(syminfo.tickerid, "D", low[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float previousWeekHigh = request.security(syminfo.tickerid, "W", high[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float previousWeekLow = request.security(syminfo.tickerid, "W", low[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float previousMonthHigh = request.security(syminfo.tickerid, "M", high[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float previousMonthLow = request.security(syminfo.tickerid, "M", low[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float rolling52WeekHigh = request.security(syminfo.tickerid, "W", ta.highest(high[1], 52), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float rolling52WeekLow = request.security(syminfo.tickerid, "W", ta.lowest(low[1], 52), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+bool newDayPeriod = barstate.isfirst or timeframe.change("D")
+bool newWeekPeriod = barstate.isfirst or timeframe.change("W")
+bool newMonthPeriod = barstate.isfirst or timeframe.change("M")
+
+bool inAsiaNow = not na(time(timeframe.period, effectiveAsiaSession + ":" + effectiveSessionDays, effectiveAsiaTimezone))
+bool inLondonNow = not na(time(timeframe.period, effectiveLondonSession + ":" + effectiveSessionDays, effectiveLondonTimezone))
+bool inNewYorkNow = not na(time(timeframe.period, effectiveNewYorkSession + ":" + effectiveSessionDays, effectiveNewYorkTimezone))
+bool inLondonNewYorkOverlap = inLondonNow and inNewYorkNow
+bool asiaSessionStart = inAsiaNow and not inAsiaNow[1]
+bool asiaSessionEnd = not inAsiaNow and inAsiaNow[1]
+bool londonSessionStart = inLondonNow and not inLondonNow[1]
+bool londonSessionEnd = not inLondonNow and inLondonNow[1]
+bool newYorkSessionStart = inNewYorkNow and not inNewYorkNow[1]
+bool newYorkSessionEnd = not inNewYorkNow and inNewYorkNow[1]
+bool overlapSessionStart = inLondonNewYorkOverlap and not inLondonNewYorkOverlap[1]
+bool overlapSessionEnd = not inLondonNewYorkOverlap and inLondonNewYorkOverlap[1]
+
+var float asiaRunningHigh = na
+var float asiaRunningLow = na
+var float asiaOpeningPrice = na
+var int asiaStartBar = na
+var float londonRunningHigh = na
+var float londonRunningLow = na
+var float londonOpeningPrice = na
+var int londonStartBar = na
+var float newYorkRunningHigh = na
+var float newYorkRunningLow = na
+var float newYorkOpeningPrice = na
+var int newYorkStartBar = na
+var float overlapRunningHigh = na
+var float overlapRunningLow = na
+var float overlapOpeningPrice = na
+var int overlapStartBar = na
+
 bool bullishBreakerCreated = false
 bool bearishBreakerCreated = false
 bool breakerBoundaryBroken = false
