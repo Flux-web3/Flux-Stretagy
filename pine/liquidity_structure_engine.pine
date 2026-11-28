@@ -2961,6 +2961,34 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                 entryLtfSequence += 1
                 armedEntryLtfAge += 1
 
+                // Retain sequence evidence for as long as a qualifying pattern can
+                // still use it. Event-count caps (e.g. 50 BOS/momentum events) could
+                // evict a valid first-leg event during a long but still-valid scan.
+                // The sweep window is evaluated against the current confirmation
+                // sequence; pattern evidence only needs the configured pattern span.
+                int oldestEligibleSweepSequence = entryLtfSequence - maxEntryTimeframeSweepAgeBars
+                int oldestEligiblePatternSequence = entryLtfSequence - maxEntryTimeframePatternBars
+                while array.size(entryLtfBullSweepSequences) > 0 and array.get(entryLtfBullSweepSequences, 0) < oldestEligibleSweepSequence
+                    array.shift(entryLtfBullSweepSequences)
+                while array.size(entryLtfBearSweepSequences) > 0 and array.get(entryLtfBearSweepSequences, 0) < oldestEligibleSweepSequence
+                    array.shift(entryLtfBearSweepSequences)
+                while array.size(entryLtfBullBosSequences) > 0 and array.get(entryLtfBullBosSequences, 0) < oldestEligiblePatternSequence
+                    array.shift(entryLtfBullBosSequences)
+                while array.size(entryLtfBearBosSequences) > 0 and array.get(entryLtfBearBosSequences, 0) < oldestEligiblePatternSequence
+                    array.shift(entryLtfBearBosSequences)
+                while array.size(entryLtfBullMomentumSequences) > 0 and array.get(entryLtfBullMomentumSequences, 0) < oldestEligiblePatternSequence
+                    array.shift(entryLtfBullMomentumSequences)
+                while array.size(entryLtfBearMomentumSequences) > 0 and array.get(entryLtfBearMomentumSequences, 0) < oldestEligiblePatternSequence
+                    array.shift(entryLtfBearMomentumSequences)
+                while array.size(entryLtfBullFvgSequences) > 0 and array.get(entryLtfBullFvgSequences, 0) < oldestEligiblePatternSequence
+                    array.shift(entryLtfBullFvgSequences)
+                    array.shift(entryLtfBullFvgTops)
+                    array.shift(entryLtfBullFvgBottoms)
+                while array.size(entryLtfBearFvgSequences) > 0 and array.get(entryLtfBearFvgSequences, 0) < oldestEligiblePatternSequence
+                    array.shift(entryLtfBearFvgSequences)
+                    array.shift(entryLtfBearFvgTops)
+                    array.shift(entryLtfBearFvgBottoms)
+
                 array.push(entryLtfRecentHighs, intrabarHigh)
                 array.push(entryLtfRecentLows, intrabarLow)
                 array.push(entryLtfRecentOpens, intrabarOpen)
@@ -3024,19 +3052,15 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                 if lowerBullSweep
                     entryLtfLastPivotLowSwept := true
                     array.push(entryLtfBullSweepSequences, entryLtfSequence)
-                    while array.size(entryLtfBullSweepSequences) > 200
-                        array.shift(entryLtfBullSweepSequences)
                 if lowerBearSweep
                     entryLtfLastPivotHighSwept := true
                     array.push(entryLtfBearSweepSequences, entryLtfSequence)
-                    while array.size(entryLtfBearSweepSequences) > 200
-                        array.shift(entryLtfBearSweepSequences)
 
                 // First-leg LTF momentum can be a directional FVG or displacement.
                 float intrabarBody = math.abs(intrabarClose - intrabarOpen)
                 float intrabarRange = math.max(intrabarHigh - intrabarLow, syminfo.mintick)
                 bool bullishDisplacement = armedEntryDirection == 1 and intrabarClose > intrabarOpen and not na(intrabarAtr) and intrabarBody >= intrabarAtr * entryTimeframeDisplacementAtrMultiple and intrabarBody / intrabarRange >= entryTimeframeDisplacementBodyShare
-                bool bearishDisplacement = armedEntryDirection == -1 and intrabarClose < intrabarOpen and not na(intrabarAtr) and intrabarClose < intrabarOpen and intrabarBody >= intrabarAtr * entryTimeframeDisplacementAtrMultiple and intrabarBody / intrabarRange >= entryTimeframeDisplacementBodyShare
+                bool bearishDisplacement = armedEntryDirection == -1 and intrabarClose < intrabarOpen and not na(intrabarAtr) and intrabarBody >= intrabarAtr * entryTimeframeDisplacementAtrMultiple and intrabarBody / intrabarRange >= entryTimeframeDisplacementBodyShare
                 bool bullishLtfFvg = false
                 bool bearishLtfFvg = false
                 float twoBarsAgoHigh = na
@@ -3049,30 +3073,18 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                     bearishLtfFvg := twoBarsAgoLow > intrabarHigh
                 if armedEntryDirection == 1 and (bullishDisplacement or bullishLtfFvg)
                     array.push(entryLtfBullMomentumSequences, entryLtfSequence)
-                    while array.size(entryLtfBullMomentumSequences) > 50
-                        array.shift(entryLtfBullMomentumSequences)
 
                     if bullishLtfFvg
                         array.push(entryLtfBullFvgSequences, entryLtfSequence)
                         array.push(entryLtfBullFvgTops, intrabarLow)
                         array.push(entryLtfBullFvgBottoms, twoBarsAgoHigh)
-                        while array.size(entryLtfBullFvgSequences) > 200
-                            array.shift(entryLtfBullFvgSequences)
-                            array.shift(entryLtfBullFvgTops)
-                            array.shift(entryLtfBullFvgBottoms)
                 if armedEntryDirection == -1 and (bearishDisplacement or bearishLtfFvg)
                     array.push(entryLtfBearMomentumSequences, entryLtfSequence)
-                    while array.size(entryLtfBearMomentumSequences) > 50
-                        array.shift(entryLtfBearMomentumSequences)
 
                     if bearishLtfFvg
                         array.push(entryLtfBearFvgSequences, entryLtfSequence)
                         array.push(entryLtfBearFvgTops, twoBarsAgoLow)
                         array.push(entryLtfBearFvgBottoms, intrabarHigh)
-                        while array.size(entryLtfBearFvgSequences) > 200
-                            array.shift(entryLtfBearFvgSequences)
-                            array.shift(entryLtfBearFvgTops)
-                            array.shift(entryLtfBearFvgBottoms)
 
                 // Close-based BOS is separated from CHoCH using the lower-timeframe bias.
                 bool lowerBullBreak = not na(entryLtfLastPivotHigh) and not entryLtfLastPivotHighBroken and intrabarClose > entryLtfLastPivotHigh
@@ -3080,15 +3092,11 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                 if lowerBullBreak
                     if entryLtfBias != -1
                         array.push(entryLtfBullBosSequences, entryLtfSequence)
-                        while array.size(entryLtfBullBosSequences) > 50
-                            array.shift(entryLtfBullBosSequences)
                     entryLtfBias := 1
                     entryLtfLastPivotHighBroken := true
                 if lowerBearBreak
                     if entryLtfBias != 1
                         array.push(entryLtfBearBosSequences, entryLtfSequence)
-                        while array.size(entryLtfBearBosSequences) > 50
-                            array.shift(entryLtfBearBosSequences)
                     entryLtfBias := -1
                     entryLtfLastPivotLowBroken := true
 
