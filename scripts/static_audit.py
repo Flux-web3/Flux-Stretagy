@@ -23,6 +23,7 @@ def mask_comments_and_strings(source: str) -> tuple[str, list[str]]:
     errors: list[str] = []
     state = "code"
     escaped = False
+    string_newline_reported = False
     line = 1
 
     for index, char in enumerate(source):
@@ -33,8 +34,9 @@ def mask_comments_and_strings(source: str) -> tuple[str, list[str]]:
                 output[index] = " "
         elif state == "string":
             if char == "\n":
-                errors.append(f"newline inside string at line {line}")
-                state = "code"
+                if not string_newline_reported:
+                    errors.append(f"newline inside string at line {line}")
+                    string_newline_reported = True
                 escaped = False
             else:
                 output[index] = " "
@@ -44,10 +46,12 @@ def mask_comments_and_strings(source: str) -> tuple[str, list[str]]:
                     escaped = True
                 elif char == '"':
                     state = "code"
+                    string_newline_reported = False
         else:
             if char == '"':
                 output[index] = " "
                 state = "string"
+                string_newline_reported = False
             elif char == "/" and index + 1 < len(source) and source[index + 1] == "/":
                 output[index] = " "
                 state = "comment"
