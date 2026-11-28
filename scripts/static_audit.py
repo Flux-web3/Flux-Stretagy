@@ -13,7 +13,8 @@ from pathlib import Path
 SOURCE = Path("pine/liquidity_structure_engine.pine")
 MAX_REQUEST_CALLS = 40
 MAX_ALERTCONDITION_CALLS = 64
-MIN_CONFIGURED_BOXES = 390\nMAX_DRAWING_BOXES = 500
+MIN_CONFIGURED_BOXES = 390
+MAX_DRAWING_BOXES = 500
 
 
 def mask_comments_and_strings(source: str) -> tuple[str, list[str]]:
