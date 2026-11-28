@@ -253,7 +253,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - A-02: Supported text/style inputs update drawings without changing detection.
 - A-03: Cleanup removes resolved automatic annotations.
 - A-04: Preserved annotations survive cleanup.
-- A-05: The maximum configured box budget is 390: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG + 30 projected LTF FVG zones. The source declaration is 400 boxes, leaving 10 headroom; liquidity lines remain at or below 200 and managed labels at or below 280.
+- A-05: The maximum configured box budget is 390: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG + 30 projected LTF FVG zones. The source declaration is 400 boxes, leaving 10 headroom. The maximum line budget is 260/300: 200 liquidity-reference lines plus 15 retained LTF trade plans × four entry/stop/TP1/final-target lines. Managed labels remain capped at 280.
 - A-06: Documentation does not promise native click-to-clone.
 - A-07: The current Pine source has 64 `alertcondition()` calls and zero remaining plot-count capacity; it has no other plot-producing calls. Any additional `alertcondition()` or plot-producing call requires removing/consolidating existing conditions and checking the actual plot count in TradingView.
 - A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 12 `request.security()` calls and four `request.security_lower_tf()` calls, with 3 × 22 HTF context fields + 3 HTF regime fields + 8 scalar prior-period values + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 104 combined tuple elements.
@@ -265,6 +265,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - A-14: The source remains at 12 `request.security()` and four `request.security_lower_tf()` call sites; 3 × 22 HTF context fields + 3 HTF regime fields + 8 prior-period scalar requests + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 104 combined tuple elements.
 - A-15: The source remains at 64 `alertcondition()` plot counts and 6 dynamic `alert()` call sites; dynamic `alert()` calls do not add plot counts.
 - A-16: All nine HTF FVG arrays (box handle plus ID, slot, direction, top, bottom, midpoint, host creation bar and source confirmation time) remain aligned during insertion, oldest-record eviction and midpoint removal.
+- A-17: `max_lines_count` remains 300 and must cover at least 260 planned lines: at most 200 active liquidity-reference lines plus four lines for each of 15 retained LTF entry plans; plan-line eviction removes all four handles together.
 
 ## Independent lower-timeframe parent-leg FVG projection — implemented, not TradingView-validated
 - P-01: LTF projection slots 1, 2 and 3 can each be enabled/disabled independently; changing one slot does not change another slot's configuration or records.
@@ -430,4 +431,16 @@ P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using determini
 - P-116: A complete countertrend alert reports entry, stop, TP1 and final liquidity target; incomplete plans clearly report why no entry price was accepted.
 - P-117: HTF acceptance/rejection annotations remain visible when general double-leg labels are hidden, provided the dedicated HTF diagnostics setting is enabled.
 
-P-85–P-106 are covered by tests/test_htf_regime_contract.py. P-107–P-116 are covered by tests/test_countertrend_scalp_targets.py; P-117 is covered by the source-presence checks in the HTF suite. These are independent Python reference tests/source guards, not Pine execution. TradingView Pine Editor compilation and chart-runtime inspection remain mandatory.
+- P-118: The default maximum LTF entry-to-stop distance is 8 Forex pips and is configurable; non-Forex symbols use minimum ticks.
+- P-119: The hard stop-distance cap applies to both countertrend and non-countertrend LTF entry plans, in addition to the LTF ATR threshold.
+- P-120: Both entry classes calculate TP1 at exactly 3R from selected entry to selected stop.
+- P-121: Non-countertrend final liquidity exits must be between the configured minimum and maximum R multiples (defaults 10R and 20R) from the selected entry.
+- P-122: A nearer active opposing liquidity level below 10R does not prevent selecting a later eligible 10R–20R level; targets below minimum or above maximum R are excluded.
+- P-123: Countertrend final targets remain the nearest active opposing liquidity level beyond TP1 and are not restricted by the continuation 10R–20R band.
+- P-124: No active opposing liquidity target meeting the relevant final-exit rule means the structure is reported but no entry price is accepted.
+- P-125: Complete LTF alerts report entry, stop, initial risk in pips/ticks, TP1, final liquidity kind/ID/price and final R multiple.
+- P-126: A valid LTF trade plan draws entry, stop, TP1 and final-target lines; line eviction deletes all four records together and the configured worst-case line count remains at or below 260/300.
+- P-127: A continuation final-exit R configuration with maximum below minimum fails closed.
+- P-128: Directional stop validation does not reject a valid zero/negative-price instrument solely because its price is not positive.
+
+P-85–P-106 are covered by tests/test_htf_regime_contract.py. P-107–P-116 are covered by tests/test_countertrend_scalp_targets.py; P-117 is covered by HTF source-presence checks. P-118–P-128 are covered by tests/test_countertrend_scalp_targets.py and the static resource audit. These are independent Python reference tests/source guards, not Pine execution. TradingView Pine Editor compilation and chart-runtime inspection remain mandatory.
