@@ -7,7 +7,7 @@ Decision: Pine Script v6. The target platform and language are TradingView.
 Decision: Internal and swing structure; configurable pivot length defaults to 3. Wick and close BOS are separate event types.
 
 ## ADR-003 — Double legs
-Decision: Either leg may break established structure. Only first-leg retracement is measured. First-leg FVG, imbalance and displacement zones are primary lower-timeframe context.
+Decision: Either directional leg may contain an internal or swing structure break; a break confined to the intervening retracement does not qualify. Only first-leg retracement is measured. First-leg FVG, imbalance and displacement zones are primary lower-timeframe context.
 
 ## ADR-004 — Breaker definition
 Decision: A breaker is the origin zone of a move that demonstrably breaks structure. Track later boundary break and opposite-side retest. User definition supersedes generic SMC terminology.
