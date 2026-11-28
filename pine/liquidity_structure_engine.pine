@@ -21,6 +21,7 @@ string labelSizeChoice = input.string("Small", "Label size", options=["Tiny", "S
 
 string G3 = "03 · Resource Limits"
 int maxLabels = input.int(120, "Maximum managed labels", minval=20, maxval=280, group=G3)
+int maxBreakMemory = input.int(100, "Stored swing break events", minval=20, maxval=300, group=G3)
 
 f_size(string choice) =>
     choice == "Tiny" ? size.tiny : choice == "Normal" ? size.normal : choice == "Large" ? size.large : size.small
@@ -223,7 +224,6 @@ int maxFirstLegScanBars = input.int(80, "Maximum first-leg bars to scan", minval
 int maxFvgAgeBars = input.int(200, "Maximum FVG age to validate", minval=20, maxval=500, group=G4)
 float retracementRatio = input.float(0.50, "First-leg retracement ratio", minval=0.10, maxval=0.90, step=0.05, group=G4)
 int maxPivotMemory = input.int(12, "Stored confirmed pivots", minval=4, maxval=40, group=G4)
-int maxBreakMemory = input.int(100, "Stored swing break events", minval=20, maxval=300, group=G4)
 
 var array<int> dlTypes = array.new<int>()
 var array<float> dlPrices = array.new<float>()
@@ -260,6 +260,7 @@ if oneNewPivot
         float v2 = array.get(dlPrices, n - 2)
         float v3 = array.get(dlPrices, n - 1)
         int b0 = array.get(dlBars, n - 4)
+        int b1 = array.get(dlBars, n - 3)
         int b3 = array.get(dlBars, n - 1)
         bool bullishSequence = t0 == -1 and t1 == 1 and t2 == -1 and t3 == 1 and v2 > v0 and v3 > v1
         bool bearishSequence = t0 == 1 and t1 == -1 and t2 == 1 and t3 == -1 and v2 < v0 and v3 < v1
@@ -295,7 +296,7 @@ if oneNewPivot
             float retracePrice = v1 + firstLegRange * retracementRatio
             f_add_label(b3, v3, "Bear double-leg · BOS in leg 1 or 2", false, false)
             if showFirstLegFvgs
-                int createdFvgs = f_scan_first_leg(b0, b1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars)
+                int createdFvgs = f_scan_first_leg(b0, b1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars)
                 firstLegBearFvgCreated := createdFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · LH retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", false, true)
