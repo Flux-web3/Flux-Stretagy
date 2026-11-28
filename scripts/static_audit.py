@@ -84,6 +84,18 @@ def count_calls(masked: str, pattern: str) -> int:
     return len(re.findall(pattern, masked))
 
 
+PLOT_CALL_PATTERN = (
+    r"\b(?:plot|plotshape|plotchar|plotarrow|plotcandle|plotbar|bgcolor|barcolor|fill|hline)\s*\("
+)
+
+
+def count_plot_count_upper_bound(masked: str) -> int:
+    """Count alertcondition calls plus plot-producing call sites conservatively."""
+    alertconditions = count_calls(masked, r"\balertcondition\s*\(")
+    plot_calls = count_calls(masked, PLOT_CALL_PATTERN)
+    return alertconditions + plot_calls
+
+
 def main() -> int:
     if not SOURCE.is_file():
         print(f"ERROR: missing Pine source: {SOURCE}", file=sys.stderr)
@@ -102,11 +114,8 @@ def main() -> int:
     lower_tf = count_calls(masked, r"\brequest\.security_lower_tf\s*\(")
     request_sites = security + lower_tf
     alertconditions = count_calls(masked, r"\balertcondition\s*\(")
-    plot_calls = count_calls(
-        masked,
-        r"\b(?:plot|plotshape|plotchar|plotarrow|plotcandle|plotbar|bgcolor|barcolor|fill|hline)\s*\(",
-    )
-    plot_count_upper_bound = alertconditions + plot_calls
+    plot_calls = count_calls(masked, PLOT_CALL_PATTERN)
+    plot_count_upper_bound = count_plot_count_upper_bound(masked)
 
     declaration = re.search(r"\bindicator\s*\((.*?)\)", masked, re.DOTALL)
     object_limits: dict[str, int] = {}
