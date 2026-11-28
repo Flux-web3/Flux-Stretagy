@@ -64,16 +64,170 @@ f_liquidity_level_class(string kind) =>
     bool intermediateTerm = str.contains(kind, "Intermediate") or kind == "PDH" or kind == "PDL"
     longTerm ? "Long-term" : intermediateTerm ? "Intermediate" : "Context"
 
-// Runs in the requested HTF context. The [1] offsets return only the most
-// recently confirmed source-timeframe pivot and its original pivot timestamp.
-f_confirmed_htf_pivots(int length) =>
+// A compact arithmetic bit-mask preserves simultaneous HTF wick/close events.
+f_htf_event_flag(int eventMask, int flag) =>
+    int(math.floor(eventMask / flag)) % 2 == 1
+
+// Each request call evaluates this state machine in its own source-timeframe context.
+// The return tuple is offset by one source bar; callers use lookahead_on.
+f_confirmed_htf_structure(int length) =>
+    int internalLength = math.max(1, int(math.floor(length / 2.0)))
     float pivotHigh = ta.pivothigh(high, length, length)
     float pivotLow = ta.pivotlow(low, length, length)
     float latestHigh = ta.valuewhen(not na(pivotHigh), pivotHigh, 0)
     float latestLow = ta.valuewhen(not na(pivotLow), pivotLow, 0)
+    float priorHigh = ta.valuewhen(not na(pivotHigh), pivotHigh, 1)
+    float priorLow = ta.valuewhen(not na(pivotLow), pivotLow, 1)
     int latestHighTime = ta.valuewhen(not na(pivotHigh), time[length], 0)
     int latestLowTime = ta.valuewhen(not na(pivotLow), time[length], 0)
-    [latestHigh[1], latestLow[1], latestHighTime[1], latestLowTime[1]]
+
+    float internalPivotHigh = ta.pivothigh(high, internalLength, internalLength)
+    float internalPivotLow = ta.pivotlow(low, internalLength, internalLength)
+    float latestInternalHigh = ta.valuewhen(not na(internalPivotHigh), internalPivotHigh, 0)
+    float latestInternalLow = ta.valuewhen(not na(internalPivotLow), internalPivotLow, 0)
+    float priorInternalHigh = ta.valuewhen(not na(internalPivotHigh), internalPivotHigh, 1)
+    float priorInternalLow = ta.valuewhen(not na(internalPivotLow), internalPivotLow, 1)
+    int latestInternalHighTime = ta.valuewhen(not na(internalPivotHigh), time[internalLength], 0)
+    int latestInternalLowTime = ta.valuewhen(not na(internalPivotLow), time[internalLength], 0)
+
+    var bool highWickDone = false
+    var bool highCloseDone = false
+    var bool lowWickDone = false
+    var bool lowCloseDone = false
+    var int swingBias = 0
+    if not na(pivotHigh)
+        highWickDone := false
+        highCloseDone := false
+    if not na(pivotLow)
+        lowWickDone := false
+        lowCloseDone := false
+
+    bool swingWickUp = not na(latestHigh) and not highWickDone and high > latestHigh
+    bool swingCloseUp = not na(latestHigh) and not highCloseDone and close > latestHigh
+    bool swingWickDown = not na(latestLow) and not lowWickDone and low < latestLow
+    bool swingCloseDown = not na(latestLow) and not lowCloseDone and close < latestLow
+    int swingBiasBefore = swingBias
+    bool swingTwoSidedWick = swingWickUp and swingWickDown
+    int swingEventMask = 0
+
+    if swingWickUp
+        highWickDone := true
+        if not swingTwoSidedWick
+            swingEventMask += swingBiasBefore == -1 ? 16 : 1
+            swingBias := 1
+    if swingCloseUp
+        highCloseDone := true
+        swingEventMask += swingBiasBefore == -1 ? 32 : 2
+        swingBias := 1
+    if swingWickDown
+        lowWickDone := true
+        if not swingTwoSidedWick
+            swingEventMask += swingBiasBefore == 1 ? 64 : 4
+            swingBias := -1
+    if swingCloseDown
+        lowCloseDone := true
+        swingEventMask += swingBiasBefore == 1 ? 128 : 8
+        swingBias := -1
+    if swingTwoSidedWick
+        swingEventMask += 256
+
+    var bool internalHighWickDone = false
+    var bool internalHighCloseDone = false
+    var bool internalLowWickDone = false
+    var bool internalLowCloseDone = false
+    var int internalBias = 0
+    if not na(internalPivotHigh)
+        internalHighWickDone := false
+        internalHighCloseDone := false
+    if not na(internalPivotLow)
+        internalLowWickDone := false
+        internalLowCloseDone := false
+
+    bool internalWickUp = not na(latestInternalHigh) and not internalHighWickDone and high > latestInternalHigh
+    bool internalCloseUp = not na(latestInternalHigh) and not internalHighCloseDone and close > latestInternalHigh
+    bool internalWickDown = not na(latestInternalLow) and not internalLowWickDone and low < latestInternalLow
+    bool internalCloseDown = not na(latestInternalLow) and not internalLowCloseDone and close < latestInternalLow
+    int internalBiasBefore = internalBias
+    bool internalTwoSidedWick = internalWickUp and internalWickDown
+    int internalEventMask = 0
+
+    if internalWickUp
+        internalHighWickDone := true
+        if not internalTwoSidedWick
+            internalEventMask += internalBiasBefore == -1 ? 16 : 1
+            internalBias := 1
+    if internalCloseUp
+        internalHighCloseDone := true
+        internalEventMask += internalBiasBefore == -1 ? 32 : 2
+        internalBias := 1
+    if internalWickDown
+        internalLowWickDone := true
+        if not internalTwoSidedWick
+            internalEventMask += internalBiasBefore == 1 ? 64 : 4
+            internalBias := -1
+    if internalCloseDown
+        internalLowCloseDone := true
+        internalEventMask += internalBiasBefore == 1 ? 128 : 8
+        internalBias := -1
+    if internalTwoSidedWick
+        internalEventMask += 256
+
+    [latestHigh[1], latestLow[1], latestHighTime[1], latestLowTime[1], priorHigh[1], priorLow[1], latestInternalHigh[1], latestInternalLow[1], latestInternalHighTime[1], latestInternalLowTime[1], priorInternalHigh[1], priorInternalLow[1], swingEventMask[1], internalEventMask[1], time[1], high[1], low[1]]
+
+// Event labels follow visibility settings; alert text is generated independently.
+f_render_htf_event_mask(int eventMask, float sourceHigh, float sourceLow, string slotName, string sourceTimeframe, bool showLabels, bool isInternal) =>
+    string alertMessages = ""
+    string structureName = isInternal ? "internal" : "swing"
+    string labelPrefix = slotName + " · " + sourceTimeframe + " " + (isInternal ? "Internal " : "Swing ")
+    float verticalStep = na(engineAtr14) ? syminfo.mintick * 12.0 : math.max(engineAtr14 * 0.08, syminfo.mintick * 12.0)
+    int upStack = 0
+    int downStack = 0
+
+    if f_htf_event_flag(eventMask, 1)
+        if showLabels and showWickBreaks
+            f_add_label(bar_index, sourceHigh + verticalStep * upStack, labelPrefix + "wick BOS ↑", true, false)
+        upStack += 1
+        alertMessages += slotName + " " + sourceTimeframe + " " + structureName + " bullish wick BOS; "
+    if f_htf_event_flag(eventMask, 2)
+        if showLabels and showCloseBreaks
+            f_add_label(bar_index, sourceHigh + verticalStep * upStack, labelPrefix + "close BOS ↑", true, false)
+        upStack += 1
+        alertMessages += slotName + " " + sourceTimeframe + " " + structureName + " bullish close BOS; "
+    if f_htf_event_flag(eventMask, 4)
+        if showLabels and showWickBreaks
+            f_add_label(bar_index, sourceLow - verticalStep * downStack, labelPrefix + "wick BOS ↓", false, false)
+        downStack += 1
+        alertMessages += slotName + " " + sourceTimeframe + " " + structureName + " bearish wick BOS; "
+    if f_htf_event_flag(eventMask, 8)
+        if showLabels and showCloseBreaks
+            f_add_label(bar_index, sourceLow - verticalStep * downStack, labelPrefix + "close BOS ↓", false, false)
+        downStack += 1
+        alertMessages += slotName + " " + sourceTimeframe + " " + structureName + " bearish close BOS; "
+    if f_htf_event_flag(eventMask, 16)
+        if showLabels and showWickBreaks and showChoch
+            f_add_label(bar_index, sourceHigh + verticalStep * upStack, labelPrefix + "wick CHoCH ↑", true, false)
+        upStack += 1
+        alertMessages += slotName + " " + sourceTimeframe + " " + structureName + " bullish wick CHoCH; "
+    if f_htf_event_flag(eventMask, 32)
+        if showLabels and showCloseBreaks and showChoch
+            f_add_label(bar_index, sourceHigh + verticalStep * upStack, labelPrefix + "close CHoCH ↑", true, false)
+        upStack += 1
+        alertMessages += slotName + " " + sourceTimeframe + " " + structureName + " bullish close CHoCH; "
+    if f_htf_event_flag(eventMask, 64)
+        if showLabels and showWickBreaks and showChoch
+            f_add_label(bar_index, sourceLow - verticalStep * downStack, labelPrefix + "wick CHoCH ↓", false, false)
+        downStack += 1
+        alertMessages += slotName + " " + sourceTimeframe + " " + structureName + " bearish wick CHoCH; "
+    if f_htf_event_flag(eventMask, 128)
+        if showLabels and showCloseBreaks and showChoch
+            f_add_label(bar_index, sourceLow - verticalStep * downStack, labelPrefix + "close CHoCH ↓", false, false)
+        downStack += 1
+        alertMessages += slotName + " " + sourceTimeframe + " " + structureName + " bearish close CHoCH; "
+    if f_htf_event_flag(eventMask, 256)
+        if showLabels and showWickBreaks
+            f_add_label(bar_index, sourceHigh + verticalStep * upStack, labelPrefix + "two-sided wick ambiguous", false, false)
+        alertMessages += slotName + " " + sourceTimeframe + " " + structureName + " two-sided wick ambiguity; "
+    alertMessages
 
 f_store_liquidity_level(array<line> lines, array<int> ids, array<float> prices, array<int> directions, array<string> kinds, array<string> classes, array<int> states, array<int> createdBars, int levelId, int leftBar, float price, int direction, string kind, color lineColor, bool visible, bool showLabel, int maxCount) =>
     line newLine = na
@@ -617,7 +771,7 @@ float entryTimeframeDisplacementBodyShare = input.float(0.65, "Lower-timeframe m
 float maxEntryStopDistanceAtr = input.float(2.0, "Maximum preferred entry stop distance (LTF ATR)", minval=0.25, maxval=10.0, step=0.25, group=G8)
 
 string G9 = "09 · Higher-timeframe liquidity projection"
-int htfLiquidityPivotLength = input.int(3, "HTF pivot length", minval=1, maxval=20, group=G9)
+int htfLiquidityPivotLength = input.int(3, "Shared HTF swing pivot length", minval=1, maxval=20, group=G9, tooltip="Shared by HTF liquidity and structure pivots. Internal HTF pivot length is max(1, floor(length / 2)).")
 bool trackHtf1Liquidity = input.bool(true, "Track HTF 1", group=G9, inline="htf1")
 string htf1Timeframe = input.timeframe("240", "Timeframe 1", group=G9, inline="htf1")
 bool showHtf1Liquidity = input.bool(true, "Show HTF 1 lines", group=G9)
@@ -630,6 +784,18 @@ bool trackHtf3Liquidity = input.bool(false, "Track HTF 3", group=G9, inline="htf
 string htf3Timeframe = input.timeframe("W", "Timeframe 3", group=G9, inline="htf3")
 bool showHtf3Liquidity = input.bool(true, "Show HTF 3 lines", group=G9)
 string htf3LiquidityClass = input.string("Context only", "HTF 3 term class", options=["Context only", "Intermediate", "Long-term"], group=G9)
+
+string G10 = "10 · Higher-timeframe structure projection"
+bool trackHtf1Structure = input.bool(true, "Track HTF 1 structure", group=G10, inline="hs1")
+bool showHtf1StructurePivots = input.bool(true, "Pivot labels", group=G10, inline="hs1")
+bool showHtf1StructureBreaks = input.bool(true, "BOS/CHoCH labels", group=G10)
+bool trackHtf2Structure = input.bool(true, "Track HTF 2 structure", group=G10, inline="hs2")
+bool showHtf2StructurePivots = input.bool(true, "Pivot labels", group=G10, inline="hs2")
+bool showHtf2StructureBreaks = input.bool(true, "BOS/CHoCH labels", group=G10)
+bool trackHtf3Structure = input.bool(false, "Track HTF 3 structure", group=G10, inline="hs3")
+bool showHtf3StructurePivots = input.bool(true, "Pivot labels", group=G10, inline="hs3")
+bool showHtf3StructureBreaks = input.bool(true, "BOS/CHoCH labels", group=G10)
+bool enableHtfStructureAlerts = input.bool(true, "Enable confirmed HTF structure alert() events", group=G10, tooltip="Create a TradingView alert using Any alert() function call. Messages are emitted at the host chart bar close after the confirmed HTF event becomes available.")
 
 bool entryTimeframeValid = not na(timeframe.in_seconds(entryLowerTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe) <= timeframe.in_seconds(timeframe.period)
 [entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr] = request.security_lower_tf(syminfo.tickerid, entryLowerTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
@@ -710,7 +876,23 @@ var int lastHtf2HighTime = na
 var int lastHtf2LowTime = na
 var int lastHtf3HighTime = na
 var int lastHtf3LowTime = na
+var int lastHtf1StructureSwingHighTime = na
+var int lastHtf1StructureSwingLowTime = na
+var int lastHtf1StructureInternalHighTime = na
+var int lastHtf1StructureInternalLowTime = na
+var int lastHtf1StructureEventTime = na
+var int lastHtf2StructureSwingHighTime = na
+var int lastHtf2StructureSwingLowTime = na
+var int lastHtf2StructureInternalHighTime = na
+var int lastHtf2StructureInternalLowTime = na
+var int lastHtf2StructureEventTime = na
+var int lastHtf3StructureSwingHighTime = na
+var int lastHtf3StructureSwingLowTime = na
+var int lastHtf3StructureInternalHighTime = na
+var int lastHtf3StructureInternalLowTime = na
+var int lastHtf3StructureEventTime = na
 bool htfLiquidityReferenceCreated = false
+string htfStructureAlertMessages = ""
 
 var array<box> actionableSweepBoxes = array.new<box>()
 var array<int> actionableSweepIds = array.new<int>()
@@ -754,9 +936,9 @@ bool htf1IsHigher = not na(timeframe.in_seconds(htf1Timeframe)) and timeframe.in
 bool htf2IsHigher = not na(timeframe.in_seconds(htf2Timeframe)) and timeframe.in_seconds(htf2Timeframe) > timeframe.in_seconds(timeframe.period)
 bool htf3IsHigher = not na(timeframe.in_seconds(htf3Timeframe)) and timeframe.in_seconds(htf3Timeframe) > timeframe.in_seconds(timeframe.period)
 
-[htf1HighPrice, htf1LowPrice, htf1HighTime, htf1LowTime] = request.security(syminfo.tickerid, htf1Timeframe, f_confirmed_htf_pivots(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-[htf2HighPrice, htf2LowPrice, htf2HighTime, htf2LowTime] = request.security(syminfo.tickerid, htf2Timeframe, f_confirmed_htf_pivots(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-[htf3HighPrice, htf3LowPrice, htf3HighTime, htf3LowTime] = request.security(syminfo.tickerid, htf3Timeframe, f_confirmed_htf_pivots(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[htf1HighPrice, htf1LowPrice, htf1HighTime, htf1LowTime, htf1PriorHighPrice, htf1PriorLowPrice, htf1InternalHighPrice, htf1InternalLowPrice, htf1InternalHighTime, htf1InternalLowTime, htf1InternalPriorHighPrice, htf1InternalPriorLowPrice, htf1SwingEventMask, htf1InternalEventMask, htf1StructureEventTime, htf1StructureEventHigh, htf1StructureEventLow] = request.security(syminfo.tickerid, htf1Timeframe, f_confirmed_htf_structure(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[htf2HighPrice, htf2LowPrice, htf2HighTime, htf2LowTime, htf2PriorHighPrice, htf2PriorLowPrice, htf2InternalHighPrice, htf2InternalLowPrice, htf2InternalHighTime, htf2InternalLowTime, htf2InternalPriorHighPrice, htf2InternalPriorLowPrice, htf2SwingEventMask, htf2InternalEventMask, htf2StructureEventTime, htf2StructureEventHigh, htf2StructureEventLow] = request.security(syminfo.tickerid, htf2Timeframe, f_confirmed_htf_structure(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[htf3HighPrice, htf3LowPrice, htf3HighTime, htf3LowTime, htf3PriorHighPrice, htf3PriorLowPrice, htf3InternalHighPrice, htf3InternalLowPrice, htf3InternalHighTime, htf3InternalLowTime, htf3InternalPriorHighPrice, htf3InternalPriorLowPrice, htf3SwingEventMask, htf3InternalEventMask, htf3StructureEventTime, htf3StructureEventHigh, htf3StructureEventLow] = request.security(syminfo.tickerid, htf3Timeframe, f_confirmed_htf_structure(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 
 bool newDayPeriod = barstate.isfirst or timeframe.change("D")
 bool newWeekPeriod = barstate.isfirst or timeframe.change("W")
@@ -905,12 +1087,107 @@ if barstate.isconfirmed and trackHtf3Liquidity and htf3IsHigher
         lastHtf3LowTime := htf3LowTime
         htfLiquidityReferenceCreated := true
 
+// HTF pivots and events appear on the first confirmed chart bar where prior,
+// confirmed source-timeframe data becomes available. They are not back-plotted.
+if barstate.isconfirmed and trackHtf1Structure and htf1IsHigher
+    if not na(htf1HighTime) and (na(lastHtf1StructureSwingHighTime) or htf1HighTime != lastHtf1StructureSwingHighTime)
+        if showHtf1StructurePivots
+            string htf1HighTag = na(htf1PriorHighPrice) ? "SH" : htf1HighPrice > htf1PriorHighPrice ? "HH" : "LH"
+            f_add_label(bar_index, htf1HighPrice, "HTF 1 · " + htf1Timeframe + " " + htf1HighTag, false, true)
+        lastHtf1StructureSwingHighTime := htf1HighTime
+    if not na(htf1LowTime) and (na(lastHtf1StructureSwingLowTime) or htf1LowTime != lastHtf1StructureSwingLowTime)
+        if showHtf1StructurePivots
+            string htf1LowTag = na(htf1PriorLowPrice) ? "SL" : htf1LowPrice > htf1PriorLowPrice ? "HL" : "LL"
+            f_add_label(bar_index, htf1LowPrice, "HTF 1 · " + htf1Timeframe + " " + htf1LowTag, true, true)
+        lastHtf1StructureSwingLowTime := htf1LowTime
+    if not na(htf1InternalHighTime) and (na(lastHtf1StructureInternalHighTime) or htf1InternalHighTime != lastHtf1StructureInternalHighTime)
+        if showHtf1StructurePivots
+            string htf1InternalHighTag = na(htf1InternalPriorHighPrice) ? "iSH" : htf1InternalHighPrice > htf1InternalPriorHighPrice ? "iHH" : "iLH"
+            f_add_label(bar_index, htf1InternalHighPrice, "HTF 1 · " + htf1Timeframe + " " + htf1InternalHighTag, false, true)
+        lastHtf1StructureInternalHighTime := htf1InternalHighTime
+    if not na(htf1InternalLowTime) and (na(lastHtf1StructureInternalLowTime) or htf1InternalLowTime != lastHtf1StructureInternalLowTime)
+        if showHtf1StructurePivots
+            string htf1InternalLowTag = na(htf1InternalPriorLowPrice) ? "iSL" : htf1InternalLowPrice > htf1InternalPriorLowPrice ? "iHL" : "iLL"
+            f_add_label(bar_index, htf1InternalLowPrice, "HTF 1 · " + htf1Timeframe + " " + htf1InternalLowTag, true, true)
+        lastHtf1StructureInternalLowTime := htf1InternalLowTime
+    int htf1SwingMask = nz(htf1SwingEventMask, 0)
+    int htf1InternalMask = nz(htf1InternalEventMask, 0)
+    bool htf1NewEvent = (htf1SwingMask != 0 or htf1InternalMask != 0) and not na(htf1StructureEventTime) and (na(lastHtf1StructureEventTime) or htf1StructureEventTime != lastHtf1StructureEventTime)
+    if htf1NewEvent
+        htfStructureAlertMessages += "HTF 1 " + htf1Timeframe + " source-time " + str.tostring(htf1StructureEventTime) + ": "
+        htfStructureAlertMessages += f_render_htf_event_mask(htf1SwingMask, htf1StructureEventHigh, htf1StructureEventLow, "HTF 1", htf1Timeframe, showHtf1StructureBreaks, false)
+        htfStructureAlertMessages += f_render_htf_event_mask(htf1InternalMask, htf1StructureEventHigh, htf1StructureEventLow, "HTF 1", htf1Timeframe, showHtf1StructureBreaks, true)
+        lastHtf1StructureEventTime := htf1StructureEventTime
+
+if barstate.isconfirmed and trackHtf2Structure and htf2IsHigher
+    if not na(htf2HighTime) and (na(lastHtf2StructureSwingHighTime) or htf2HighTime != lastHtf2StructureSwingHighTime)
+        if showHtf2StructurePivots
+            string htf2HighTag = na(htf2PriorHighPrice) ? "SH" : htf2HighPrice > htf2PriorHighPrice ? "HH" : "LH"
+            f_add_label(bar_index, htf2HighPrice, "HTF 2 · " + htf2Timeframe + " " + htf2HighTag, false, true)
+        lastHtf2StructureSwingHighTime := htf2HighTime
+    if not na(htf2LowTime) and (na(lastHtf2StructureSwingLowTime) or htf2LowTime != lastHtf2StructureSwingLowTime)
+        if showHtf2StructurePivots
+            string htf2LowTag = na(htf2PriorLowPrice) ? "SL" : htf2LowPrice > htf2PriorLowPrice ? "HL" : "LL"
+            f_add_label(bar_index, htf2LowPrice, "HTF 2 · " + htf2Timeframe + " " + htf2LowTag, true, true)
+        lastHtf2StructureSwingLowTime := htf2LowTime
+    if not na(htf2InternalHighTime) and (na(lastHtf2StructureInternalHighTime) or htf2InternalHighTime != lastHtf2StructureInternalHighTime)
+        if showHtf2StructurePivots
+            string htf2InternalHighTag = na(htf2InternalPriorHighPrice) ? "iSH" : htf2InternalHighPrice > htf2InternalPriorHighPrice ? "iHH" : "iLH"
+            f_add_label(bar_index, htf2InternalHighPrice, "HTF 2 · " + htf2Timeframe + " " + htf2InternalHighTag, false, true)
+        lastHtf2StructureInternalHighTime := htf2InternalHighTime
+    if not na(htf2InternalLowTime) and (na(lastHtf2StructureInternalLowTime) or htf2InternalLowTime != lastHtf2StructureInternalLowTime)
+        if showHtf2StructurePivots
+            string htf2InternalLowTag = na(htf2InternalPriorLowPrice) ? "iSL" : htf2InternalLowPrice > htf2InternalPriorLowPrice ? "iHL" : "iLL"
+            f_add_label(bar_index, htf2InternalLowPrice, "HTF 2 · " + htf2Timeframe + " " + htf2InternalLowTag, true, true)
+        lastHtf2StructureInternalLowTime := htf2InternalLowTime
+    int htf2SwingMask = nz(htf2SwingEventMask, 0)
+    int htf2InternalMask = nz(htf2InternalEventMask, 0)
+    bool htf2NewEvent = (htf2SwingMask != 0 or htf2InternalMask != 0) and not na(htf2StructureEventTime) and (na(lastHtf2StructureEventTime) or htf2StructureEventTime != lastHtf2StructureEventTime)
+    if htf2NewEvent
+        htfStructureAlertMessages += "HTF 2 " + htf2Timeframe + " source-time " + str.tostring(htf2StructureEventTime) + ": "
+        htfStructureAlertMessages += f_render_htf_event_mask(htf2SwingMask, htf2StructureEventHigh, htf2StructureEventLow, "HTF 2", htf2Timeframe, showHtf2StructureBreaks, false)
+        htfStructureAlertMessages += f_render_htf_event_mask(htf2InternalMask, htf2StructureEventHigh, htf2StructureEventLow, "HTF 2", htf2Timeframe, showHtf2StructureBreaks, true)
+        lastHtf2StructureEventTime := htf2StructureEventTime
+
+if barstate.isconfirmed and trackHtf3Structure and htf3IsHigher
+    if not na(htf3HighTime) and (na(lastHtf3StructureSwingHighTime) or htf3HighTime != lastHtf3StructureSwingHighTime)
+        if showHtf3StructurePivots
+            string htf3HighTag = na(htf3PriorHighPrice) ? "SH" : htf3HighPrice > htf3PriorHighPrice ? "HH" : "LH"
+            f_add_label(bar_index, htf3HighPrice, "HTF 3 · " + htf3Timeframe + " " + htf3HighTag, false, true)
+        lastHtf3StructureSwingHighTime := htf3HighTime
+    if not na(htf3LowTime) and (na(lastHtf3StructureSwingLowTime) or htf3LowTime != lastHtf3StructureSwingLowTime)
+        if showHtf3StructurePivots
+            string htf3LowTag = na(htf3PriorLowPrice) ? "SL" : htf3LowPrice > htf3PriorLowPrice ? "HL" : "LL"
+            f_add_label(bar_index, htf3LowPrice, "HTF 3 · " + htf3Timeframe + " " + htf3LowTag, true, true)
+        lastHtf3StructureSwingLowTime := htf3LowTime
+    if not na(htf3InternalHighTime) and (na(lastHtf3StructureInternalHighTime) or htf3InternalHighTime != lastHtf3StructureInternalHighTime)
+        if showHtf3StructurePivots
+            string htf3InternalHighTag = na(htf3InternalPriorHighPrice) ? "iSH" : htf3InternalHighPrice > htf3InternalPriorHighPrice ? "iHH" : "iLH"
+            f_add_label(bar_index, htf3InternalHighPrice, "HTF 3 · " + htf3Timeframe + " " + htf3InternalHighTag, false, true)
+        lastHtf3StructureInternalHighTime := htf3InternalHighTime
+    if not na(htf3InternalLowTime) and (na(lastHtf3StructureInternalLowTime) or htf3InternalLowTime != lastHtf3StructureInternalLowTime)
+        if showHtf3StructurePivots
+            string htf3InternalLowTag = na(htf3InternalPriorLowPrice) ? "iSL" : htf3InternalLowPrice > htf3InternalPriorLowPrice ? "iHL" : "iLL"
+            f_add_label(bar_index, htf3InternalLowPrice, "HTF 3 · " + htf3Timeframe + " " + htf3InternalLowTag, true, true)
+        lastHtf3StructureInternalLowTime := htf3InternalLowTime
+    int htf3SwingMask = nz(htf3SwingEventMask, 0)
+    int htf3InternalMask = nz(htf3InternalEventMask, 0)
+    bool htf3NewEvent = (htf3SwingMask != 0 or htf3InternalMask != 0) and not na(htf3StructureEventTime) and (na(lastHtf3StructureEventTime) or htf3StructureEventTime != lastHtf3StructureEventTime)
+    if htf3NewEvent
+        htfStructureAlertMessages += "HTF 3 " + htf3Timeframe + " source-time " + str.tostring(htf3StructureEventTime) + ": "
+        htfStructureAlertMessages += f_render_htf_event_mask(htf3SwingMask, htf3StructureEventHigh, htf3StructureEventLow, "HTF 3", htf3Timeframe, showHtf3StructureBreaks, false)
+        htfStructureAlertMessages += f_render_htf_event_mask(htf3InternalMask, htf3StructureEventHigh, htf3StructureEventLow, "HTF 3", htf3Timeframe, showHtf3StructureBreaks, true)
+        lastHtf3StructureEventTime := htf3StructureEventTime
+
+if barstate.isconfirmed and enableHtfStructureAlerts and str.length(htfStructureAlertMessages) > 0
+    alert("Confirmed HTF structure | " + syminfo.tickerid + " | " + htfStructureAlertMessages, alert.freq_all)
+
 if barstate.isfirst
-    if trackHtf1Liquidity and not htf1IsHigher
+    if (trackHtf1Liquidity or trackHtf1Structure) and not htf1IsHigher
         f_add_label(bar_index, close, "HTF 1 timeframe must be higher than the chart timeframe", false, false)
-    if trackHtf2Liquidity and not htf2IsHigher
+    if (trackHtf2Liquidity or trackHtf2Structure) and not htf2IsHigher
         f_add_label(bar_index, close, "HTF 2 timeframe must be higher than the chart timeframe", false, false)
-    if trackHtf3Liquidity and not htf3IsHigher
+    if (trackHtf3Liquidity or trackHtf3Structure) and not htf3IsHigher
         f_add_label(bar_index, close, "HTF 3 timeframe must be higher than the chart timeframe", false, false)
 
 // User-defined reference levels are registered once per script run.
