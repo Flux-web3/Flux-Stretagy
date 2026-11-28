@@ -79,7 +79,7 @@ A feature is complete only with a qualification rule, lifecycle/invalidation rul
 
 ## Implementation status (2026-11-28)
 - Implemented in the Pine scaffold: confirmed swing/internal pivots, swing/internal wick and close break events, swing and internal HH/HL/LH/LL classification, independent swing/internal CHoCH classification, and a basic confirmed double-leg sequence detector.
-- The double-leg detector requires alternating confirmed swing pivots, recognizes bullish low-high-higher-low-higher-high and bearish inverse sequences, and associates a swing break occurring inside either directional leg (first pivot to second pivot, or third pivot to fourth pivot); a break confined to the intervening retracement does not qualify.
+- The double-leg detector requires alternating confirmed swing pivots, recognizes bullish low-high-higher-low-higher-high and bearish inverse sequences, and associates an internal or swing structure break occurring inside either directional leg (first pivot to second pivot, or third pivot to fourth pivot); a break confined to the intervening retracement does not qualify.
 - First-leg retracement is calculated at the third pivot; the default reference is 50% and configurable.
 - Not implemented yet: first-leg imbalance/displacement classification beyond FVG detection, MTF projection, breaker/mitigation blocks, liquidity lifecycle, confluence, preservation workflow and full annotation controls.
 - The script has not been compiled or replay-tested in TradingView. Static code review is not a substitute for platform validation.
@@ -94,3 +94,5 @@ A feature is complete only with a qualification rule, lifecycle/invalidation rul
 
 - The current scaffold emits pivot, BOS/CHoCH, double-leg and FVG lifecycle events only on confirmed chart bars. A developing/provisional visual layer is still pending; current output should not be described as showing developing signals.
 - Separate swing and internal CHoCH alert conditions are available in addition to wick/close break alerts.
+
+- Double-leg qualification accepts either internal or swing BOS events, provided the event occurs inside the first or second directional leg.
