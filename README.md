@@ -57,7 +57,7 @@ The code has been statically reviewed and its repository documentation reconcile
 
 ## Platform constraints
 
-Pine drawings are script-managed and count against TradingView object limits. The current worst-case configured box budget is 360 against a 400-box declaration; 11 `request.security()` call sites plus one `request.security_lower_tf()` call return 80 combined tuple elements; 63 `alertcondition()` calls remain below the 64 plot-count ceiling, with two dynamic `alert()` call sites for HTF context and LTF confirmation. There is no per-object mouse-click callback to clone a script drawing into a native independently managed drawing. Lower-timeframe history is also subject to TradingView data and plan limits. The architecture must account for history-buffer, drawing-count and execution-time limits.
+Pine drawings are script-managed and count against TradingView object limits. The current worst-case configured box budget is 390 against a 400-box declaration; 11 `request.security()` call sites and four `request.security_lower_tf()` call sites return 101 combined tuple elements; 63 `alertcondition()` calls remain below the 64 plot-count ceiling, alongside 10 textual dynamic `alert()` call sites that do not consume plot counts. There is no per-object mouse-click callback to clone a script drawing into a native independently managed drawing. Lower-timeframe history is also subject to TradingView data and plan limits. The LTF candidate mitigation pass uses suffix extrema and timestamp lower-bound searches to avoid a per-intrabar scan of every retained candidate. The architecture must still account for history-buffer, drawing-count and execution-time limits; TradingView runtime validation remains mandatory.
 
 ## Development sequence
 
