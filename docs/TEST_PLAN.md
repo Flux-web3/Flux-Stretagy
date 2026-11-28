@@ -82,6 +82,8 @@ Evidence must be labelled by lane: static, Python reference, independent runtime
 - D-43: Option A's selected first-leg entry OB and its first-leg FVG zones carry the same parent setup ID; Option B's selected second-leg entry OB and its second-leg FVG zones carry the same parent setup ID.
 - D-44: The LTF scan-armed label, LTF confirmation label and dynamic LTF alert preserve the same parent setup ID as the selected parent entry OB.
 
+The independent reference contract in `tests/test_parent_setup_paths.py` exercises the Option A/B qualification rules above and adds explicit negative checks for CHoCH-only substitution, BOS after parent confirmation, pullback-only BOS, missing parent sweep, path-specific entry-OB origin, independent path toggles and bullish/bearish symmetry. It is reference-model evidence, not Pine integration evidence.
+
 ## Breaker lifecycle — implemented first pass, not yet target-runtime validated
 - B-01: A breaker origin is not created until a qualifying structural break occurs.
 - B-02: The qualified origin zone remains tracked before its later boundary break.
@@ -352,3 +354,17 @@ Additional Python reference-contract coverage is in:
 - `tests/test_ltf_projection_contract.py`: strict lower-timeframe validation, independent slot identity (including duplicate timeframe selections), deduplication identity and strict three-candle FVG inequalities.
 
 A passing GitHub Actions run means only that these repository checks passed at that commit. It is not TradingView compilation, Pine runtime, chart visual, alert-delivery, feed-parity or non-repainting evidence.
+
+
+## Additional LTF projection reference cases
+
+- P-66: Equal or higher projection timeframe is rejected; no chart-timeframe or higher-timeframe fallback is substituted.
+- P-67: A positive selected timeframe strictly below the host timeframe is accepted.
+- P-68: Selecting the same timeframe in two different slots retains two independent slot identities.
+- P-69: Duplicate active identity is defined by slot + source confirmation timestamp + parent setup ID.
+- P-70: The same slot/source confirmation timestamp can retain distinct records for different parent setup IDs.
+- P-71: Bullish three-candle FVG requires current LTF low strictly above the high two LTF candles earlier; equality is not a gap.
+- P-72: Bearish three-candle FVG requires LTF low two candles earlier strictly above current high; equality is not a gap.
+- P-73: Overlapping source ranges do not form a three-candle FVG.
+
+P-66–P-73 are encoded as independent reference-contract tests in `tests/test_ltf_projection_contract.py`; they do not execute the Pine implementation. The parent-path contract tests in `tests/test_parent_setup_paths.py` are mapped to the D-series requirements described above.
