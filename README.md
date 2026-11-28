@@ -14,7 +14,7 @@ TradingView overlay indicator project using Pine Script v6.
 - Use the owner's breaker definition: the origin zone of a move that actually breaks structure. Track its later boundary break, opposite-side retest, continuation BOS, failed-retest reversal, invalidation and expiry.
 - A mitigation block is the origin block of the move that causes another block to be mitigated. Source and target must be linked; a generic last-opposing-candle rule is not sufficient.
 - Track liquidity references separately from actionable sweep zones. A swept reference is consumed, but its actionable zone remains visible until its lifecycle ends.
-- Provide user-selected MTF context, transparent configurable confluence, independent annotation controls and a documented preservation workflow. Pine cannot click-clone script drawings into native user drawings.
+- Provide general user-selected MTF context, transparent configurable confluence, independent annotation controls and a documented preservation workflow. The current lower-timeframe entry-confirmation pass is narrower than full MTF zone projection. Pine cannot click-clone script drawings into native user drawings.
 
 ## Implemented in the current source
 
@@ -32,11 +32,11 @@ TradingView overlay indicator project using Pine Script v6.
 
 ## Not implemented yet
 
-Developing/provisional signals; broader imbalance and displacement classification; conventional order/rejection/reclaimed/FVG-associated block families; liquidity references and persistent sweep zones; MTF projection; user-selected lower-timeframe context; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; complete independent annotation styles; and integrated replay/repaint validation.
+Developing/provisional signals; broader imbalance and displacement classification; conventional order/rejection/reclaimed/FVG-associated block families; general per-module MTF projection and multiple HTF overlays; confluence scoring; stable IDs for non-breaker/non-mitigation entities, persistent annotation records and preservation workflow; complete independent annotation styles; and integrated replay/repaint validation. A single configurable lower-timeframe entry-confirmation pass is present, but broader parent-zone projection and multiple simultaneous lower-timeframe contexts are not.
 
 ## Current signal and validation policy
 
-The current source commits pivots, structure breaks, double-leg confirmation and FVG mitigation transitions only on confirmed chart bars. It does not yet show a developing/provisional layer. Pivot locations and first-leg FVG locations can be back-plotted after the later confirmation event; the event/alert timing remains the confirmation bar.
+The current source commits pivots, structure breaks, parent double-leg qualification, and zone lifecycle transitions on confirmed chart bars. It does not yet show a developing/provisional layer. One configurable lower-timeframe entry-confirmation pass processes available intrabars once by timestamp after a parent entry OB is reached. Pivot and FVG locations can be back-plotted after later confirmation; event/alert timing remains the confirmation bar.
 
 The code has been statically reviewed and its repository documentation reconciled. **It has not been compiled in TradingView or tested in Bar Replay.** Static checks do not establish Pine compiler acceptance, chart runtime correctness, or non-repainting behaviour under live feeds. The project is not release-ready.
 
@@ -49,7 +49,7 @@ The code has been statically reviewed and its repository documentation reconcile
 - FVG midpoint mitigation at 50%.
 - Breaker origin Automatic (recommended); maximum full-range width 0.35% of the originating candle close by default, with tick-based alternative.
 - Standard timezone-aware sessions, custom sessions and reset-to-default control.
-- User-selected higher and lower timeframes.
+- One configurable lower-timeframe entry-confirmation timeframe is implemented; general user-selected HTF overlays and multiple independent timeframe projections remain planned.
 - Configurable, decomposable confluence score; planned default enabled once implemented.
 
 ## Platform constraints
@@ -62,7 +62,7 @@ Pine drawings are script-managed and count against TradingView object limits. Th
 2. Double-leg and first-leg momentum engine.
 3. Causal mitigation-block relationships and remaining block families.
 4. Liquidity references and persistent tradeable sweep zones.
-5. MTF projection and lower-timeframe context.
+5. General MTF projection, multiple timeframe overlays and expanded lower-timeframe context.
 6. Confluence, annotation controls, preservation and alerts.
 7. Integrated compilation, Bar Replay, repaint, runtime and object-budget validation.
 
