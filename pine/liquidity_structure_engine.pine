@@ -1065,13 +1065,16 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                         float candidateTop = array.get(mitigationPivotTops, pivotIndex)
                         float candidateBottom = array.get(mitigationPivotBottoms, pivotIndex)
                         bool candidateDeparted = false
+                        bool candidateRevisitedBeforeTarget = false
                         if candidateType == requiredPivotType and candidateInCausalWindow and candidateWithinHistory and candidateWithinScan
-                            for checkOffset = targetRetestOffset to candidateOffset - 1
-                                if approachDirection == 1 and high[checkOffset] > candidateTop
+                            for checkOffset = candidateOffset - 1 to targetRetestOffset by -1
+                                bool sourceRangeLeft = approachDirection == 1 ? high[checkOffset] > candidateTop : low[checkOffset] < candidateBottom
+                                bool sourceRangeReentered = approachDirection == 1 ? low[checkOffset] <= candidateTop : high[checkOffset] >= candidateBottom
+                                if not candidateDeparted and sourceRangeLeft
                                     candidateDeparted := true
-                                if approachDirection == -1 and low[checkOffset] < candidateBottom
-                                    candidateDeparted := true
-                        if candidateType == requiredPivotType and candidateInCausalWindow and candidateWithinHistory and candidateWithinScan and candidateDeparted
+                                else if candidateDeparted and sourceRangeReentered
+                                    candidateRevisitedBeforeTarget := true
+                        if candidateType == requiredPivotType and candidateInCausalWindow and candidateWithinHistory and candidateWithinScan and candidateDeparted and not candidateRevisitedBeforeTarget
                             selectedPivotIndex := pivotIndex
                             selectedPivotBar := candidateBar
             if selectedPivotIndex >= 0
@@ -1083,23 +1086,20 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                 box sourceBox = box.new(left=selectedPivotBar, top=sourceTop, right=bar_index, bottom=sourceBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=showMitigationBlocks ? color.new(sourceColor, 88) : color.new(sourceColor, 100), border_color=showMitigationBlocks ? color.new(sourceColor, 30) : color.new(sourceColor, 100))
                 int initialSourceState = 0
                 int initialSourceResolutionBar = na
-                bool sourceWasInvalidatedDuringConfirmation = false
-                bool sourceWasMitigatedDuringConfirmation = false
                 // The pivot is only known after the right-side wait. Inspect bars
-                // after the target mitigation and before this confirmation bar so
-                // a source already revisited during that wait is not left active.
+                // after the target mitigation in chronological order so the first
+                // source-zone interaction determines its terminal state.
                 if targetRetestOffset > 0
                     for postTargetOffset = targetRetestOffset - 1 to 0 by -1
-                        bool invalidatedAfterTarget = approachDirection == 1 ? low[postTargetOffset] < sourceBottom : high[postTargetOffset] > sourceTop
-                        bool mitigatedAfterTarget = approachDirection == 1 ? low[postTargetOffset] <= sourceTop : high[postTargetOffset] >= sourceBottom
-                        if invalidatedAfterTarget and not sourceWasInvalidatedDuringConfirmation
-                            sourceWasInvalidatedDuringConfirmation := true
-                            initialSourceResolutionBar := bar_index - postTargetOffset
-                        if mitigatedAfterTarget and not sourceWasMitigatedDuringConfirmation
-                            sourceWasMitigatedDuringConfirmation := true
-                            if na(initialSourceResolutionBar)
+                        if initialSourceState == 0
+                            bool invalidatedAfterTarget = approachDirection == 1 ? low[postTargetOffset] < sourceBottom : high[postTargetOffset] > sourceTop
+                            bool mitigatedAfterTarget = approachDirection == 1 ? low[postTargetOffset] <= sourceTop : high[postTargetOffset] >= sourceBottom
+                            if invalidatedAfterTarget
+                                initialSourceState := 2
                                 initialSourceResolutionBar := bar_index - postTargetOffset
-                initialSourceState := sourceWasInvalidatedDuringConfirmation ? 2 : sourceWasMitigatedDuringConfirmation ? 1 : 0
+                            else if mitigatedAfterTarget
+                                initialSourceState := 1
+                                initialSourceResolutionBar := bar_index - postTargetOffset
                 if initialSourceState != 0
                     box.set_extend(sourceBox, extend.none)
                     box.set_right(sourceBox, initialSourceResolutionBar)
