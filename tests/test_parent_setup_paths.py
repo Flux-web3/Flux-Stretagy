@@ -91,7 +91,7 @@ class ParentSetupPathContractTests(unittest.TestCase):
     def test_option_a_rejects_when_neither_directional_leg_has_bos(self):
         self.assertEqual(qualify(self.base()), ())
 
-    def test_option_a_rejects_without_first_leg_momentum(self):
+    def test_without_first_leg_momentum_only_option_b_can_qualify(self):
         result = qualify(self.base(first_leg_momentum=False, second_leg_bos=True,
                                    second_leg_momentum=True))
         self.assertEqual(result, (Qualification("B", 2),))
