@@ -10,7 +10,7 @@ Decision: Internal and swing structure; configurable pivot length defaults to 3.
 Decision: Either directional leg may contain an internal or swing structure break; a break confined to the intervening retracement does not qualify. Only first-leg retracement is measured. First-leg FVG, imbalance and displacement zones are primary lower-timeframe context.
 
 ## ADR-004 — Breaker definition
-Decision: A breaker is the origin zone of a move that demonstrably breaks structure. Track later boundary break and opposite-side retest. User definition supersedes generic SMC terminology.
+Decision: A breaker is the origin zone of a move that demonstrably breaks structure; a last opposing candle alone does not qualify it. Origin selection is configurable: (1) full range of the originating confirmed swing-pivot candle, (2) last opposing candle, (3) both, or (4) automatic. Automatic is the default: use the full pivot-candle range when within a configurable maximum width, otherwise fall back to the last opposing candle in the bounded impulse search. Width is configurable in percent or ticks. Swing or internal structure breaks may qualify the move; the origin anchor remains the latest confirmed swing pivot candle. Track subsequent boundary break, opposite-side retest, continuation BOS or failed-retest break of the post-break extreme. User definition supersedes generic SMC terminology.
 
 ## ADR-005 — Failed breaker reversal
 Decision: After boundary break and retest, if no BOS occurs in the new direction and price takes the newly created opposing extreme, flag potential continuation in the original breaker direction.
