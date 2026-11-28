@@ -51,3 +51,15 @@ Automatic annotations derive from state. Preserved annotations are separate logi
 
 ## Resource policy
 Set maximum active objects per family, bound arrays, reuse/delete drawing handles deterministically, and never delete preserved annotations during routine cleanup. Disabling a visual module must not corrupt detection state.
+
+## Implemented Pine scaffold (not platform-verified)
+- Confirmed swing pivots and internal pivots.
+- Swing HH/HL/LH/LL labels and initial swing CHoCH/BOS classification.
+- Separate swing/internal wick and close break event flags.
+- Basic confirmed double-leg detector using the latest alternating swing-pivot sequence.
+- Bullish low-high-higher-low-higher-high and bearish inverse qualification.
+- Either-leg swing break association, constrained to the first-to-fourth pivot interval.
+- First-leg retracement calculation at the third pivot with configurable ratio (default 0.50).
+- Bounded pivot and swing-break history arrays.
+
+The current implementation is a first pass. The double-leg detector does not yet scan the first leg for FVG/imbalance/displacement zones, nor project zones to lower timeframes. TradingView compilation and Bar Replay validation remain outstanding.
