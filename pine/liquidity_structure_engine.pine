@@ -3193,12 +3193,6 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                                     fvgBoundaryEntry := array.get(entryLtfBearFvgBottoms, fvgIndex)
                         bool hasMatchingFvg = not na(matchedFvgSequence)
                         float parentObBoundaryEntry = readyDirection == 1 ? armedEntryObTop : armedEntryObBottom
-                        float stopDistanceFromFvg = readyDirection == 1 ? fvgBoundaryEntry - armedEntryStopReference : armedEntryStopReference - fvgBoundaryEntry
-                        float stopDistanceFromOb = readyDirection == 1 ? parentObBoundaryEntry - armedEntryStopReference : armedEntryStopReference - parentObBoundaryEntry
-                        float maxAllowedStopDistance = intrabarAtr * maxEntryStopDistanceAtr
-                        bool fvgBoundaryRiskAcceptable = hasMatchingFvg and not na(intrabarAtr) and stopDistanceFromFvg >= 0 and stopDistanceFromFvg <= maxAllowedStopDistance
-                        bool parentObRiskAcceptable = not na(intrabarAtr) and stopDistanceFromOb >= 0 and stopDistanceFromOb <= maxAllowedStopDistance
-                        float selectedEntryPrice = fvgBoundaryRiskAcceptable ? fvgBoundaryEntry : parentObRiskAcceptable ? parentObBoundaryEntry : na
 
                         // A countertrend long is protected below its immediate LTF higher-low
                         // (p2); a countertrend short is protected above its immediate lower-high
@@ -3206,6 +3200,13 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                         float stopBufferPrice = countertrendStopBufferUnits * f_price_base_unit()
                         float rawCountertrendStop = readyDirection == 1 ? p2Price - stopBufferPrice : p2Price + stopBufferPrice
                         float countertrendStopPrice = readyDirection == 1 ? math.floor(rawCountertrendStop / syminfo.mintick) * syminfo.mintick : math.ceil(rawCountertrendStop / syminfo.mintick) * syminfo.mintick
+                        float entryStopReference = armedEntryScalpOnly ? countertrendStopPrice : armedEntryStopReference
+                        float stopDistanceFromFvg = readyDirection == 1 ? fvgBoundaryEntry - entryStopReference : entryStopReference - fvgBoundaryEntry
+                        float stopDistanceFromOb = readyDirection == 1 ? parentObBoundaryEntry - entryStopReference : entryStopReference - parentObBoundaryEntry
+                        float maxAllowedStopDistance = intrabarAtr * maxEntryStopDistanceAtr
+                        bool fvgBoundaryRiskAcceptable = hasMatchingFvg and not na(intrabarAtr) and stopDistanceFromFvg >= 0 and stopDistanceFromFvg <= maxAllowedStopDistance
+                        bool parentObRiskAcceptable = not na(intrabarAtr) and stopDistanceFromOb >= 0 and stopDistanceFromOb <= maxAllowedStopDistance
+                        float selectedEntryPrice = fvgBoundaryRiskAcceptable ? fvgBoundaryEntry : parentObRiskAcceptable ? parentObBoundaryEntry : na
                         float countertrendEntryRisk = na(selectedEntryPrice) ? na : readyDirection == 1 ? selectedEntryPrice - countertrendStopPrice : countertrendStopPrice - selectedEntryPrice
                         bool countertrendStopValid = not na(countertrendEntryRisk) and countertrendEntryRisk > 0 and countertrendStopPrice > 0
                         float countertrendFirstTarget = countertrendStopValid ? (readyDirection == 1 ? selectedEntryPrice + countertrendEntryRisk * 3.0 : selectedEntryPrice - countertrendEntryRisk * 3.0) : na
