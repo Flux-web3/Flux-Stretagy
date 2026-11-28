@@ -84,3 +84,5 @@ A module is not complete until scenarios are replay-tested, repaint behaviour in
 
 - D-19: Hiding double-leg labels does not disable pattern detection or its alert.
 - D-20: Hiding first-leg FVG boxes does not disable FVG detection or its alert.
+
+- D-22: Each active first-leg FVG emits a mitigation event when price reaches its midpoint; no event is emitted for an already-mitigated historical gap filtered at creation.
