@@ -73,6 +73,6 @@ Pine drawings are script-managed and count against TradingView object limits. Th
 Feature status and test cases are maintained in `docs/PRODUCT_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` and `docs/TEST_PLAN.md`.
 
 
-### LTF mitigation reference tests
+### LTF projection reference tests
 
-Run `python -m unittest discover -s tests -v` to execute the reference-model tests for the suffix-extrema mitigation optimization. These tests compare the optimized timestamp-boundary logic with a chronological oracle; they do **not** compile or execute the Pine indicator. TradingView compilation and Bar Replay remain release gates.
+Run `python -m unittest discover -s tests -v` to execute the pure Python reference models for (1) candidate midpoint-mitigation equivalence against a chronological oracle and (2) parent-leg association, path selection, direction, full-interval containment, pre-association mitigation exclusion, slot/parent lineage, duplicate active identity, monotonic IDs and bounded oldest eviction. These tests validate independent reference models; they do **not** compile or execute the Pine indicator and do not prove production Pine helper equivalence. TradingView compilation, Bar Replay and runtime stress testing remain release gates.
