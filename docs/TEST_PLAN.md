@@ -245,9 +245,9 @@ The cases below are planned validation scenarios, not completed TradingView test
 - A-10: Run-scoped IDs for selected entry OBs, breaker blocks, mitigation sources, liquidity references, actionable sweep zones and FVG zones stay aligned with their parallel data arrays through eviction. First-leg and Option B second-leg FVGs share one monotonic counter and cannot collide. Mitigation links store target type plus ID, not an array index; no durability across script restarts is promised.
 - A-11: Dynamic HTF context and LTF confirmation use two `alert()` call sites and must not increase the 63 `alertcondition()` plot counts. Both use the **Any alert() function call** alert condition; future code must keep all plot-producing calls at or below 64.
 - A-12: Parent setup ID arrays for FVG zones and selected entry OBs remain aligned through insertion, FVG midpoint removal and bounded eviction. The pending queue and source-block records retain parent IDs in lockstep with target IDs/types.
-- A-13: The 360-box worst-case configured box total (including up to 60 HTF FVGs) remains below the 400-box declaration when every box-producing module is set to its maximum.
+- A-13: The 390-box worst-case configured total remains below the 400-box declaration: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation source + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG + 30 projected LTF FVG.
 - A-14: The source remains at 11 `request.security()` and four `request.security_lower_tf()` call sites; 3 × 22 HTF fields + 8 prior-period scalar requests + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 101 combined tuple elements.
-- A-15: The source remains at 63 `alertcondition()` plot counts and two dynamic `alert()` call sites; the two dynamic calls do not add plot counts.
+- A-15: The source remains at 63 `alertcondition()` plot counts and 10 textual dynamic `alert()` call sites; dynamic `alert()` calls do not add plot counts.
 - A-16: All nine HTF FVG arrays (box handle plus ID, slot, direction, top, bottom, midpoint, host creation bar and source confirmation time) remain aligned during insertion, oldest-record eviction and midpoint removal.
 
 ## Independent lower-timeframe parent-leg FVG projection — implemented, not TradingView-validated
