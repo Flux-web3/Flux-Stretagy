@@ -142,6 +142,14 @@ class CountertrendScalpRiskPlanTests(unittest.TestCase):
         )
         self.assertIsNone(plan)
 
+    def test_eight_pip_hard_cap_also_applies_to_countertrend_entries(self):
+        eight_pips = 8 * price_base_unit("forex", "USD", "EUR", 0.00001)
+        plan = create_trade_plan(
+            1, 1.10101, 1.1002, 1.10101, eight_pips, True,
+            [LiquidityLevel(1.1020, 1, "near CT liquidity", 1)],
+        )
+        self.assertIsNone(plan)
+
     def test_maximum_stop_cap_is_configurable(self):
         ten_pips = 10 * price_base_unit("forex", "USD", "EUR", 0.00001)
         plan = create_trade_plan(
