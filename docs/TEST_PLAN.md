@@ -277,6 +277,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - P-24: Displacement candle-body/ATR evidence is not converted into a drawable zone until zone bounds and lifecycle semantics are defined.
 - P-25: Resource audit confirms 14 `request.security()` call sites, four `request.security_lower_tf()` call sites, 98 combined tuple elements and a 390/400 worst-case box budget after implementation.
 - P-26: LTF history truncation/intrabar plan limits are visible and do not silently imply complete historical coverage.
+- P-27: Timestamp deduplication prevents duplicate processing but does not claim immutable provider intrabars; historical/realtime/reload differences are disclosed and checked during replay.
 
 ## Release gate
 
