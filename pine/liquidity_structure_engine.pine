@@ -2197,7 +2197,7 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                 if targetRetestOffset > 0
                     for postTargetOffset = targetRetestOffset - 1 to 0 by -1
                         if initialSourceState == 0
-                            bool invalidatedAfterTarget = approachDirection == 1 ? low[postTargetOffset] < sourceBottom : high[postTargetOffset] > sourceTop
+                            bool invalidatedAfterTarget = approachDirection == 1 ? (blockBreakRule == "Wick" ? low[postTargetOffset] < sourceBottom : close[postTargetOffset] < sourceBottom) : (blockBreakRule == "Wick" ? high[postTargetOffset] > sourceTop : close[postTargetOffset] > sourceTop)
                             bool mitigatedAfterTarget = approachDirection == 1 ? low[postTargetOffset] <= sourceTop : high[postTargetOffset] >= sourceBottom
                             if invalidatedAfterTarget
                                 initialSourceState := 2
