@@ -246,6 +246,16 @@ class CountertrendScalpRiskPlanTests(unittest.TestCase):
         )
         self.assertIsNone(plan)
 
+    def test_negative_price_instrument_is_not_rejected_only_for_price_sign(self):
+        plan = create_trade_plan(
+            1, -99, -100, -98, 2, False,
+            [LiquidityLevel(-85, 1, "opposing high liquidity", 7)],
+        )
+        self.assertIsNotNone(plan)
+        assert plan is not None
+        self.assertEqual(plan.tp1, -96)
+        self.assertEqual(plan.final_target, -85)
+
     def test_invalid_r_range_fails_closed(self):
         self.assertIsNone(create_trade_plan(
             1, 100, 99, 101, 8, False,
@@ -280,6 +290,8 @@ class CountertrendScalpRiskPlanTests(unittest.TestCase):
         self.assertIn("maximum stop-loss cap", source.lower())
         self.assertIn("TP1 3R", source)
         self.assertIn("max_lines_count=300", source)
+        self.assertIn("and not na(entryStopReference)", source)
+        self.assertNotIn("entryStopReference > 0", source)
 
     def test_invalid_direction_and_buffer_inputs_are_rejected(self):
         with self.assertRaises(ValueError):
