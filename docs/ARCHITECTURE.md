@@ -76,6 +76,16 @@ The FVG portion uses only the source-timeframe three-candle definitions: bullish
 
 HTF FVG zones have one shared monotonically increasing run-scoped ID sequence across slots, one combined bounded store (default 30, maximum 60), independent per-slot tracking/show controls, transparent hidden boxes, and 50% midpoint mitigation. Mitigation removes the box and all eight companion-array entries in reverse-index order. HTF FVG context is deliberately not assigned a parent setup ID, does not qualify Option A/Option B, and is not queued as a causal mitigation-block target. Repeated same-timeframe selections in different slots remain separate slot records.
 
+### Independent lower-timeframe parent-leg FVG projection — next implementation increment
+
+This is a planned module, not yet present in source. It will add three independent `request.security_lower_tf()` projection streams. Each stream requests ordered LTF time/OHLC/ATR arrays and runs its own three-candle FVG detection in the source timeframe. Only strict LTF selections (timeframe < chart timeframe) are valid. Each stream deduplicates intrabars by source timestamp and processes them chronologically; equal/higher selections must not fall back to chart-timeframe data and masquerade as LTF.
+
+The projection association layer matches confirmed LTF FVG source intervals against the qualifying parent momentum leg after the parent setup is confirmed: Option A first leg, Option B second leg. The full three-candle FVG interval must be contained in the leg's time interval. The zone receives the parent setup ID only at that point and does not participate in parent qualification. Already midpoint-mitigated FVGs are excluded at association time. Active projected zones use time-based boxes and the existing 50% midpoint lifecycle.
+
+Keep one aligned bounded store for box handle, run-scoped zone ID, slot, source direction, top/bottom/midpoint, source creation/confirmation timestamps, parent setup ID and lifecycle metadata. Deduplication key: slot + source confirmation timestamp + parent setup ID. Independent slots may intentionally use the same timeframe without sharing identity. One combined projected-zone cap of 30 (default 15) yields a 390-box configured worst case. Three six-field lower-timeframe tuples increase the aggregate tuple-element budget from 80 to 98 and the request call counts to 14 `request.security()` plus four `request.security_lower_tf()`.
+
+Do not classify the existing displacement body/ATR test as a drawable zone. Its geometry is not defined. Displacement-zone projection is deferred until bounds and mitigation/invalidation semantics are specified. This module is context-only and must not change Option A/Option B rules, LTF entry scanner behavior or causal mitigation attribution.
+
 ## Rendering and preservation
 Automatic annotations derive from engine state. Preserved annotations must be represented separately and excluded from routine cleanup. Pine Script does not expose per-object clicks or native-drawing conversion from script drawings; a manual preservation workflow is required.
 
