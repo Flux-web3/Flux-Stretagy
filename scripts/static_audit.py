@@ -91,28 +91,28 @@ def main() -> int:
 
     source = SOURCE.read_text(encoding="utf-8")
     errors: list[str] = []
-    if not re.search(r"^\\s*//@version=6\\s*$", source, re.MULTILINE):
+    if not re.search(r"^\s*//@version=6\s*$", source, re.MULTILINE):
         errors.append("Pine v6 version directive not found")
 
     masked, lexical_errors = mask_comments_and_strings(source)
     errors.extend(lexical_errors)
     errors.extend(check_delimiters(masked))
 
-    security = count_calls(masked, r"\\brequest\\.security\\s*\\(")
-    lower_tf = count_calls(masked, r"\\brequest\\.security_lower_tf\\s*\\(")
+    security = count_calls(masked, r"\brequest\.security\s*\(")
+    lower_tf = count_calls(masked, r"\brequest\.security_lower_tf\s*\(")
     request_sites = security + lower_tf
-    alertconditions = count_calls(masked, r"\\balertcondition\\s*\\(")
+    alertconditions = count_calls(masked, r"\balertcondition\s*\(")
     plot_calls = count_calls(
         masked,
-        r"\\b(?:plot|plotshape|plotchar|plotarrow|plotcandle|plotbar|bgcolor|barcolor|fill|hline)\\s*\\(",
+        r"\b(?:plot|plotshape|plotchar|plotarrow|plotcandle|plotbar|bgcolor|barcolor|fill|hline)\s*\(",
     )
     plot_count_upper_bound = alertconditions + plot_calls
 
-    declaration = re.search(r"\\bindicator\\s*\\((.*?)\\)", masked, re.DOTALL)
+    declaration = re.search(r"\bindicator\s*\((.*?)\)", masked, re.DOTALL)
     object_limits: dict[str, int] = {}
     for object_type in ("boxes", "lines", "labels"):
         match = (
-            re.search(rf"\\bmax_{object_type}_count\\s*=\\s*(\\d+)", declaration.group(1))
+            re.search(rf"\bmax_{object_type}_count\s*=\s*(\d+)", declaration.group(1))
             if declaration
             else None
         )
