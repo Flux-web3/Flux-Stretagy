@@ -1,25 +1,25 @@
 # Architecture Decision Records
 
 ## ADR-001 — Pine Script version
-Decision: Pine Script v6. The target platform and language are TradingView.
+Decision: Pine Script v6. TradingView is the target platform.
 
-## ADR-002 — Structure
-Decision: Internal and swing structure; configurable pivot length defaults to 3. Wick and close BOS are separate event types.
+## ADR-002 — Market structure
+Decision: Provide internal and swing structure with configurable swing pivot length (default 3). Wick and close breaks are distinct event types. Internal pivot length is currently derived as max(1, floor(swing pivot length / 2)).
 
 ## ADR-003 — Double legs
-Decision: Either directional leg may contain an internal or swing structure break; a break confined to the intervening retracement does not qualify. Only first-leg retracement is measured. First-leg FVG, imbalance and displacement zones are primary lower-timeframe context.
+Decision: Either directional leg may contain a matching internal or swing structure break. A break confined to the intervening pullback does not qualify. Only first-leg retracement is measured. First-leg FVG, imbalance and displacement zones are intended as lower-timeframe context.
 
-## ADR-004 — Breaker definition
-Decision: A breaker is the origin zone of a move that demonstrably breaks structure; a last opposing candle alone does not qualify it. Origin selection is configurable: (1) full range of the originating confirmed swing-pivot candle, (2) last opposing candle, (3) both, or (4) automatic. Automatic is the default: use the full pivot-candle range when within a configurable maximum width, otherwise fall back to the last opposing candle in the bounded impulse search. Width is configurable in percent or ticks. Swing or internal structure breaks may qualify the move; the origin anchor remains the latest confirmed swing pivot candle. Track subsequent boundary break, opposite-side retest, continuation BOS or failed-retest break of the post-break extreme. Unbroken-origin, retest-wait and post-retest windows expire independently; optional far-boundary reclaim invalidates the setup. Expiry and invalidation are terminal outcomes distinct from reversal. User definition supersedes generic SMC terminology.
+## ADR-004 — Owner-defined breaker
+Decision: A breaker is the origin zone of a move that demonstrably breaks structure; a last opposing candle alone does not qualify it. Origin selection is configurable: (1) full range of the confirmed swing-origin candle, (2) last opposing candle, (3) both, or (4) automatic. Automatic is the default: use the full pivot-candle range when within a configurable maximum width, otherwise fall back to the last opposing candle in the bounded impulse search. Width is configurable in percent or ticks. Swing or internal breaks may qualify the move; the current source anchor remains the latest confirmed swing pivot candle. Track boundary break, opposite-side retest, continuation BOS or failed-retest break of the post-break extreme.
 
 ## ADR-005 — Failed breaker reversal
 Decision: After boundary break and retest, if no BOS occurs in the new direction and price takes the newly created opposing extreme, flag potential continuation in the original breaker direction.
 
-## ADR-006 — Mitigation definition
-Decision: A mitigation block is the origin of the move that causes another block to be mitigated. Store source-target relationship.
+## ADR-006 — Mitigation block
+Decision: A mitigation block is the origin of the move that causes another block to be mitigated. Store an explicit source-target relationship. A generic last-opposing-candle heuristic is insufficient.
 
 ## ADR-007 — Actionable liquidity zones
-Decision: A sweep consumes the reference level but creates a separate actionable sweep zone that remains visible until no longer tradeable.
+Decision: A sweep consumes the reference level but creates a separate actionable sweep zone that remains visible until its tradeability lifecycle ends.
 
 ## ADR-008 — Annotation preservation
 Decision: Editable annotations and a preservation workflow are required. Literal click-to-clone is not promised because Pine Script lacks per-object click callbacks and native-drawing conversion.
@@ -34,4 +34,13 @@ Decision: Standard timezone-aware defaults, custom settings and reset-to-default
 Decision: Active/valid-only by default, except actionable sweep zones remain until resolved.
 
 ## ADR-012 — Confluence
-Decision: Enabled, configurable and transparent. Never present score as a guarantee.
+Decision: Confluence is configurable and transparent. Never present a score as a guarantee. The module is not implemented in the current scaffold.
+
+## ADR-013 — CHoCH label visibility
+Decision: The CHoCH toggle controls only whether CHoCH labels are drawn. It must not change the event's BOS/CHoCH classification, directional state, structure histories or alert conditions.
+
+## ADR-014 — Hidden FVG lifecycle
+Decision: FVG visibility controls rendering only. Hidden FVG zones must remain in bounded lifecycle storage so midpoint mitigation and related alerts continue. Transparent drawing handles are used in the current implementation to preserve aligned box/state arrays.
+
+## ADR-015 — Safe historical indexing
+Decision: Never index a breaker source candle beyond the configured history buffer. The current source rejects anchors older than the conservative 4,997-bar window and emits a separate alert rather than risking a runtime history-offset error.
