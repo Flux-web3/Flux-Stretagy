@@ -237,7 +237,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - A-02: Supported text/style inputs update drawings without changing detection.
 - A-03: Cleanup removes resolved automatic annotations.
 - A-04: Preserved annotations survive cleanup.
-- A-05: The maximum configured box budget is 360: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG zones. The source declaration is 400 boxes, leaving 40 headroom; liquidity lines remain at or below 200 and managed labels at or below 280.
+- A-05: The maximum configured box budget is 390: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG + 30 projected LTF FVG zones. The source declaration is 400 boxes, leaving 10 headroom; liquidity lines remain at or below 200 and managed labels at or below 280.
 - A-06: Documentation does not promise native click-to-clone.
 - A-07: All plot-generating calls, including `alertcondition()`, remain at or below TradingView's 64 plot-count limit. Current source has 63 alert conditions and one count of headroom.
 - A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 11 `request.security()` calls and four `request.security_lower_tf()` calls, with 3 × 22 HTF fields + 8 scalar prior-period values + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 101 combined tuple elements.
