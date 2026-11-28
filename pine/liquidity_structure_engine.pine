@@ -114,7 +114,7 @@ f_store_breaker(array<box> boxes, array<int> ids, array<float> tops, array<float
 // Scan only the first leg of a qualified double-leg pattern. Historical gaps that
 // already reached 50% mitigation before confirmation are not drawn as active zones.
 // Hidden zones retain transparent box handles so mitigation state and alerts continue.
-f_scan_first_leg(int firstBar, int lastBar, int patternDirection, array<box> zones, array<float> mids, array<int> directions, int maxZones, int maxScanBars, int maxAgeBars, bool drawZones) =>
+f_scan_first_leg(int firstBar, int lastBar, int patternEndBar, int patternDirection, array<box> zones, array<int> zoneIds, array<int> createdBars, array<float> mids, array<int> directions, int maxZones, int maxScanBars, int maxAgeBars, bool drawZones) =>
     int created = 0
     int scanStart = math.max(math.max(firstBar + 2, lastBar - maxScanBars + 1), bar_index - 4997)
     if scanStart <= lastBar
@@ -136,11 +136,16 @@ f_scan_first_leg(int firstBar, int lastBar, int patternDirection, array<box> zon
                     color bullFill = drawZones ? color.new(bullColor, 86) : color.new(bullColor, 100)
                     color bullBorder = drawZones ? color.new(bullColor, 35) : color.new(bullColor, 100)
                     box zone = box.new(left=candleBar - 2, top=bullTop, right=bar_index, bottom=bullBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=bullFill, border_color=bullBorder)
+                    int zoneId = patternEndBar * 1000 + (candleBar - firstBar + 1)
                     array.push(zones, zone)
+                    array.push(zoneIds, zoneId)
+                    array.push(createdBars, bar_index)
                     array.push(mids, midpoint)
                     array.push(directions, 1)
                     while array.size(zones) > maxZones
                         box.delete(array.shift(zones))
+                        array.shift(zoneIds)
+                        array.shift(createdBars)
                         array.shift(mids)
                         array.shift(directions)
             float bearTop = low[offset + 2]
@@ -158,11 +163,16 @@ f_scan_first_leg(int firstBar, int lastBar, int patternDirection, array<box> zon
                     color bearFill = drawZones ? color.new(bearColor, 86) : color.new(bearColor, 100)
                     color bearBorder = drawZones ? color.new(bearColor, 35) : color.new(bearColor, 100)
                     box zone = box.new(left=candleBar - 2, top=bearTop, right=bar_index, bottom=bearBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=bearFill, border_color=bearBorder)
+                    int zoneId = patternEndBar * 1000 + (candleBar - firstBar + 1)
                     array.push(zones, zone)
+                    array.push(zoneIds, zoneId)
+                    array.push(createdBars, bar_index)
                     array.push(mids, midpoint)
                     array.push(directions, -1)
                     while array.size(zones) > maxZones
                         box.delete(array.shift(zones))
+                        array.shift(zoneIds)
+                        array.shift(createdBars)
                         array.shift(mids)
                         array.shift(directions)
     created
@@ -1007,6 +1017,8 @@ var array<int> dlBars = array.new<int>()
 var int lastBullPatternEnd = na
 var int lastBearPatternEnd = na
 var array<box> firstLegFvgBoxes = array.new<box>()
+var array<int> firstLegFvgIds = array.new<int>()
+var array<int> firstLegFvgCreatedBars = array.new<int>()
 var array<float> firstLegFvgMidpoints = array.new<float>()
 var array<int> firstLegFvgDirections = array.new<int>()
 bool firstLegBullFvgCreated = false
@@ -1072,7 +1084,7 @@ if oneNewPivot
             float retracePrice = v1 - firstLegRange * retracementRatio
             if showDoubleLegs
                 f_add_label(b3, v3, "Bull double-leg · BOS in leg 1 or 2", true, false)
-            int createdBullFvgs = f_scan_first_leg(b0, b1, 1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+            int createdBullFvgs = f_scan_first_leg(b0, b1, b3, 1, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBullFvgCreated := createdBullFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
@@ -1083,7 +1095,7 @@ if oneNewPivot
             float retracePrice = v1 + firstLegRange * retracementRatio
             if showDoubleLegs
                 f_add_label(b3, v3, "Bear double-leg · BOS in leg 1 or 2", false, false)
-            int createdBearFvgs = f_scan_first_leg(b0, b1, -1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+            int createdBearFvgs = f_scan_first_leg(b0, b1, b3, -1, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBearFvgCreated := createdBearFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · LH retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", false, true)
@@ -1095,11 +1107,18 @@ if barstate.isconfirmed and array.size(firstLegFvgBoxes) > 0
     for zoneIndex = array.size(firstLegFvgBoxes) - 1 to 0 by -1
         float midpoint = array.get(firstLegFvgMidpoints, zoneIndex)
         int direction = array.get(firstLegFvgDirections, zoneIndex)
+        int targetFvgId = array.get(firstLegFvgIds, zoneIndex)
+        int targetFvgCreatedBar = array.get(firstLegFvgCreatedBars, zoneIndex)
         bool mitigated = direction == 1 ? low <= midpoint : high >= midpoint
         if mitigated
             firstLegFvgMitigated := true
+            if bar_index > targetFvgCreatedBar
+                bool fvgQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, targetFvgId, "FVG", targetFvgCreatedBar, bar_index, -direction, maxPendingMitigationTargets)
+                mitigationPendingOverflow := mitigationPendingOverflow or fvgQueueOverflow
             box.delete(array.get(firstLegFvgBoxes, zoneIndex))
             array.remove(firstLegFvgBoxes, zoneIndex)
+            array.remove(firstLegFvgIds, zoneIndex)
+            array.remove(firstLegFvgCreatedBars, zoneIndex)
             array.remove(firstLegFvgMidpoints, zoneIndex)
             array.remove(firstLegFvgDirections, zoneIndex)
 
