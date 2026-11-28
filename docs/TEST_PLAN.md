@@ -352,6 +352,7 @@ The static audit checks the Pine v6 directive, quoted-string termination, balanc
 Additional Python reference-contract coverage is in:
 - `tests/test_parent_setup_paths.py`: Option A/B conditions, pullback-only BOS rejection, path-specific entry-OB leg, independent toggles, parent sweep requirement and bullish/bearish symmetry.
 - `tests/test_ltf_projection_contract.py`: strict lower-timeframe validation, independent slot identity (including duplicate timeframe selections), deduplication identity and strict three-candle FVG inequalities.
+- `tests/test_ltf_historical_stream.py`: deterministic synthetic OHLC bars processed chronologically through three-candle FVG formation, source confirmation, midpoint mitigation, parent-confirmation timing and full-leg containment. This is a small reference fixture runner, not a full market-data backtester and not Pine execution.
 
 A passing GitHub Actions run means only that these repository checks passed at that commit. It is not TradingView compilation, Pine runtime, chart visual, alert-delivery, feed-parity or non-repainting evidence.
 
@@ -368,3 +369,20 @@ A passing GitHub Actions run means only that these repository checks passed at t
 - P-73: Overlapping source ranges do not form a three-candle FVG.
 
 P-66–P-73 are encoded as independent reference-contract tests in `tests/test_ltf_projection_contract.py`; they do not execute the Pine implementation. The parent-path contract tests in `tests/test_parent_setup_paths.py` are mapped to the D-series requirements described above.
+
+
+## Chronological synthetic OHLC stream cases
+
+- P-74: A bullish FVG candidate is created only after the third source candle closes, with correct bounds, midpoint, first-candle time and confirmation time.
+- P-75: A bearish FVG candidate follows the inverse strict three-candle inequality and retains the correct source times.
+- P-76: Equality at the first-candle boundary does not create a bullish FVG.
+- P-77: Overlapping candle ranges do not create an FVG.
+- P-78: A later source candle touching the midpoint mitigates the candidate.
+- P-79: The third FVG candle is not reused as a post-confirmation mitigation candle.
+- P-80: A source candle that closes after parent setup confirmation is not treated as pre-confirmation mitigation.
+- P-81: Bearish midpoint mitigation is evaluated using the later candle's high.
+- P-82: The complete source interval must be contained inside the selected parent leg.
+- P-83: Source timestamp gaps are preserved; the fixture does not synthesize nominal candle durations.
+- P-84: Overlapping source bars are rejected instead of being silently reordered or processed as independent candles.
+
+P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using deterministic synthetic OHLC fixtures. This adds chronological lifecycle coverage, but it is not a full historical market-data backtester and does not establish equivalence with the Pine implementation.
