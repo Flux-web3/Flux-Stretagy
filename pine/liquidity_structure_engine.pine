@@ -71,7 +71,7 @@ f_store_breaker(array<box> boxes, array<float> tops, array<float> bottoms, array
 // Scan only the first leg of a qualified double-leg pattern. Historical gaps that
 // already reached 50% mitigation before confirmation are not drawn as active zones.
 // Hidden zones retain transparent box handles so mitigation state and alerts continue.
-f_scan_first_leg(int firstBar, int lastBar, array<box> zones, array<float> mids, array<int> directions, int maxZones, int maxScanBars, int maxAgeBars, bool drawZones) =>
+f_scan_first_leg(int firstBar, int lastBar, int patternDirection, array<box> zones, array<float> mids, array<int> directions, int maxZones, int maxScanBars, int maxAgeBars, bool drawZones) =>
     int created = 0
     int scanStart = math.max(math.max(firstBar + 2, lastBar - maxScanBars + 1), bar_index - 4997)
     if scanStart <= lastBar
@@ -81,7 +81,7 @@ f_scan_first_leg(int firstBar, int lastBar, array<box> zones, array<float> mids,
             float bullBottom = high[offset + 2]
             bool bullGap = bullTop > bullBottom
             bool withinAgeWindow = offset <= maxAgeBars
-            if bullGap and withinAgeWindow
+            if patternDirection == 1 and bullGap and withinAgeWindow
                 float midpoint = (bullTop + bullBottom) / 2.0
                 bool alreadyMitigated = false
                 if offset > 0
@@ -103,7 +103,7 @@ f_scan_first_leg(int firstBar, int lastBar, array<box> zones, array<float> mids,
             float bearTop = low[offset + 2]
             float bearBottom = high[offset]
             bool bearGap = bearTop > bearBottom
-            if bearGap and withinAgeWindow
+            if patternDirection == -1 and bearGap and withinAgeWindow
                 float midpoint = (bearTop + bearBottom) / 2.0
                 bool alreadyMitigated = false
                 if offset > 0
@@ -593,7 +593,7 @@ if oneNewPivot
             float retracePrice = v1 - firstLegRange * retracementRatio
             if showDoubleLegs
                 f_add_label(b3, v3, "Bull double-leg · BOS in leg 1 or 2", true, false)
-            int createdBullFvgs = f_scan_first_leg(b0, b1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+            int createdBullFvgs = f_scan_first_leg(b0, b1, 1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBullFvgCreated := createdBullFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
@@ -604,7 +604,7 @@ if oneNewPivot
             float retracePrice = v1 + firstLegRange * retracementRatio
             if showDoubleLegs
                 f_add_label(b3, v3, "Bear double-leg · BOS in leg 1 or 2", false, false)
-            int createdBearFvgs = f_scan_first_leg(b0, b1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+            int createdBearFvgs = f_scan_first_leg(b0, b1, -1, firstLegFvgBoxes, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBearFvgCreated := createdBearFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · LH retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", false, true)
