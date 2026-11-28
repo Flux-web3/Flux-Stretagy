@@ -3,29 +3,36 @@
 A multi-market TradingView overlay indicator built with Pine Script v6. It analyses market structure, liquidity, two-leg setups, blocks and multi-timeframe context. It does not place trades or guarantee outcomes.
 
 **Repository:** [Flux-web3/Flux-Stretagy](https://github.com/Flux-web3/Flux-Stretagy)  
-**Current source:** [Pine indicator](pine/liquidity_structure_engine.pine)  
-**Status:** First-pass implementation in draft PR #5. TradingView compilation and chart-runtime validation are still outstanding.
+**Source:** [Pine indicator](pine/liquidity_structure_engine.pine)  
+**Current work:** Five-slot multi-timeframe expansion is in branch `audit/multi-timeframe-slots`. The changes are not yet merged into `main`. TradingView compilation and chart-runtime validation remain outstanding.
 
-## Implemented capabilities
+## Implemented methodology
 
-- **Market structure:** Confirmed swing and internal pivots; HH/HL/LH/LL; separate wick and close BOS/CHoCH events; two-sided wick ambiguity handling.
-- **Liquidity:** Intermediate/long-term swing levels, prior day/week/month and rolling 52-week extremes, session references, equal-high/low pools, custom references and separately tracked actionable sweep zones.
-- **Two-leg parent setups:** Both directions require a qualifying intermediate/long-term liquidity sweep and a confirmed four-pivot sequence. Option A requires first-leg momentum and a matching swing/internal BOS in either directional leg; its entry OB comes from leg one. Option B requires no first-leg momentum or BOS, then second-leg momentum plus BOS and a protected second-leg extreme; its entry OB comes from leg two. Pullback-only BOS and CHoCH-only evidence do not qualify.
-- **Blocks:** Owner-defined breaker lifecycle and first-pass causal mitigation blocks with explicit source/target identity. Conventional order, rejection, reclaimed and FVG-associated block families remain separate pending work.
-- **HTF context:** Three independent HTF slots for confirmed liquidity, swing/internal structure and three-candle FVG context.
-- **HTF directional regime:** A separate confirmed HTF bias timeframe. Strong bias requires matching swing structure, swing bias, recent BOS and displacement. Aligned parent setups are classified as continuations. Countertrend setups require a fresh opposing swing-liquidity sweep/reclaim, then opposing BOS/CHoCH, then displacement in that order; accepted cases are labelled **scalp-only**. Countertrend permission is independently configurable, and HTF diagnostics can annotate accepted, neutral and rejected parent candidates.
-- **LTF context:** One LTF entry-confirmation scanner plus three independent lower-timeframe FVG projection slots. Projection zones associate only with the correct parent leg (Option A first leg, Option B second leg), require full source-interval containment, retain parent lineage and track 50% midpoint mitigation.
-- **Identity and alerts:** Run-scoped IDs and bounded lifecycle storage for supported entity families. Dynamic alerts provide analytical context; they do not execute trades.
+- **Option A:** Liquidity-anchored four-pivot parent pattern; first-leg momentum and matching swing/internal BOS in either directional leg; first-leg entry OB.
+- **Option B:** Same parent sweep/four-pivot structure; no first-leg momentum or BOS; second-leg momentum and BOS with protected second-leg extreme; second-leg entry OB.
+- **HTF regime:** Strong trend requires confirmed directional structure, matching swing bias, recent BOS and displacement. Aligned setups are continuations. Countertrend setups need an independent HTF sweep/reclaim → opposing BOS/CHoCH → displacement sequence and are scalp-only.
+- **LTF risk plan:** All entry plans use TP1 at 3R and a configurable hard stop cap (default 8 Forex pips; non-Forex uses ticks). Countertrend stops sit beyond immediate LTF p2 with a configurable 1.5-pip/tick buffer; their final objective is opposing liquidity beyond TP1. Other entries use the parent-protected stop and an opposing liquidity final target in the default 10R–20R band.
+- **Liquidity and blocks:** Swing and prior-period/session liquidity, actionable sweeps, owner-defined breakers and first-pass causal mitigation blocks.
+- **MTF context:** Five slots each are configured for HTF bias, HTF liquidity/structure/FVG context, LTF entry scanners and LTF parent-leg FVG projections. Each slot has an enable switch and timeframe input. See “Multi-timeframe settings” below.
 
-The HTF regime filter sits above Option A/Option B qualification. It cannot supply missing parent sweep, momentum, BOS or protected-extreme evidence, and it does not change which leg supplies the entry OB. All LTF entries use a configurable hard stop cap (default 8 Forex pips; non-Forex symbols use ticks) and TP1 at 3R. Countertrend stops sit beyond the immediate p2 pivot with a default 1.5-pip/tick buffer and exit at the nearest opposing liquidity beyond TP1. Other entries use the parent-protected stop and select a final opposing liquidity target between 10R and 20R by default. A qualifying liquidity target is required before an entry price is accepted. These are analytical levels; the indicator does not submit or manage orders.
+## Multi-timeframe settings
 
-## Not implemented
+Pine input settings cannot add a new settings row dynamically. The indicator therefore exposes **five pre-built slots per module**. Enable a slot and select its timeframe in Settings; no source edit is required to activate one of the existing slots.
 
-Developing/provisional signals; broader imbalance classification; displacement-zone projection (bounds and lifecycle are not yet defined); generalized per-module timeframe overlays; conventional optional block families; confluence scoring; complete annotation customization/preservation; durable IDs across reloads; and TradingView runtime verification.
+| Module | Slots | Default activation / rule |
+|---|---:|---|
+| HTF directional bias | 5 | Slot 1 on; other slots off. Every enabled slot must be valid, unique and agree for a strong global bias. Neutral/conflicting readings produce no strong directional bias. |
+| HTF liquidity, structure and FVG context | 5 | Independent per-slot tracking and visibility. Enabled timeframes must be strictly higher than the chart. Repeated timeframes remain separate slot records. |
+| LTF entry confirmation | 5 | Slot 1 on (5m); slots 2–5 off (1m, 2m, 3m, 4m defaults). Each scanner has independent pivots, sweeps, FVG history, parent-OB association and alerts. Enabled timeframes must be strictly lower than the chart and unique across entry-scanner slots. |
+| LTF parent-leg FVG projection | 5 | Independent per-slot source ledgers and visibility. Enabled timeframes must be strictly lower than the chart. Repeated timeframes remain separate slot records. |
+
+A scanner slot only runs when enabled and valid. An invalid timeframe is diagnosed rather than silently substituted. Entry scanners share the same parent setup/entry-OB records but maintain independent confirmation state, so one timeframe cannot consume another scanner’s pivots or sweep history. Dynamic LTF alerts identify their slot and selected timeframe.
+
+Five is the configured slot maximum in this version; it is not an unlimited add-row interface. Other non-MTF reference settings such as prior day/week/month levels are fixed semantic references, not user-selected timeframe lists.
 
 ## Validation
 
-TradingView Premium Bar Replay is **not** a prerequisite. The repository includes independent Python reference-contract tests, a conservative Pine source static audit and a GitHub Actions workflow.
+TradingView Premium Bar Replay is **not** a prerequisite. The repository includes independent Python reference-contract tests, a conservative Pine source audit and a GitHub Actions workflow.
 
 Run locally from the repository root:
 
@@ -35,30 +42,31 @@ python scripts/static_audit.py
 python -m unittest discover -s tests -v
 ```
 
-These checks do not parse, compile or execute Pine. Python tests validate independent reference models and synthetic scenarios; they do not prove equivalence with the production Pine code. TradingView's Pine Editor is the authoritative compiler. After compilation, inspect ordinary historical charts, confirmed live-bar behaviour, alerts and post-reload consistency. Premium Bar Replay is optional.
+These checks do not parse, compile or execute Pine. Python tests exercise independent reference models and static source contracts; they do not prove equivalence with the production Pine code. TradingView Pine Editor is the authoritative compiler. After compilation, inspect ordinary historical charts, confirmed live-bar behaviour, alerts, lower-timeframe history availability and post-reload consistency. Premium Bar Replay is optional.
 
 ## Resource envelope
 
-| Resource | Current source |
+| Resource | Current source branch |
 |---|---:|
-| `request.security()` call sites | 12 |
-| `request.security_lower_tf()` call sites | 4 |
-| Combined request tuple elements | 104 |
+| `request.security()` call sites | 18 |
+| `request.security_lower_tf()` call sites | 10 |
+| Tuple elements in LTF requests | 65 |
+| Additional prior-period scalar requests | 8 |
+| HTF bias/context UDT requests | 10 |
 | `alertcondition()` calls | 64 |
-| Other plot-producing calls | 0 |
-| Dynamic `alert()` call sites | 6 |
-| Worst-case planned boxes | 390 |
-| Declared `max_boxes_count` | 400 |
+| Dynamic `alert()` call sites | 10 |
+| Worst-case planned boxes | 390 / 400 |
+| Worst-case planned lines | 260 / 300 |
 
-The static audit checks selected lexical, delimiter and resource constraints. Its request-call-site count is a conservative guard, not a count of unique TradingView request contexts. Its plot-producing call-site count is only a regression proxy, not an exact Pine plot-count calculation; series-valued plot arguments can consume additional counts. The current source has 64 `alertcondition()` calls and no other plot-producing calls. The box budget is a configured worst-case estimate; actual runtime resource and execution-time behaviour still requires chart testing. Pine drawings are script-managed and cannot be click-converted into native user drawings.
+The static audit treats 28 request call sites as a conservative upper bound on request contexts; TradingView deduplicates identical contexts, but unique contexts remain subject to platform limits. The HTF bias/context requests return UDT objects rather than large tuples. The tuple count above is five six-field entry streams plus five seven-field projection streams. The plot-count proxy remains at 64 because all 64 `alertcondition()` calls remain and there are no other plot-producing calls. Actual execution-time, history and object behaviour still require TradingView chart testing.
 
 ## Documentation
 
-- [Product specification](docs/PRODUCT_SPEC.md) — product behaviour, requirements, defaults and implementation status.
-- [Architecture](docs/ARCHITECTURE.md) — components, data flow, lifecycles, repaint policy and resource constraints.
-- [Architecture decisions](docs/DECISIONS.md) — accepted methodology and implementation decisions.
-- [Test plan](docs/TEST_PLAN.md) — deterministic reference cases and outstanding TradingView validation gates.
+- [Product specification](docs/PRODUCT_SPEC.md) — behaviour, requirements, defaults and status.
+- [Architecture](docs/ARCHITECTURE.md) — data flow, per-slot isolation, lifecycles and resource constraints.
+- [Architecture decisions](docs/DECISIONS.md) — methodology and implementation decisions.
+- [Test plan](docs/TEST_PLAN.md) — Python reference scenarios and outstanding TradingView validation gates.
 
-## Development status
+## Release boundary
 
-PR #5 contains the current HTF directional-regime implementation and premium-independent validation additions. It remains a draft until the user can compile and inspect the indicator in TradingView. Do not treat CI success as Pine compiler acceptance, chart-runtime correctness, alert-delivery evidence or proof of non-repainting behaviour.
+The source branch has not yet been compiled in TradingView. A green repository CI run will mean only that Python reference tests and static source checks passed at that commit; it will not establish Pine compiler acceptance, chart-runtime correctness, alert delivery or proof of non-repainting behaviour.
