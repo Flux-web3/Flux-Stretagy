@@ -1403,7 +1403,7 @@ string G4 = "04 · Double-Leg Moves"
 bool showDoubleLegs = input.bool(true, "Show confirmed double-leg patterns", group=G4)
 bool showFirstLegRetracement = input.bool(true, "Show first-leg retracement", group=G4)
 bool showFirstLegFvgs = input.bool(true, "Show first-leg fair value gaps", group=G4)
-int maxFvgZones = input.int(40, "Maximum active first-leg FVGs", minval=5, maxval=100, group=G4)
+int maxFvgZones = input.int(40, "Maximum active FVGs per leg", minval=5, maxval=60, group=G4, tooltip="Applied separately to first-leg zones and Option B second-leg zones. The 60-per-leg cap keeps the combined drawing budget within TradingView limits.")
 int maxFirstLegScanBars = input.int(80, "Maximum first-leg bars to scan", minval=10, maxval=200, group=G4)
 int maxFvgAgeBars = input.int(200, "Maximum FVG age to validate", minval=20, maxval=500, group=G4)
 float retracementRatio = input.float(0.50, "First-leg retracement ratio", minval=0.10, maxval=0.90, step=0.05, group=G4)
