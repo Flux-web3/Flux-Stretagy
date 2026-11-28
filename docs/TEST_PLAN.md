@@ -81,3 +81,6 @@ A module is not complete until scenarios are replay-tested, repaint behaviour in
 
 - D-17: A BOS occurring only during the pullback between the first and second directional legs does not qualify the double-leg pattern.
 - D-18: A BOS inside either directional leg qualifies the pattern, provided the four-pivot sequence is confirmed.
+
+- D-19: Hiding double-leg labels does not disable pattern detection or its alert.
+- D-20: Hiding first-leg FVG boxes does not disable FVG detection or its alert.
