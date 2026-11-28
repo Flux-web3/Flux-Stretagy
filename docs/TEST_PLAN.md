@@ -41,7 +41,10 @@ Tests are chart-scenario based. Reproduce in TradingView Bar Replay and, where p
 - B-19: Optional far-boundary reclaim invalidates a broken/retested setup and emits a separate invalidation event.
 - B-20: Invalidation is not misclassified as expiry or failed-retest reversal.
 - B-21: Terminal blocks stop extending and are not processed again.
-- B-22: Expiry and invalidation alerts fire once per block state transition; multiple simultaneous blocks may produce one chart-bar alert condition.
+- B-22: Expiry and invalidation alerts fire on the chart bar where the first matching transition occurs; simultaneous matching blocks share the bar-level alert condition.
+- B-23: All three expiry windows count chart bars (not elapsed clock time or exchange sessions) and are independently configurable.
+- B-24: A block created on the current bar is not immediately evaluated for a boundary break or expiry on that same bar.
+- B-25: A block that reaches a terminal state is excluded from subsequent expiry, invalidation, retest and BOS checks.
 - M-01: Identify target block being mitigated.
 - M-02: Identify causal move and its origin block.
 - M-03: Qualify mitigation block only when causal relationship is established.
