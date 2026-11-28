@@ -200,15 +200,6 @@ class CountertrendScalpRiskPlanTests(unittest.TestCase):
         )
         self.assertIsNone(chosen)
 
-    def test_structure_pivots_do_not_substitute_for_a_final_liquidity_target(self):
-        chosen = nearest_final_liquidity_target(
-            1, 100, 110,
-            [LiquidityLevel(115, 1, "Swing structure")],
-        )
-        self.assertIsNotNone(chosen)
-        # The final target source is a liquidity-level record; no structure-only
-        # fallback is permitted by the source contract checked below.
-
     def test_missing_final_liquidity_target_means_no_complete_scalp_plan(self):
         plan = build_risk_plan(1, 100, 99, 0.1, 0.01)
         self.assertIsNotNone(plan)
@@ -234,11 +225,14 @@ class CountertrendScalpRiskPlanTests(unittest.TestCase):
         self.assertIn("countertrendEntryRisk * 3.0", source)
         self.assertIn("liquidityLevelStates, targetIndex) == 0", source)
         self.assertIn("liquidityLevelDirections, targetIndex) == readyDirection", source)
+        self.assertNotIn("swingStructureTarget", source)
+        self.assertNotIn("internalStructureTarget", source)
         self.assertIn("candidateTargetPrice > countertrendFirstTarget", source)
         self.assertIn("candidateTargetPrice < countertrendFirstTarget", source)
         self.assertIn("float acceptedEntryPrice = armedEntryScalpOnly and not countertrendPlanValid ? na : selectedEntryPrice", source)
         self.assertNotIn("maxCountertrendTargetDistanceAtr", source)
         self.assertIn("final liquidity target", source.lower())
+        self.assertNotIn("maxCountertrendTargetDistanceAtr", source)
 
 
 if __name__ == "__main__":
