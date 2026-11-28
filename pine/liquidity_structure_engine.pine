@@ -1402,6 +1402,8 @@ if oneNewPivot
         [bearFirstLegHasFvg, bearFirstLegHasDisplacement] = f_first_leg_momentum(b0, b1, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
         bool bullFirstLegMomentumOk = bullFirstLegHasFvg or bullFirstLegHasDisplacement
         bool bearFirstLegMomentumOk = bearFirstLegHasFvg or bearFirstLegHasDisplacement
+        [bullEntryObOriginBar, bullEntryObTop, bullEntryObBottom] = f_find_first_leg_origin_ob(b0, b1, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+        [bearEntryObOriginBar, bearEntryObTop, bearEntryObBottom] = f_find_first_leg_origin_ob(b0, b1, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
         bool bullBreakInEitherLeg = false
         bool bearBreakInEitherLeg = false
         if array.size(bullBreakBars) > 0
@@ -1426,11 +1428,58 @@ if oneNewPivot
                     bearBreakInEitherLeg := true
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
         // A BOS must occur inside leg one or leg two, not only during the intervening retracement.
-        if bullishSequence and not na(bullishAnchorSweepId) and bullFirstLegMomentumOk and bullBreakInEitherLeg and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
+        if bullishSequence and not na(bullishAnchorSweepId) and bullFirstLegMomentumOk and not na(bullEntryObOriginBar) and bullBreakInEitherLeg and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
             lastBullPatternEnd := b3
             lastBullPatternSweepId := bullishAnchorSweepId
             bullishLiquidityAnchoredPattern := true
             bullishFirstLegMomentumQualified := true
+            int bullEntryObOffset = bar_index - bullEntryObOriginBar
+            int bullObInitialState = 0
+            int bullObResolutionBar = na
+            if bullEntryObOffset > 0
+                int bullObScanOffset = math.min(bullEntryObOffset - 1, maxFirstLegEntryBlockLifeBars)
+                for obOffset = bullObScanOffset to 0 by -1
+                    if bullObInitialState == 0
+                        bool bullObInvalidated = blockBreakRule == "Wick" ? low[obOffset] < bullEntryObBottom : close[obOffset] < bullEntryObBottom
+                        bool bullObTouched = low[obOffset] <= bullEntryObTop and high[obOffset] >= bullEntryObBottom
+                        if bullObInvalidated
+                            bullObInitialState := 2
+                            bullObResolutionBar := bar_index - obOffset
+                        else if bullObTouched
+                            bullObInitialState := 1
+                            bullObResolutionBar := bar_index - obOffset
+            if bullEntryObOffset > maxFirstLegEntryBlockLifeBars
+                bullObInitialState := 3
+                bullObResolutionBar := bar_index
+            int bullEntryObId = nextFirstLegEntryObId
+            nextFirstLegEntryObId += 1
+            box bullEntryObBox = box.new(left=bullEntryObOriginBar, top=bullEntryObTop, right=bar_index, bottom=bullEntryObBottom, xloc=xloc.bar_index, extend=bullObInitialState == 0 ? extend.right : extend.none, bgcolor=showFirstLegEntryOrderBlocks ? color.new(bullColor, 87) : color.new(bullColor, 100), border_color=showFirstLegEntryOrderBlocks ? color.new(bullColor, 25) : color.new(bullColor, 100))
+            if bullObInitialState != 0
+                box.set_right(bullEntryObBox, bullObResolutionBar)
+            array.push(firstLegEntryObBoxes, bullEntryObBox)
+            array.push(firstLegEntryObIds, bullEntryObId)
+            array.push(firstLegEntryObParentSweepIds, bullishAnchorSweepId)
+            array.push(firstLegEntryObDirections, 1)
+            array.push(firstLegEntryObTops, bullEntryObTop)
+            array.push(firstLegEntryObBottoms, bullEntryObBottom)
+            array.push(firstLegEntryObCreatedBars, bar_index)
+            array.push(firstLegEntryObStates, bullObInitialState)
+            while array.size(firstLegEntryObBoxes) > maxFirstLegEntryBlocks
+                box.delete(array.shift(firstLegEntryObBoxes))
+                array.shift(firstLegEntryObIds)
+                array.shift(firstLegEntryObParentSweepIds)
+                array.shift(firstLegEntryObDirections)
+                array.shift(firstLegEntryObTops)
+                array.shift(firstLegEntryObBottoms)
+                array.shift(firstLegEntryObCreatedBars)
+                array.shift(firstLegEntryObStates)
+            firstLegEntryObCreated := true
+            if showDoubleLegs
+                f_add_label(bullEntryObOriginBar, bullEntryObBottom, "Bull first-leg OB #" + str.tostring(bullEntryObId) + " · sweep #" + str.tostring(bullishAnchorSweepId), true, false)
+            if bullObInitialState == 1 and showDoubleLegs
+                f_add_label(bullObResolutionBar, bullEntryObTop, "First-leg OB #" + str.tostring(bullEntryObId) + " · already retested", true, false)
+            if bullObInitialState == 2 and showDoubleLegs
+                f_add_label(bullObResolutionBar, bullEntryObBottom, "First-leg OB #" + str.tostring(bullEntryObId) + " · already invalidated", true, false)
             float firstLegRange = v1 - v0
             float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
             float retracePrice = v1 - firstLegRange * retracementRatio
@@ -1440,11 +1489,58 @@ if oneNewPivot
             firstLegBullFvgCreated := createdBullFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
-        if bearishSequence and not na(bearishAnchorSweepId) and bearFirstLegMomentumOk and bearBreakInEitherLeg and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
+        if bearishSequence and not na(bearishAnchorSweepId) and bearFirstLegMomentumOk and not na(bearEntryObOriginBar) and bearBreakInEitherLeg and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
             lastBearPatternEnd := b3
             lastBearPatternSweepId := bearishAnchorSweepId
             bearishLiquidityAnchoredPattern := true
             bearishFirstLegMomentumQualified := true
+            int bearEntryObOffset = bar_index - bearEntryObOriginBar
+            int bearObInitialState = 0
+            int bearObResolutionBar = na
+            if bearEntryObOffset > 0
+                int bearObScanOffset = math.min(bearEntryObOffset - 1, maxFirstLegEntryBlockLifeBars)
+                for obOffset = bearObScanOffset to 0 by -1
+                    if bearObInitialState == 0
+                        bool bearObInvalidated = blockBreakRule == "Wick" ? high[obOffset] > bearEntryObTop : close[obOffset] > bearEntryObTop
+                        bool bearObTouched = high[obOffset] >= bearEntryObBottom and low[obOffset] <= bearEntryObTop
+                        if bearObInvalidated
+                            bearObInitialState := 2
+                            bearObResolutionBar := bar_index - obOffset
+                        else if bearObTouched
+                            bearObInitialState := 1
+                            bearObResolutionBar := bar_index - obOffset
+            if bearEntryObOffset > maxFirstLegEntryBlockLifeBars
+                bearObInitialState := 3
+                bearObResolutionBar := bar_index
+            int bearEntryObId = nextFirstLegEntryObId
+            nextFirstLegEntryObId += 1
+            box bearEntryObBox = box.new(left=bearEntryObOriginBar, top=bearEntryObTop, right=bar_index, bottom=bearEntryObBottom, xloc=xloc.bar_index, extend=bearObInitialState == 0 ? extend.right : extend.none, bgcolor=showFirstLegEntryOrderBlocks ? color.new(bearColor, 87) : color.new(bearColor, 100), border_color=showFirstLegEntryOrderBlocks ? color.new(bearColor, 25) : color.new(bearColor, 100))
+            if bearObInitialState != 0
+                box.set_right(bearEntryObBox, bearObResolutionBar)
+            array.push(firstLegEntryObBoxes, bearEntryObBox)
+            array.push(firstLegEntryObIds, bearEntryObId)
+            array.push(firstLegEntryObParentSweepIds, bearishAnchorSweepId)
+            array.push(firstLegEntryObDirections, -1)
+            array.push(firstLegEntryObTops, bearEntryObTop)
+            array.push(firstLegEntryObBottoms, bearEntryObBottom)
+            array.push(firstLegEntryObCreatedBars, bar_index)
+            array.push(firstLegEntryObStates, bearObInitialState)
+            while array.size(firstLegEntryObBoxes) > maxFirstLegEntryBlocks
+                box.delete(array.shift(firstLegEntryObBoxes))
+                array.shift(firstLegEntryObIds)
+                array.shift(firstLegEntryObParentSweepIds)
+                array.shift(firstLegEntryObDirections)
+                array.shift(firstLegEntryObTops)
+                array.shift(firstLegEntryObBottoms)
+                array.shift(firstLegEntryObCreatedBars)
+                array.shift(firstLegEntryObStates)
+            firstLegEntryObCreated := true
+            if showDoubleLegs
+                f_add_label(bearEntryObOriginBar, bearEntryObTop, "Bear first-leg OB #" + str.tostring(bearEntryObId) + " · sweep #" + str.tostring(bearishAnchorSweepId), false, false)
+            if bearObInitialState == 1 and showDoubleLegs
+                f_add_label(bearObResolutionBar, bearEntryObBottom, "First-leg OB #" + str.tostring(bearEntryObId) + " · already retested", false, false)
+            if bearObInitialState == 2 and showDoubleLegs
+                f_add_label(bearObResolutionBar, bearEntryObTop, "First-leg OB #" + str.tostring(bearEntryObId) + " · already invalidated", false, false)
             float firstLegRange = v0 - v1
             float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
             float retracePrice = v1 + firstLegRange * retracementRatio
