@@ -1476,28 +1476,71 @@ if oneNewPivot
         bool bearFirstLegMomentumOk = bearFirstLegHasFvg or bearFirstLegHasDisplacement
         [bullEntryObOriginBar, bullEntryObTop, bullEntryObBottom] = f_find_first_leg_origin_ob(b0, b1, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
         [bearEntryObOriginBar, bearEntryObTop, bearEntryObBottom] = f_find_first_leg_origin_ob(b0, b1, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-        bool bullBreakInEitherLeg = false
-        bool bearBreakInEitherLeg = false
+        [bullSecondLegHasFvg, bullSecondLegHasDisplacement] = f_first_leg_momentum(b2, b3, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+        [bearSecondLegHasFvg, bearSecondLegHasDisplacement] = f_first_leg_momentum(b2, b3, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+        bool bullSecondLegMomentumOk = bullSecondLegHasFvg or bullSecondLegHasDisplacement
+        bool bearSecondLegMomentumOk = bearSecondLegHasFvg or bearSecondLegHasDisplacement
+        [bullSecondObOriginBar, bullSecondObTop, bullSecondObBottom] = f_find_first_leg_origin_ob(b2, b3, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+        [bearSecondObOriginBar, bearSecondObTop, bearSecondObBottom] = f_find_first_leg_origin_ob(b2, b3, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+
+        bool bullBreakInFirstLeg = false
+        bool bullBreakInSecondLeg = false
+        bool bearBreakInFirstLeg = false
+        bool bearBreakInSecondLeg = false
         if array.size(bullBreakBars) > 0
             for breakIndex = 0 to array.size(bullBreakBars) - 1
                 int breakBar = array.get(bullBreakBars, breakIndex)
-                if (breakBar >= b0 and breakBar <= b1) or (breakBar >= b2 and breakBar <= b3)
-                    bullBreakInEitherLeg := true
+                if breakBar >= b0 and breakBar <= b1
+                    bullBreakInFirstLeg := true
+                if breakBar >= b2 and breakBar <= b3
+                    bullBreakInSecondLeg := true
         if array.size(bearBreakBars) > 0
             for breakIndex = 0 to array.size(bearBreakBars) - 1
                 int breakBar = array.get(bearBreakBars, breakIndex)
-                if (breakBar >= b0 and breakBar <= b1) or (breakBar >= b2 and breakBar <= b3)
-                    bearBreakInEitherLeg := true
+                if breakBar >= b0 and breakBar <= b1
+                    bearBreakInFirstLeg := true
+                if breakBar >= b2 and breakBar <= b3
+                    bearBreakInSecondLeg := true
         if array.size(internalBullBreakBars) > 0
             for breakIndex = 0 to array.size(internalBullBreakBars) - 1
                 int breakBar = array.get(internalBullBreakBars, breakIndex)
-                if (breakBar >= b0 and breakBar <= b1) or (breakBar >= b2 and breakBar <= b3)
-                    bullBreakInEitherLeg := true
+                if breakBar >= b0 and breakBar <= b1
+                    bullBreakInFirstLeg := true
+                if breakBar >= b2 and breakBar <= b3
+                    bullBreakInSecondLeg := true
         if array.size(internalBearBreakBars) > 0
             for breakIndex = 0 to array.size(internalBearBreakBars) - 1
                 int breakBar = array.get(internalBearBreakBars, breakIndex)
-                if (breakBar >= b0 and breakBar <= b1) or (breakBar >= b2 and breakBar <= b3)
-                    bearBreakInEitherLeg := true
+                if breakBar >= b0 and breakBar <= b1
+                    bearBreakInFirstLeg := true
+                if breakBar >= b2 and breakBar <= b3
+                    bearBreakInSecondLeg := true
+        bool bullBreakInEitherLeg = bullBreakInFirstLeg or bullBreakInSecondLeg
+        bool bearBreakInEitherLeg = bearBreakInFirstLeg or bearBreakInSecondLeg
+
+        // Option B protects the second-leg higher low / lower high. Any violation
+        // between that pivot and the fourth-pivot confirmation rejects the setup.
+        int bullSecondLegProtectionOffset = bar_index - b2
+        int bearSecondLegProtectionOffset = bar_index - b2
+        bool bullSecondLegProtected = bullSecondLegProtectionOffset <= maxProtectedSecondLegBars and bullSecondLegProtectionOffset <= 4997
+        bool bearSecondLegProtected = bearSecondLegProtectionOffset <= maxProtectedSecondLegBars and bearSecondLegProtectionOffset <= 4997
+        if bullSecondLegProtected
+            for protectOffset = 0 to bullSecondLegProtectionOffset
+                if low[protectOffset] < v2
+                    bullSecondLegProtected := false
+        if bearSecondLegProtected
+            for protectOffset = 0 to bearSecondLegProtectionOffset
+                if high[protectOffset] > v2
+                    bearSecondLegProtected := false
+
+        bool optionAEnabled = setupQualificationPath != "Option B only"
+        bool optionBEnabled = setupQualificationPath != "Option A only"
+        bool bullOptionAQualified = optionAEnabled and bullishSequence and not na(bullishAnchorSweepId) and bullFirstLegMomentumOk and not na(bullEntryObOriginBar) and bullBreakInEitherLeg
+        bool bearOptionAQualified = optionAEnabled and bearishSequence and not na(bearishAnchorSweepId) and bearFirstLegMomentumOk and not na(bearEntryObOriginBar) and bearBreakInEitherLeg
+        bool bullOptionBQualified = optionBEnabled and bullishSequence and not na(bullishAnchorSweepId) and not bullFirstLegMomentumOk and not bullBreakInFirstLeg and bullBreakInSecondLeg and bullSecondLegMomentumOk and not na(bullSecondObOriginBar) and bullSecondLegProtected
+        bool bearOptionBQualified = optionBEnabled and bearishSequence and not na(bearishAnchorSweepId) and not bearFirstLegMomentumOk and not bearBreakInFirstLeg and bearBreakInSecondLeg and bearSecondLegMomentumOk and not na(bearSecondObOriginBar) and bearSecondLegProtected
+        bool bullSetupQualified = bullOptionAQualified or bullOptionBQualified
+        bool bearSetupQualified = bearOptionAQualified or bearOptionBQualified
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
         // A BOS must occur inside leg one or leg two, not only during the intervening retracement.
         if bullishSequence and not na(bullishAnchorSweepId) and bullFirstLegMomentumOk and not na(bullEntryObOriginBar) and bullBreakInEitherLeg and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
