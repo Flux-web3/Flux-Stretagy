@@ -12,7 +12,7 @@ from pathlib import Path
 
 SOURCE = Path("pine/liquidity_structure_engine.pine")
 MAX_REQUEST_CALL_SITES = 40  # Conservative upper bound; Pine limits unique requests.
-MAX_PLOT_COUNTS = 64
+MAX_PLOT_CALL_SITES = 64
 MAX_DRAWING_OBJECTS = 500
 MIN_CONFIGURED_BOXES = 390  # Must cover the documented worst-case feature budget.
 
@@ -93,8 +93,8 @@ PLOT_CALL_PATTERN = (
 )
 
 
-def count_plot_count_upper_bound(masked: str) -> int:
-    """Count alertcondition calls plus plot-producing call sites conservatively."""
+def count_plot_call_sites(masked: str) -> int:
+    """Count plot-producing call sites as a regression proxy, not exact Pine plot usage."""
     alertconditions = count_calls(masked, r"\balertcondition\s*\(")
     plot_calls = count_calls(masked, PLOT_CALL_PATTERN)
     return alertconditions + plot_calls
@@ -119,7 +119,7 @@ def main() -> int:
     request_sites = security + lower_tf
     alertconditions = count_calls(masked, r"\balertcondition\s*\(")
     plot_calls = count_calls(masked, PLOT_CALL_PATTERN)
-    plot_count_upper_bound = count_plot_count_upper_bound(masked)
+    plot_call_sites = count_plot_call_sites(masked)
 
     declaration = re.search(r"\bindicator\s*\((.*?)\)", masked, re.DOTALL)
     object_limits: dict[str, int] = {}
@@ -144,10 +144,10 @@ def main() -> int:
             f"request call sites ({request_sites}) exceed conservative "
             f"{MAX_REQUEST_CALL_SITES}-call-site guard"
         )
-    if plot_count_upper_bound > MAX_PLOT_COUNTS:
+    if plot_call_sites > MAX_PLOT_CALL_SITES:
         errors.append(
-            f"plot-count upper bound ({plot_count_upper_bound}) exceeds "
-            f"the {MAX_PLOT_COUNTS}-plot ceiling"
+            f"plot-producing call sites ({plot_call_sites}) exceed "
+            f"the {MAX_PLOT_CALL_SITES}-call-site regression guard"
         )
     if object_limits.get("boxes", 0) < MIN_CONFIGURED_BOXES:
         errors.append(
@@ -162,7 +162,8 @@ def main() -> int:
     print(f"  Combined request call sites: {request_sites}")
     print(f"  alertcondition call sites: {alertconditions}")
     print(f"  Other plot-producing call sites: {plot_calls}")
-    print(f"  Conservative plot-count upper bound: {plot_count_upper_bound}/{MAX_PLOT_COUNTS}")
+    print(f"  Plot-producing call-site proxy: {plot_call_sites}/{MAX_PLOT_CALL_SITES}")
+    print("  NOTE: Pine plot counts may exceed call-site counts for some series-valued plot arguments.")
     print(f"  Drawing object declarations: {object_limits or 'not detected'}")
 
     if errors:
