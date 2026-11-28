@@ -6,6 +6,7 @@ association path. They do not compile or execute Pine Script.
 """
 from __future__ import annotations
 
+import re
 import unittest
 from dataclasses import dataclass
 from pathlib import Path
@@ -277,6 +278,33 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         self.assertEqual(source.count("request.security_lower_tf(syminfo.tickerid, ltf"), 5)
         self.assertIn("HtfBiasResult.new", source)
         self.assertIn("HtfContext.new", source)
+
+    def test_all_five_entry_scanner_bodies_are_the_same_isolated_engine(self):
+        source = self._source()
+        lines = source.splitlines()
+        starts = [
+            index for index, line in enumerate(lines)
+            if line.strip() == "// Lower-timeframe entry engine."
+        ]
+        self.assertEqual(len(starts), 5)
+
+        diagnostics_start = next(
+            index for index, line in enumerate(lines)
+            if line.startswith("if barstate.isfirst and enableHtfRegimeFilter and not htfBiasIsHigher")
+        )
+        normalized_blocks = []
+        for slot_index, start in enumerate(starts):
+            end = starts[slot_index + 1] if slot_index < 4 else diagnostics_start
+            block = "\n".join(lines[start:end])
+            block = re.sub(r"entryLtf\d*", "entryLtf", block)
+            block = re.sub(r"armedEntry\d*", "armedEntry", block)
+            block = re.sub(r"entryLowerTimeframe\d", "entryLowerTimeframe", block)
+            block = re.sub(r"entryTimeframeValid\d", "entryTimeframeValid", block)
+            block = re.sub(r"entry scanner slot \d timeframe", "entry scanner slot N timeframe", block)
+            normalized_blocks.append(block)
+
+        for block in normalized_blocks[1:]:
+            self.assertEqual(block, normalized_blocks[0])
 
     @staticmethod
     def _source() -> str:
