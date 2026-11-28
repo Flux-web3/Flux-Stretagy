@@ -24,7 +24,7 @@
 ## Target logical entities
 - `StructurePoint`: timeframe, side, price, pivot time, classification and confirmation state.
 - `StructureEvent`: ID, BOS/CHoCH, direction, wick/close mode, broken level, event time and confirmation.
-- `Leg`: ID, direction, first-leg start/end, second-leg pivots, retracement and qualifying structure-event references.
+- `Leg`: ID, direction, first-leg start/end, second-leg pivots, retracement and qualifying BOS-event references.
 - `MomentumZone`: ID, parent leg, type, bounds, source timeframe and mitigation state.
 - `Block`: stable ID, type, direction, bounds, origin, qualification event, source/target block IDs and lifecycle.
 - `LiquidityLevel`: ID, source, timeframe/session/date, price and active/taken state.
@@ -71,6 +71,17 @@ Automatic annotations derive from engine state. Preserved annotations must be re
 - Transparent drawings still consume object IDs. Hidden FVG zones are retained transparently so lifecycle detection and mitigation alerts continue to work.
 - The current implementation is index-based parallel arrays; every push, shift, removal and state transition must preserve array alignment. The breaker ID array is part of that aligned set.
 
+## TradingView v6 reference checks
+
+Reviewed against the official TradingView Pine Script v6 documentation on 2026-11-28:
+
+- [Execution model](https://www.tradingview.com/pine-script-docs/language/execution-model/): indicators execute repeatedly while a realtime bar is open and roll back unconfirmed state between updates. The current engine gates committed events on `barstate.isconfirmed`, so it acts on historical bars and the realtime bar's closing update; a developing layer remains a separate, unimplemented feature.
+- [Limitations](https://www.tradingview.com/pine-script-docs/writing/limitations/): most series have a 5,000-bar historical buffer; drawing IDs are capped by type, and transparent or `na` drawings still consume IDs. The source uses `max_bars_back=5000`, a conservative 4,997-bar guard for its breaker source offsets, and declared box/label limits. The maximum configured breaker and FVG boxes total 180, below the script's 200-box declaration.
+- [Other timeframes and data](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/): a lower-timeframe `request.security()` call returns one intrabar per chart bar; `request.security_lower_tf()` returns arrays of available intrabars. Future LTF logic should use the latter when every available intrabar matters. Future HTF logic must use confirmed source values and avoid lookahead leakage. No MTF request is implemented in the current source.
+- [Arrays](https://www.tradingview.com/pine-script-docs/language/arrays/): the current implementation uses bounded parallel arrays, so all mutations must maintain exact positional alignment. Breaker IDs are part of the breaker array set.
+
+These references inform the architecture and static guardrails; they do not substitute for compiling this source in TradingView or replay-testing actual charts.
+
 ## Implemented Pine scaffold (not platform-verified)
 - Confirmed swing/internal pivots and HH/HL/LH/LL classification.
 - Independent swing/internal direction state and wick/close break events.
@@ -81,4 +92,4 @@ Automatic annotations derive from engine state. Preserved annotations must be re
 - Breaker origin selection and run-scoped unique block IDs, boundary break, retest, continuation BOS, failed-retest reversal, expiry and invalidation.
 - Conservative guard for breaker origins older than the configured history buffer.
 
-The implementation remains a first pass. It does not include provisional signals, MTF, broader imbalance/displacement zones, causal mitigation-block relationships, liquidity, confluence, stable object IDs, preservation workflow or complete annotation controls. TradingView compilation and Bar Replay validation remain outstanding.
+The implementation remains a first pass. It does not include provisional signals, MTF, broader imbalance/displacement zones, causal mitigation-block relationships, liquidity, confluence, stable IDs for non-breaker entities, preservation workflow or complete annotation controls. TradingView compilation and Bar Replay validation remain outstanding.
