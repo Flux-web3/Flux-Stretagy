@@ -66,13 +66,13 @@ def suffix_mitigated(candidate: Candidate, times: list[int],
 
 class LtfFvgMitigationEquivalenceTests(unittest.TestCase):
     def test_bullish_touch_at_midpoint_is_inclusive(self):
-        candidate = Candidate(1, 100.0, 30)
+        candidate = Candidate(1, 100.0, 40)
         self.assertTrue(suffix_mitigated(candidate, [10, 20, 30, 40],
                                           [120, 121, 119, 118],
                                           [110, 109, 105, 100]))
 
     def test_bearish_touch_at_midpoint_is_inclusive(self):
-        candidate = Candidate(-1, 100.0, 30)
+        candidate = Candidate(-1, 100.0, 40)
         self.assertTrue(suffix_mitigated(candidate, [10, 20, 30, 40],
                                           [90, 91, 95, 100],
                                           [80, 81, 82, 83]))
