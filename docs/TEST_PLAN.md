@@ -34,7 +34,7 @@ Evidence must be labelled by lane: static, Python reference, independent runtime
 - S-16: With swing/internal annotations hidden, two-sided wick detection remains active and its ambiguity alert is still available.
 - S-17: Dedicated swing/internal BOS alerts cover bullish/bearish wick and close breaks separately and use the pre-event bias to exclude CHoCH.
 - S-18: BOS alerts, CHoCH alerts and generic directional break alerts remain independently selectable; two-sided wick ambiguity does not trigger a directional wick BOS alert.
-- S-19: Count all plot-producing calls, including `alertcondition()`; the script must remain below TradingView's 64 plot-count ceiling after future alert and visual additions.
+- S-19: Count plot-producing call sites, including `alertcondition()`, as an early regression guard. The TradingView compiler remains authoritative because some series-valued plot arguments can consume additional plot counts; the actual script must remain within TradingView's 64 plot-count ceiling.
 
 ## Double legs and leg-specific FVGs — implemented, not yet target-runtime validated unless marked pending
 - D-01: Bullish low → high → higher low → higher high sequence.
@@ -197,7 +197,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-18: HTF lines begin on the chart bar where the confirmed source value becomes available; they are not back-plotted to imply earlier knowledge of the pivot.
 - T-19: HTF liquidity classification defaults to Context only; explicitly promoting a slot to Intermediate/Long-term allows eligible high/low sweeps to qualify as parent anchors.
 - T-20: Hiding an HTF slot's liquidity lines does not disable reference tracking, IDs or sweep detection; its separate structure/FVG visibility switches do not disable those modules' tracking, and changing another slot does not alter it.
-- T-21: Each HTF slot retrieves its 22-value structure/liquidity/FVG context tuple in one request; all request call sites and the 101 combined tuple elements remain within TradingView limits.
+- T-21: Each HTF slot retrieves its 22-value structure/liquidity/FVG context tuple in one request; all request call sites and the 104 combined tuple elements remain within TradingView limits.
 - T-22: Each confirmed LTF short-term pivot may generate at most one wick-sweep event; a pivot already close-broken or swept cannot be reused for another sweep event.
 - T-23: For each candidate pattern, select the most recent eligible sweep at or before its first pivot and within the configured age; a later sweep after the first pivot cannot overwrite the valid earlier sweep.
 - T-24: Bullish and bearish sweep association is mirrored; no setup confirms without a direction-matched pre-leg sweep.
@@ -252,15 +252,15 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - A-04: Preserved annotations survive cleanup.
 - A-05: The maximum configured box budget is 390: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG + 30 projected LTF FVG zones. The source declaration is 400 boxes, leaving 10 headroom; liquidity lines remain at or below 200 and managed labels at or below 280.
 - A-06: Documentation does not promise native click-to-clone.
-- A-07: All plot-generating calls, including `alertcondition()`, remain at or below TradingView's 64 plot-count limit. Current source has 63 alert conditions and one count of headroom.
-- A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 11 `request.security()` calls and four `request.security_lower_tf()` calls, with 3 × 22 HTF fields + 8 scalar prior-period values + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 101 combined tuple elements.
+- A-07: The current Pine source has 64 `alertcondition()` calls and zero remaining plot-count capacity; it has no other plot-producing calls. Any additional `alertcondition()` or plot-producing call requires removing/consolidating existing conditions and checking the actual plot count in TradingView.
+- A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 12 `request.security()` calls and four `request.security_lower_tf()` calls, with 3 × 22 HTF context fields + 3 HTF regime fields + 8 scalar prior-period values + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 104 combined tuple elements.
 - A-09: LTF history arrays remain bounded at 200 entries per direction for sweeps and FVG records; FVG sequence/top/bottom arrays are pushed, shifted and reset together. These arrays must not create additional drawing or plot counts.
 - A-10: Run-scoped IDs for selected entry OBs, breaker blocks, mitigation sources, liquidity references, actionable sweep zones and FVG zones stay aligned with their parallel data arrays through eviction. First-leg and Option B second-leg FVGs share one monotonic counter and cannot collide. Mitigation links store target type plus ID, not an array index; no durability across script restarts is promised.
-- A-11: Dynamic HTF context and LTF confirmation use two `alert()` call sites and must not increase the 63 `alertcondition()` plot counts. Both use the **Any alert() function call** alert condition; future code must keep all plot-producing calls at or below 64.
+- A-11: Six dynamic `alert()` call sites cover HTF context, countertrend scalp-only classification, LTF entry confirmation and projected LTF FVG lifecycle events. Create alerts for these dynamic messages with TradingView's **Any alert() function call** condition. These dynamic calls do not add plot counts; future `alertcondition()` and plot-producing additions must preserve the 64-count platform limit.
 - A-12: Parent setup ID arrays for FVG zones and selected entry OBs remain aligned through insertion, FVG midpoint removal and bounded eviction. The pending queue and source-block records retain parent IDs in lockstep with target IDs/types.
 - A-13: The 390-box worst-case configured total remains below the 400-box declaration: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation source + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG + 30 projected LTF FVG.
-- A-14: The source remains at 11 `request.security()` and four `request.security_lower_tf()` call sites; 3 × 22 HTF fields + 8 prior-period scalar requests + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 101 combined tuple elements.
-- A-15: The source remains at 63 `alertcondition()` plot counts and 10 textual dynamic `alert()` call sites; dynamic `alert()` calls do not add plot counts.
+- A-14: The source remains at 12 `request.security()` and four `request.security_lower_tf()` call sites; 3 × 22 HTF context fields + 3 HTF regime fields + 8 prior-period scalar requests + 6 entry-LTF fields + 3 × 7 projection-LTF fields = 104 combined tuple elements.
+- A-15: The source remains at 64 `alertcondition()` plot counts and 6 dynamic `alert()` call sites; dynamic `alert()` calls do not add plot counts.
 - A-16: All nine HTF FVG arrays (box handle plus ID, slot, direction, top, bottom, midpoint, host creation bar and source confirmation time) remain aligned during insertion, oldest-record eviction and midpoint removal.
 
 ## Independent lower-timeframe parent-leg FVG projection — implemented, not TradingView-validated
@@ -288,7 +288,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - P-22: Projected FVG alerts do not alter the existing LTF entry-confirmation alert or claim that a trade was executed.
 - P-23: Existing Option A/Option B qualification, entry-OB selection, parent sweep requirement and protected Option B extreme remain unchanged.
 - P-24: Displacement candle-body/ATR evidence is not converted into a drawable zone until zone bounds and lifecycle semantics are defined.
-- P-25: Static source audit confirms 11 `request.security()` call sites, four `request.security_lower_tf()` call sites, 101 combined tuple elements (80 existing + three seven-field LTF tuples), and a configured 390/400 worst-case box budget. The repository static audit guards selected lexical and resource invariants; TradingView compilation and chart execution remain required.
+- P-25: Static source audit confirms 12 `request.security()` call sites, four `request.security_lower_tf()` call sites, 104 combined tuple elements (80 existing + three seven-field LTF tuples + three HTF regime fields), and a configured 390/400 worst-case box budget. The repository static audit guards selected lexical and resource invariants; TradingView compilation and chart execution remain required.
 - P-26: The candidate-ledger input tooltip discloses that lower-timeframe intrabar availability is plan-limited and that `calc_bars_count=100000` is not a guarantee of complete history; the bounded ledger does not imply unlimited coverage.
 - P-27: Timestamp deduplication prevents duplicate processing but does not claim immutable provider intrabars; historical/realtime/reload differences are disclosed and checked through chart inspection and live/reload comparison.
 
@@ -347,7 +347,7 @@ P-56–P-65 are encoded in the pure Python reference model in `tests/test_ltf_fv
 
 The `Reference validation` GitHub Actions workflow runs on pushes to `main`, pull requests targeting `main`, and manual dispatch. It checks Python syntax, runs `scripts/static_audit.py`, and executes all Python reference tests with `unittest`. It intentionally does not claim to compile Pine.
 
-The static audit checks the Pine v6 directive, quoted-string termination, balanced delimiters, request call-site count, `alertcondition()` count and declared 390–500 box-object budget. It is a conservative guard, not a full Pine grammar parser. Review its output alongside the source and TradingView's own compiler.
+The static audit checks the Pine v6 directive, quoted-string termination, balanced delimiters, a conservative request-call-site upper bound, a combined plot-producing call-site proxy (`alertcondition()` plus other plot-producing call sites), drawing-object declarations against the platform cap, and the minimum declared box budget required by the current configured feature set. Unit tests in `tests/test_static_audit.py` exercise the masking, delimiter and plot-count helpers. The call-site proxy is not an exact Pine plot-count calculation because series-valued plot arguments can consume additional counts. This remains a lexical/resource guard, not a Pine grammar parser or compiler. Review its output alongside the source and TradingView's own compiler.
 
 Additional Python reference-contract coverage is in:
 - `tests/test_parent_setup_paths.py`: Option A/B conditions, pullback-only BOS rejection, path-specific entry-OB leg, independent toggles, parent sweep requirement and bullish/bearish symmetry.
@@ -386,3 +386,26 @@ P-66–P-73 are encoded as independent reference-contract tests in `tests/test_l
 - P-84: Overlapping source bars are rejected instead of being silently reordered or processed as independent candles.
 
 P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using deterministic synthetic OHLC fixtures. This adds chronological lifecycle coverage, but it is not a full historical market-data backtester and does not establish equivalence with the Pine implementation.
+
+
+## HTF directional regime reference cases
+
+- P-85: Strong bullish HTF structure requires HH+HL, bullish swing bias, recent bullish BOS and recent bullish displacement.
+- P-86: Strong bearish HTF structure requires LL+LH, bearish swing bias, recent bearish BOS and recent bearish displacement.
+- P-87: An LTF setup aligned with strong HTF bias is classified as continuation without changing its Option A/B path.
+- P-88: Neutral or ambiguous HTF bias does not impose a countertrend directional gate.
+- P-89: A countertrend setup is rejected when the opposing HTF liquidity sweep/reclaim is absent.
+- P-90: A countertrend setup is rejected when the subsequent opposing BOS/CHoCH is absent.
+- P-91: A countertrend setup is rejected when subsequent qualifying displacement is absent.
+- P-92: Countertrend evidence must occur strictly in sweep → opposing BOS/CHoCH → displacement order and within the configured HTF-bar window.
+- P-93: A countertrend setup passing all evidence is classified and alerted scalp-only.
+- P-94: An enabled regime filter with a timeframe equal to or below the chart timeframe fails closed and displays a diagnostic.
+- P-95: Disabling the regime filter preserves the base Option A/B qualification behaviour.
+- P-96: HTF regime evidence cannot supply missing parent liquidity sweep, Option A/B momentum/BOS or protected second-leg extreme.
+- P-97: HTF regime classification does not change Option A first-leg or Option B second-leg entry-OB selection.
+- P-98: Scalp-only is an annotation/alert classification; it does not claim to enforce trade targets, stops, duration or exits.
+- P-99: An opposing CHoCH alone does not erase a previously established strong HTF regime while its original swing structure, BOS and displacement evidence remain within the configured lookback.
+- P-100: The previous strong HTF regime becomes neutral when its supporting structure or recent BOS/displacement evidence expires, unless a new opposite strong regime is established.
+- P-101: A newly established opposite strong regime replaces the previous regime only when the new direction independently satisfies structure, swing-bias, BOS and displacement requirements.
+
+P-85–P-101 are covered by tests/test_htf_regime_contract.py, an independent Python reference model. It does not execute Pine. The production helper and gate still require TradingView Pine Editor compilation and chart-runtime inspection.
