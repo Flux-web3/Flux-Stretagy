@@ -89,3 +89,5 @@ A module is not complete until scenarios are replay-tested, repaint behaviour in
 
 - S-11: Swing/internal pivot, BOS and CHoCH events are committed only at chart-bar confirmation; no transient intrabar close-break alert is emitted.
 - S-12: Separate swing/internal CHoCH alerts match the pre-event directional bias and wick/close mode.
+
+- D-23: An internal BOS in either directional leg qualifies the pattern even when no swing BOS occurs; the inverse bearish case is also covered.
