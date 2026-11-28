@@ -323,6 +323,7 @@ if oneNewPivot
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · LH retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", false, true)
 
+bool firstLegFvgMitigated = false
 // Active first-leg FVG zones remain visible until 50% mitigation. Delete in reverse
 // index order so array removals do not shift entries that are still to be checked.
 if array.size(firstLegFvgBoxes) > 0
@@ -331,6 +332,7 @@ if array.size(firstLegFvgBoxes) > 0
         int direction = array.get(firstLegFvgDirections, zoneIndex)
         bool mitigated = direction == 1 ? low <= midpoint : high >= midpoint
         if mitigated
+            firstLegFvgMitigated := true
             box.delete(array.get(firstLegFvgBoxes, zoneIndex))
             array.remove(firstLegFvgBoxes, zoneIndex)
             array.remove(firstLegFvgMidpoints, zoneIndex)
@@ -338,6 +340,7 @@ if array.size(firstLegFvgBoxes) > 0
 
 alertcondition(firstLegBullFvgCreated, "Bullish first-leg FVG created", "Bullish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(firstLegBearFvgCreated, "Bearish first-leg FVG created", "Bearish first-leg FVG detected: {{ticker}} {{interval}}")
+alertcondition(firstLegFvgMitigated, "First-leg FVG 50% mitigated", "A first-leg FVG reached 50% mitigation: {{ticker}} {{interval}}")
 alertcondition(not na(lastBullPatternEnd) and bar_index == lastBullPatternEnd + pivotLength, "Bullish double-leg confirmed", "Bullish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 alertcondition(not na(lastBearPatternEnd) and bar_index == lastBearPatternEnd + pivotLength, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 
