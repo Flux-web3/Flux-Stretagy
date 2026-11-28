@@ -3,7 +3,7 @@
 TradingView overlay indicator project using Pine Script v6.
 
 **Repository:** https://github.com/Flux-web3/Flux-Stretagy  
-**Status:** Prototype scaffold; not TradingView-compiled or Bar Replay-validated  
+**Status:** Implemented first-pass indicator; not yet compiled or runtime-validated in TradingView  
 **Purpose:** Multi-market market-structure, liquidity, momentum-zone and block analysis. This is an analytical indicator, not a trade-execution system or profitability guarantee.
 
 ## Product rules
@@ -37,11 +37,27 @@ TradingView overlay indicator project using Pine Script v6.
 
 Developing/provisional signals; broader imbalance classification beyond the current three-candle FVG/displacement evidence; conventional order/rejection/reclaimed/FVG-associated block families; generalized per-module timeframe overlays beyond the three shared HTF slots; projection of displacement-zone and other non-FVG momentum-zone families to lower timeframes (deferred until their bounds and lifecycle are defined); confluence scoring; broader lineage for future non-FVG momentum-zone types; stable IDs for individual structure pivots/events and future block families; persistent annotation records and preservation workflow; complete independent annotation styles; and integrated replay/repaint validation. Three HTF slots currently cover liquidity, swing/internal structure and HTF FVG context; this is not the complete generalized MTF system.
 
+## Validation without TradingView Premium
+
+Bar Replay is optional, not a release prerequisite. The repository provides independent Python reference-contract tests and a conservative Pine source static audit. GitHub Actions runs both on pushes and pull requests.
+
+Run locally:
+
+```bash
+python -m compileall -q tests scripts
+python scripts/static_audit.py
+python -m unittest discover -s tests -v
+```
+
+Foresight is an optional independent Pine v5/v6 editor, debugger and historical replay environment. Its documentation lists broad support for arrays, drawing objects, HTF `request.security()` and LTF `request.security_lower_tf()`, provided matching lower-timeframe data is loaded. It is not TradingView's compiler/runtime; first verify this script's compatibility and compare any data-dependent outputs before relying on it. See [Foresight documentation](https://foresight.trading/docs/).
+
+A free TradingView account can still be used for Pine Editor compilation and ordinary chart execution. Inspect completed historical chart output by scrolling, and collect confirmed live-bar alerts for realtime checks. Premium Bar Replay is not required for those steps.
+
 ## Current signal and validation policy
 
 The current source commits pivots, structure breaks, parent double-leg qualification, and zone lifecycle transitions on confirmed chart bars. It does not yet show a developing/provisional layer. One configurable lower-timeframe entry-confirmation pass processes available intrabars once by timestamp after a parent entry OB is reached. Pivot and FVG locations can be back-plotted after later confirmation; event/alert timing remains the confirmation bar.
 
-The code has been statically reviewed and its repository documentation reconciled. **It has not been compiled in TradingView or tested in Bar Replay.** Static checks do not establish Pine compiler acceptance, chart runtime correctness, or non-repainting behaviour under live feeds. The project is not release-ready.
+The code has received repository-side static review and Python reference-contract testing. **It has not been compiled in TradingView or validated in the TradingView chart runtime.** Static checks and Python reference models do not establish Pine compiler acceptance, production-helper equivalence, chart runtime correctness, or non-repainting behaviour under live feeds. The project is not release-ready.
 
 ## Planned product defaults
 
@@ -68,11 +84,11 @@ Pine drawings are script-managed and count against TradingView object limits. Th
 5. Three-slot confirmed HTF liquidity, swing/internal structure and FVG-context projection and validation.
 6. Three independent lower-timeframe parent-leg FVG projection slots (Option A first leg / Option B second leg) — first pass implemented; validate in TradingView. Generalized per-module MTF overlays and displacement-zone projection remain pending.
 7. Confluence, annotation controls, preservation and alerts.
-8. Integrated compilation, Bar Replay, repaint, runtime and object-budget validation.
+8. Integrated TradingView compilation, historical chart inspection, live/reload comparison, repaint, runtime and object-budget validation. Premium Bar Replay is optional.
 
 Feature status and test cases are maintained in `docs/PRODUCT_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` and `docs/TEST_PLAN.md`.
 
 
 ### LTF projection reference tests
 
-Run `python -m unittest discover -s tests -v` to execute the pure Python reference models for (1) candidate midpoint-mitigation equivalence against a chronological oracle and (2) parent-leg association, path selection, direction, full-interval containment, pre-association mitigation exclusion, slot/parent lineage, duplicate active identity, monotonic IDs and bounded oldest eviction. These tests validate independent reference models; they do **not** compile or execute the Pine indicator and do not prove production Pine helper equivalence. TradingView compilation, Bar Replay and runtime stress testing remain release gates.
+Run `python -m unittest discover -s tests -v` for independent reference models covering candidate midpoint-mitigation equivalence, parent-leg association/identity, Option A/Option B qualification contracts, and three-slot LTF projection invariants. Run `python scripts/static_audit.py` for lexical, delimiter and selected resource guards. These checks do **not** compile or execute the Pine indicator and do not prove production Pine helper equivalence. TradingView compilation, ordinary chart execution, historical inspection, live/reload checks and runtime stress testing remain release gates; Premium Bar Replay is optional.
