@@ -9,7 +9,7 @@ A Pine Script v6 overlay indicator for multi-market analysis. It connects market
 ### Market structure
 - Internal and swing structure with configurable sensitivity; swing pivot length defaults to 3.
 - HH, HL, LH, LL, BOS and CHoCH.
-- Wick and close breaks are separate event types and annotations.
+- Wick and close breaks are separate event types and annotations. When one confirmed candle wicks through both latest swing reference extremes, suppress both directional swing-wick classifications and emit a two-sided ambiguity event; mirror this for internal references. Such an ambiguous wick must not change the relevant directional bias or qualify BOS-dependent logic. Any confirmed close-break on the same candle is processed independently.
 - Confirmed and developing events are visually distinct. Confirmed signals must not repaint; provisional signals must be labelled as such.
 - Hiding any annotation family must not disable the underlying detection or its alerts.
 
@@ -88,7 +88,7 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 ### Implemented in source (not TradingView-validated)
 - Confirmed chart-timeframe swing pivots and derived internal pivots. Internal pivot length is `max(1, floor(swingPivotLength / 2))`; it is 1 when the swing default is 3.
 - Separate swing/internal HH/HL/LH/LL classification and independent directional state for BOS/CHoCH.
-- Wick and close break conditions are independently recorded. Hiding swing/internal annotations does not stop detection or alerts. The CHoCH label toggle now hides CHoCH labels only; it does not relabel CHoCH events as BOS or suppress their alert conditions.
+- Wick and close break conditions are independently recorded. Two-sided swing/internal wick breaches are held as ambiguous, separately alerted, and excluded from bias changes and BOS-dependent logic; close-break events on the same candle remain independently eligible. Hiding swing/internal annotations does not stop detection or alerts. The CHoCH label toggle now hides CHoCH labels only; it does not relabel CHoCH events as BOS or suppress their alert conditions.
 - Confirmed bullish/bearish double-leg detector based on the latest four alternating confirmed swing pivots. It requires the appropriate higher/lower pivot relationships and a real retracement inside the first-leg range. Matching internal or swing BOS events inside either directional leg qualify the pattern; CHoCH-only events do not qualify it, and the intervening pullback is excluded.
 - First-leg retracement is calculated from the first impulse range to the third pivot; default ratio 0.50.
 - Direction-matched bullish/bearish three-candle first-leg FVG scan. Bullish patterns retain bullish FVGs; bearish patterns retain bearish FVGs. Gaps already midpoint-mitigated before pattern confirmation are not retained. Active zones are tracked to 50% mitigation. Zone state and mitigation alerts continue when FVG drawing visibility is disabled; hidden boxes use transparent styling.
