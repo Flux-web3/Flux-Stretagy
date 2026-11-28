@@ -80,4 +80,4 @@ Pine Script drawings are script-managed and subject to TradingView object/runtim
 
 ## Repository status
 
-This repository was supplied by the project owner and was initially empty when development began. The first commit establishes the project specification. Implementation status must be updated only after code is committed and verified.
+This repository was supplied by the project owner and was initially empty when development began. The specification and first implementation stages are now committed. Feature status is recorded above; TradingView compilation and replay validation are still outstanding.
