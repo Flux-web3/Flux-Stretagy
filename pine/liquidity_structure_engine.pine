@@ -2983,7 +2983,10 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                 // evict a valid first-leg event during a long but still-valid scan.
                 // The sweep window is evaluated against the current confirmation
                 // sequence; pattern evidence only needs the configured pattern span.
-                int oldestEligibleSweepSequence = entryLtfSequence - maxEntryTimeframeSweepAgeBars
+                // A sweep is judged by its age at p0, not at p3 confirmation.
+                // Retain the maximum sweep lookback plus the maximum pattern span,
+                // because p0 may precede the current confirmation by the full pattern window.
+                int oldestEligibleSweepSequence = entryLtfSequence - maxEntryTimeframeSweepAgeBars - maxEntryTimeframePatternBars
                 int oldestEligiblePatternSequence = entryLtfSequence - maxEntryTimeframePatternBars
                 while array.size(entryLtfBullSweepSequences) > 0 and array.get(entryLtfBullSweepSequences, 0) < oldestEligibleSweepSequence
                     array.shift(entryLtfBullSweepSequences)
@@ -3164,14 +3167,14 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                         for sweepIndex = 0 to array.size(entryLtfBullSweepSequences) - 1
                             int candidateSequence = array.get(entryLtfBullSweepSequences, sweepIndex)
                             bool precedesBullLeg = candidateSequence <= p0Sequence
-                            bool bullSweepWithinAge = entryLtfSequence >= candidateSequence and entryLtfSequence - candidateSequence <= maxEntryTimeframeSweepAgeBars
+                            bool bullSweepWithinAge = p0Sequence >= candidateSequence and p0Sequence - candidateSequence <= maxEntryTimeframeSweepAgeBars
                             if precedesBullLeg and bullSweepWithinAge and (na(matchedBullSweepSequence) or candidateSequence > matchedBullSweepSequence)
                                 matchedBullSweepSequence := candidateSequence
                     if array.size(entryLtfBearSweepSequences) > 0
                         for sweepIndex = 0 to array.size(entryLtfBearSweepSequences) - 1
                             int candidateSequence = array.get(entryLtfBearSweepSequences, sweepIndex)
                             bool precedesBearLeg = candidateSequence <= p0Sequence
-                            bool bearSweepWithinAge = entryLtfSequence >= candidateSequence and entryLtfSequence - candidateSequence <= maxEntryTimeframeSweepAgeBars
+                            bool bearSweepWithinAge = p0Sequence >= candidateSequence and p0Sequence - candidateSequence <= maxEntryTimeframeSweepAgeBars
                             if precedesBearLeg and bearSweepWithinAge and (na(matchedBearSweepSequence) or candidateSequence > matchedBearSweepSequence)
                                 matchedBearSweepSequence := candidateSequence
                     bool lowerBullSweepFresh = not na(matchedBullSweepSequence)
