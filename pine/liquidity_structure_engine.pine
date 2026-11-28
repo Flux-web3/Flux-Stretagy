@@ -2548,6 +2548,8 @@ if oneNewPivot
             string bullSupportLevelKind = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidateKind : ""
             lastBullPatternEnd := b3
             bullishCountertrendScalpConfirmed := bullCountertrendScalp
+            if bullCountertrendScalp
+                alert("Bullish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias " + htfBiasTimeframe + " | parent setup #" + str.tostring(bullParentSetupId) + " | Option " + (bullOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bullishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
             lastBullPatternSweepId := bullishAnchorSweepId
             bullishLiquidityAnchoredPattern := true
             bullishFirstLegMomentumQualified := not bullUseOptionB
@@ -2661,6 +2663,8 @@ if oneNewPivot
             string bearSupportLevelKind = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidateKind : ""
             lastBearPatternEnd := b3
             bearishCountertrendScalpConfirmed := bearCountertrendScalp
+            if bearCountertrendScalp
+                alert("Bearish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias " + htfBiasTimeframe + " | parent setup #" + str.tostring(bearParentSetupId) + " | Option " + (bearOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bearishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
             lastBearPatternSweepId := bearishAnchorSweepId
             bearishLiquidityAnchoredPattern := true
             bearishFirstLegMomentumQualified := not bearUseOptionB
@@ -3255,8 +3259,6 @@ if barstate.isconfirmed and array.size(secondLegFvgBoxes) > 0
             array.remove(secondLegFvgDirections, secondZoneIndex)
 
 alertcondition(enableHtfRegimeFilter and not htfBiasIsHigher, "Invalid HTF bias timeframe", "HTF bias timeframe must be strictly higher than the chart timeframe: {{ticker}} {{interval}}")
-alertcondition(bullishCountertrendScalpConfirmed, "Bullish countertrend scalp-only setup", "Bullish countertrend setup passed HTF sweep, opposing structure break and momentum filters; scalp-only classification: {{ticker}} {{interval}}")
-alertcondition(bearishCountertrendScalpConfirmed, "Bearish countertrend scalp-only setup", "Bearish countertrend setup passed HTF sweep, opposing structure break and momentum filters; scalp-only classification: {{ticker}} {{interval}}")
 alertcondition(firstLegBullFvgCreated, "Bullish first-leg FVG created", "Bullish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(firstLegBearFvgCreated, "Bearish first-leg FVG created", "Bearish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(secondLegBullFvgCreated, "Bullish Option B second-leg FVG created", "Bullish Option B second-leg FVG detected in the BOS leg: {{ticker}} {{interval}}")
