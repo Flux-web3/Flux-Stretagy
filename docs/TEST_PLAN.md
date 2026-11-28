@@ -74,3 +74,7 @@ A module is not complete until scenarios are replay-tested, repaint behaviour in
 - D-14: FVGs already 50%-mitigated before pattern confirmation are not drawn as active.
 - D-15: Active first-leg FVGs remain visible until midpoint mitigation, then are removed.
 - D-16: FVG scan length, age validation and active box count remain bounded.
+
+- S-08: Hiding swing labels does not stop swing break state, double-leg qualification or alerts.
+- S-09: Hiding internal annotations does not stop internal break state or alerts.
+- S-10: Internal HH/HL/LH/LL classification and internal CHoCH are independent of swing bias.
