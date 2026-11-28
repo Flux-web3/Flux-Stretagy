@@ -11,7 +11,7 @@
 
 ## Target components
 - **Structure engine:** internal/swing pivots, HH/HL/LH/LL, BOS/CHoCH and separate wick/close events.
-- **Leg engine:** bullish/bearish double-leg sequences, qualifying breaks and first-leg-only retracement.
+- **Leg engine:** bullish/bearish double-leg sequences, qualifying swing/internal BOS events and first-leg-only retracement.
 - **Momentum engine:** first-leg FVG, imbalance, displacement and configurable momentum zones.
 - **Block engine:** owner-defined breaker and mitigation blocks plus optional conventional block families.
 - **Liquidity engine:** daily/weekly/monthly and session references, sweep events and persistent actionable sweep zones.
@@ -75,7 +75,7 @@ Automatic annotations derive from engine state. Preserved annotations must be re
 - Confirmed swing/internal pivots and HH/HL/LH/LL classification.
 - Independent swing/internal direction state and wick/close break events.
 - CHoCH visibility suppresses only CHoCH labels; event classification and alerts remain intact.
-- Confirmed alternating-pivot double-leg detector; either directional leg may contain a matching swing/internal break; the pullback is excluded.
+- Confirmed alternating-pivot double-leg detector; either directional leg may contain a matching swing/internal BOS; CHoCH-only events are excluded and the pullback is excluded.
 - First-leg retracement and bounded direction-matched three-candle FVG scan (bullish gaps for bullish patterns; bearish gaps for bearish patterns).
 - FVGs already midpoint-mitigated before pattern confirmation are filtered. Active FVGs are tracked to midpoint mitigation even when drawings are hidden.
 - Breaker origin selection, boundary break, retest, continuation BOS, failed-retest reversal, expiry and invalidation.
