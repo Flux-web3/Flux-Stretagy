@@ -106,6 +106,8 @@ var bool lowCloseDone = false
 var int swingBias = 0
 var array<int> bullBreakBars = array.new<int>()
 var array<int> bearBreakBars = array.new<int>()
+var array<int> internalBullBreakBars = array.new<int>()
+var array<int> internalBearBreakBars = array.new<int>()
 
 if barstate.isconfirmed and not na(pHigh)
     priorHigh := lastHigh
@@ -208,24 +210,36 @@ bool inCloseDown = barstate.isconfirmed and not na(lastILow) and not iLowCloseDo
 int internalBiasBeforeCurrentBreaks = internalBias
 
 if inWickUp
+    array.push(internalBullBreakBars, bar_index)
+    if array.size(internalBullBreakBars) > maxBreakMemory
+        array.shift(internalBullBreakBars)
     iHighWickDone := true
     if showInternal and showWickBreaks
         string internalEventText = internalBiasBeforeCurrentBreaks == -1 and showChoch ? "Internal wick CHoCH ↑" : "Internal wick BOS ↑"
         f_add_label(bar_index, high, internalEventText, true, false)
     internalBias := 1
 if inCloseUp
+    array.push(internalBullBreakBars, bar_index)
+    if array.size(internalBullBreakBars) > maxBreakMemory
+        array.shift(internalBullBreakBars)
     iHighCloseDone := true
     if showInternal and showCloseBreaks
         string internalEventText = internalBiasBeforeCurrentBreaks == -1 and showChoch ? "Internal close CHoCH ↑" : "Internal close BOS ↑"
         f_add_label(bar_index, high, internalEventText, true, false)
     internalBias := 1
 if inWickDown
+    array.push(internalBearBreakBars, bar_index)
+    if array.size(internalBearBreakBars) > maxBreakMemory
+        array.shift(internalBearBreakBars)
     iLowWickDone := true
     if showInternal and showWickBreaks
         string internalEventText = internalBiasBeforeCurrentBreaks == 1 and showChoch ? "Internal wick CHoCH ↓" : "Internal wick BOS ↓"
         f_add_label(bar_index, low, internalEventText, false, false)
     internalBias := -1
 if inCloseDown
+    array.push(internalBearBreakBars, bar_index)
+    if array.size(internalBearBreakBars) > maxBreakMemory
+        array.shift(internalBearBreakBars)
     iLowCloseDone := true
     if showInternal and showCloseBreaks
         string internalEventText = internalBiasBeforeCurrentBreaks == 1 and showChoch ? "Internal close CHoCH ↓" : "Internal close BOS ↓"
@@ -296,6 +310,16 @@ if oneNewPivot
         if array.size(bearBreakBars) > 0
             for breakIndex = 0 to array.size(bearBreakBars) - 1
                 int breakBar = array.get(bearBreakBars, breakIndex)
+                if (breakBar >= b0 and breakBar <= b1) or (breakBar >= b2 and breakBar <= b3)
+                    bearBreakInEitherLeg := true
+        if array.size(internalBullBreakBars) > 0
+            for breakIndex = 0 to array.size(internalBullBreakBars) - 1
+                int breakBar = array.get(internalBullBreakBars, breakIndex)
+                if (breakBar >= b0 and breakBar <= b1) or (breakBar >= b2 and breakBar <= b3)
+                    bullBreakInEitherLeg := true
+        if array.size(internalBearBreakBars) > 0
+            for breakIndex = 0 to array.size(internalBearBreakBars) - 1
+                int breakBar = array.get(internalBearBreakBars, breakIndex)
                 if (breakBar >= b0 and breakBar <= b1) or (breakBar >= b2 and breakBar <= b3)
                     bearBreakInEitherLeg := true
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
