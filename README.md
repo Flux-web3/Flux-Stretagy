@@ -13,7 +13,7 @@ TradingView overlay indicator project using Pine Script v6.
 - Analyse first-leg momentum/FVGs for Option A and second-leg momentum/FVGs for Option B. Displacement and broader imbalance classification remain distinct from three-candle FVG detection. Users select a lower timeframe for entry-context confirmation; zones are not trade instructions.
 - Use the owner's breaker definition: the origin zone of a move that actually breaks structure. Track its later boundary break, opposite-side retest, continuation BOS, failed-retest reversal, invalidation and expiry.
 - A mitigation block is the origin block of the move that causes another block to be mitigated. Source and target must be linked; a generic last-opposing-candle rule is not sufficient.
-- Track liquidity references separately from actionable sweep zones. A swept reference is consumed, but its actionable zone remains visible until its lifecycle ends.
+- Track liquidity references separately from actionable sweep zones. A swept reference is consumed, but its actionable zone remains visible until its lifecycle ends. Confirmed equal highs/lows can form pools using configurable ATR/tick tolerance and lookback. Four user-positioned custom references support High/Low/Open direction and Context/Intermediate/Long-term classification; both default to Context only unless explicitly promoted.
 - Provide general user-selected MTF context, transparent configurable confluence, independent annotation controls and a documented preservation workflow. The current lower-timeframe entry-confirmation pass is narrower than full MTF zone projection. Pine cannot click-clone script drawings into native user drawings.
 
 ## Implemented in the current source
@@ -62,10 +62,10 @@ Pine drawings are script-managed and count against TradingView object limits. Th
 
 1. Structure engine and deterministic scenarios.
 2. Double-leg, leg-specific momentum and one configurable lower-timeframe entry-confirmation pass.
-3. Causal mitigation-block relationships and remaining block families.
-4. Liquidity reference/sweep engine first pass, including equal-high/low pools and four custom references; validate tolerance and source classification.
+3. Causal mitigation-block first pass and remaining conventional block families.
+4. Liquidity reference/sweep first pass, including equal-high/low pools and four custom references.
 5. General MTF projection, multiple timeframe overlays and expanded lower-timeframe context.
-7. Confluence, annotation controls, preservation and alerts.
-8. Integrated compilation, Bar Replay, repaint, runtime and object-budget validation.
+6. Confluence, annotation controls, preservation and alerts.
+7. Integrated compilation, Bar Replay, repaint, runtime and object-budget validation.
 
 Feature status and test cases are maintained in `docs/PRODUCT_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` and `docs/TEST_PLAN.md`.
