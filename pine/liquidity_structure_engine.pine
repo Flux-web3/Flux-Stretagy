@@ -628,11 +628,9 @@ bool entryTimeframeValid = not na(timeframe.in_seconds(entryLowerTimeframe)) and
 
 var int armedEntryDirection = 0
 var int armedEntrySweepId = na
-var int armedEntryAfterChartBar = na
-var bool entryLtfPatternTriggered = false
+
 var bool entryLtfPatternReady = false
-var int entryLtfReadyDirection = 0
-var int entryLtfReadySweepId = na
+
 var int entryLtfSequence = 0
 var int entryLtfLastProcessedTime = na
 var float entryLtfLastPivotHigh = na
@@ -644,9 +642,7 @@ var bool entryLtfLastPivotLowSwept = false
 var array<int> entryLtfBullSweepSequences = array.new<int>()
 var array<int> entryLtfBearSweepSequences = array.new<int>()
 var int entryLtfBias = 0
-var array<float> entryLtfPivotWindowHighs = array.new<float>()
-var array<float> entryLtfPivotWindowLows = array.new<float>()
-var array<int> entryLtfPivotWindowSequences = array.new<int>()
+
 var array<float> entryLtfRecentHighs = array.new<float>()
 var array<float> entryLtfRecentLows = array.new<float>()
 var array<float> entryLtfRecentOpens = array.new<float>()
@@ -661,14 +657,9 @@ var array<int> entryLtfBullBosSequences = array.new<int>()
 var array<int> entryLtfBearBosSequences = array.new<int>()
 var array<int> entryLtfBullMomentumSequences = array.new<int>()
 var array<int> entryLtfBearMomentumSequences = array.new<int>()
-var int entryLtfProcessedBars = 0
+
 var int entryLtfLastConfirmedParentObId = na
-var float entryLtfSelectedEntryPrice = na
-var bool entryLtfSelectedEntryFromFvg = false
-bool entryLtfSetupExpiredThisBar = false
-bool entryLtfParentInvalidatedThisBar = false
-var int entryLtfLastBullMomentumSequence = na
-var int entryLtfLastBearMomentumSequence = na
+
 var array<int> entryLtfBullFvgSequences = array.new<int>()
 var array<float> entryLtfBullFvgTops = array.new<float>()
 var array<float> entryLtfBullFvgBottoms = array.new<float>()
@@ -681,10 +672,6 @@ var float armedEntryStopReference = na
 var int armedEntryObId = na
 var int armedEntryObLegNumber = na
 var int armedEntryLtfAge = 0
-bool entryLtfPatternConfirmedThisBar = false
-bool entryLtfFvgBoundarySelectedThisBar = false
-bool entryLtfStopTooLargeThisBar = false
-bool entryLtfTimeframeInvalidThisBar = not entryTimeframeValid
 
 float intermediateLiquidityHigh = ta.pivothigh(high, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
 float intermediateLiquidityLow = ta.pivotlow(low, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
@@ -2074,10 +2061,9 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                     int parentState = array.get(firstLegEntryObStates, parentIndex)
                     parentEntryNowTerminal := parentState == 2 or parentState == 3
         if not parentEntryStillTracked or parentEntryNowTerminal
-            entryLtfParentInvalidatedThisBar := true
+
             armedEntryDirection := 0
             armedEntrySweepId := na
-            armedEntryAfterChartBar := na
             armedEntryObId := na
 
     // request.security_lower_tf() returns available intrabars chronologically.
@@ -2108,7 +2094,6 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                         if touchedOnThisHostBar and intrabarReachedParentOb and candidateParentObId != entryLtfLastConfirmedParentObId
                             armedEntryDirection := array.get(firstLegEntryObDirections, parentIndex)
                             armedEntrySweepId := array.get(firstLegEntryObParentSweepIds, parentIndex)
-                            armedEntryAfterChartBar := bar_index
                             armedEntryObId := candidateParentObId
                             armedEntryObLegNumber := array.get(firstLegEntryObLegNumbers, parentIndex)
                             armedEntryObTop := parentTop
@@ -2117,11 +2102,7 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                             armedEntryStopReference := not na(parentProtectedExtreme) ? parentProtectedExtreme : (armedEntryDirection == 1 ? parentBottom : parentTop)
                             armedEntryLtfAge := 0
                             entryLtfPatternReady := false
-                            entryLtfPatternTriggered := false
-                            entryLtfReadyDirection := 0
-                            entryLtfReadySweepId := na
-                            entryLtfLastBullMomentumSequence := na
-                            entryLtfLastBearMomentumSequence := na
+
                             entryLtfLastPivotHighSwept := false
                             entryLtfLastPivotLowSwept := false
                             array.clear(entryLtfBullSweepSequences)
@@ -2158,7 +2139,6 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
             if armedEntryDirection != 0 and not entryLtfPatternReady
                 entryLtfSequence += 1
                 armedEntryLtfAge += 1
-                entryLtfProcessedBars += 1
 
                 array.push(entryLtfRecentHighs, intrabarHigh)
                 array.push(entryLtfRecentLows, intrabarLow)
@@ -2250,7 +2230,7 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                     array.push(entryLtfBullMomentumSequences, entryLtfSequence)
                     while array.size(entryLtfBullMomentumSequences) > 50
                         array.shift(entryLtfBullMomentumSequences)
-                    entryLtfLastBullMomentumSequence := entryLtfSequence
+
                     if bullishLtfFvg
                         array.push(entryLtfBullFvgSequences, entryLtfSequence)
                         array.push(entryLtfBullFvgTops, intrabarLow)
@@ -2263,7 +2243,7 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                     array.push(entryLtfBearMomentumSequences, entryLtfSequence)
                     while array.size(entryLtfBearMomentumSequences) > 50
                         array.shift(entryLtfBearMomentumSequences)
-                    entryLtfLastBearMomentumSequence := entryLtfSequence
+
                     if bearishLtfFvg
                         array.push(entryLtfBearFvgSequences, entryLtfSequence)
                         array.push(entryLtfBearFvgTops, twoBarsAgoLow)
@@ -2377,14 +2357,7 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                         bool parentObRiskAcceptable = not na(intrabarAtr) and stopDistanceFromOb >= 0 and stopDistanceFromOb <= maxAllowedStopDistance
                         float selectedEntryPrice = fvgBoundaryRiskAcceptable ? fvgBoundaryEntry : parentObRiskAcceptable ? parentObBoundaryEntry : na
                         entryLtfPatternReady := true
-                        entryLtfPatternTriggered := true
-                        entryLtfReadyDirection := readyDirection
-                        entryLtfReadySweepId := armedEntrySweepId
-                        entryLtfPatternConfirmedThisBar := true
-                        entryLtfSelectedEntryPrice := selectedEntryPrice
-                        entryLtfSelectedEntryFromFvg := fvgBoundaryRiskAcceptable
-                        entryLtfFvgBoundarySelectedThisBar := fvgBoundaryRiskAcceptable
-                        entryLtfStopTooLargeThisBar := na(selectedEntryPrice)
+
                         entryLtfLastConfirmedParentObId := armedEntryObId
                         if showEntryTimeframeLabels
                             if not na(selectedEntryPrice)
@@ -2397,14 +2370,12 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                         alert(ltfAlertMessage, alert.freq_all)
                         armedEntryDirection := 0
                         armedEntrySweepId := na
-                        armedEntryAfterChartBar := na
                         armedEntryObId := na
 
                 if armedEntryDirection != 0 and armedEntryLtfAge > maxEntryTimeframePatternBars
-                    entryLtfSetupExpiredThisBar := true
+
                     armedEntryDirection := 0
                     armedEntrySweepId := na
-                    armedEntryAfterChartBar := na
                     armedEntryObId := na
 
 if barstate.isfirst and not entryTimeframeValid and showEntryTimeframeLabels
