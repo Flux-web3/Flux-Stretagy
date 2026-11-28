@@ -527,14 +527,14 @@ bool inAsiaNow = sessionsAvailableOnChart and not na(time(timeframe.period, effe
 bool inLondonNow = sessionsAvailableOnChart and not na(time(timeframe.period, effectiveLondonSession + ":" + effectiveSessionDays, effectiveLondonTimezone))
 bool inNewYorkNow = sessionsAvailableOnChart and not na(time(timeframe.period, effectiveNewYorkSession + ":" + effectiveSessionDays, effectiveNewYorkTimezone))
 bool inLondonNewYorkOverlap = inLondonNow and inNewYorkNow
-bool asiaSessionStart = inAsiaNow and not inAsiaNow[1]
-bool asiaSessionEnd = not inAsiaNow and inAsiaNow[1]
-bool londonSessionStart = inLondonNow and not inLondonNow[1]
-bool londonSessionEnd = not inLondonNow and inLondonNow[1]
-bool newYorkSessionStart = inNewYorkNow and not inNewYorkNow[1]
-bool newYorkSessionEnd = not inNewYorkNow and inNewYorkNow[1]
-bool overlapSessionStart = inLondonNewYorkOverlap and not inLondonNewYorkOverlap[1]
-bool overlapSessionEnd = not inLondonNewYorkOverlap and inLondonNewYorkOverlap[1]
+bool asiaSessionStart = inAsiaNow and (barstate.isfirst or not inAsiaNow[1])
+bool asiaSessionEnd = sessionsAvailableOnChart and not inAsiaNow and inAsiaNow[1]
+bool londonSessionStart = inLondonNow and (barstate.isfirst or not inLondonNow[1])
+bool londonSessionEnd = sessionsAvailableOnChart and not inLondonNow and inLondonNow[1]
+bool newYorkSessionStart = inNewYorkNow and (barstate.isfirst or not inNewYorkNow[1])
+bool newYorkSessionEnd = sessionsAvailableOnChart and not inNewYorkNow and inNewYorkNow[1]
+bool overlapSessionStart = inLondonNewYorkOverlap and (barstate.isfirst or not inLondonNewYorkOverlap[1])
+bool overlapSessionEnd = sessionsAvailableOnChart and not inLondonNewYorkOverlap and inLondonNewYorkOverlap[1]
 
 var float asiaRunningHigh = na
 var float asiaRunningLow = na
@@ -706,6 +706,154 @@ if barstate.isconfirmed
             overlapRunningLow := na
             overlapOpeningPrice := na
             overlapStartBar := na
+
+// Detect liquidity consumption independently from the actionable sweep-zone lifecycle.
+// High references are swept above and reclaimed below; low references are swept below
+// and reclaimed above. Open references may be swept in either direction.
+float liquidityAtr = ta.atr(14)
+float liquidityCandleBody = math.abs(close - open)
+float liquidityCandleRange = math.max(high - low, syminfo.mintick)
+bool bullishStructureBosNow = (swWickUpValid or swCloseUp) and biasBeforeCurrentBreaks != -1 or (inWickUpValid or inCloseUp) and internalBiasBeforeCurrentBreaks != -1
+bool bearishStructureBosNow = (swWickDownValid or swCloseDown) and biasBeforeCurrentBreaks != 1 or (inWickDownValid or inCloseDown) and internalBiasBeforeCurrentBreaks != 1
+
+if barstate.isconfirmed and array.size(liquidityLevelIds) > 0
+    for levelIndex = array.size(liquidityLevelIds) - 1 to 0 by -1
+        if array.get(liquidityLevelStates, levelIndex) == 0
+            int levelId = array.get(liquidityLevelIds, levelIndex)
+            float levelPrice = array.get(liquidityLevelPrices, levelIndex)
+            int levelDirection = array.get(liquidityLevelDirections, levelIndex)
+            string levelKind = array.get(liquidityLevelKinds, levelIndex)
+            bool canSweepAbove = levelDirection != -1
+            bool canSweepBelow = levelDirection != 1
+            bool bothSidesWicked = levelDirection == 0 and high > levelPrice and low < levelPrice
+            bool sweptAbove = canSweepAbove and high > levelPrice and close < levelPrice
+            bool sweptBelow = canSweepBelow and low < levelPrice and close > levelPrice
+            bool closeBreakAbove = canSweepAbove and close > levelPrice and (na(close[1]) or close[1] <= levelPrice)
+            bool closeBreakBelow = canSweepBelow and close < levelPrice and (na(close[1]) or close[1] >= levelPrice)
+            bool wickHoldAbove = canSweepAbove and high > levelPrice and close >= levelPrice and not closeBreakAbove
+            bool wickHoldBelow = canSweepBelow and low < levelPrice and close <= levelPrice and not closeBreakBelow
+            bool wasSwept = sweptAbove or sweptBelow
+            bool wasCloseBroken = closeBreakAbove or closeBreakBelow
+            bool wasWickHeld = wickHoldAbove or wickHoldBelow
+            if bothSidesWicked
+                array.set(liquidityLevelStates, levelIndex, 4)
+                liquidityWickAmbiguous := true
+                if showLiquidityLabels
+                    f_add_label(bar_index, levelPrice, levelKind + " · two-sided wick ambiguous", false, false)
+            else if wasSwept
+                array.set(liquidityLevelStates, levelIndex, 1)
+                liquidityWickSweep := true
+                int sweepDirection = sweptAbove ? -1 : 1
+                float sweepTop = sweptAbove ? high : levelPrice
+                float sweepBottom = sweptAbove ? levelPrice : low
+                int sweepId = nextActionableSweepId
+                nextActionableSweepId += 1
+                box newSweepBox = na
+                if showActionableSweepZones
+                    color sweepColor = sweepDirection == 1 ? bullColor : bearColor
+                    newSweepBox := box.new(left=bar_index, top=sweepTop, right=bar_index, bottom=sweepBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=color.new(sweepColor, 86), border_color=color.new(sweepColor, 28))
+                array.push(actionableSweepBoxes, newSweepBox)
+                array.push(actionableSweepIds, sweepId)
+                array.push(actionableSweepSourceIds, levelId)
+                array.push(actionableSweepSourceKinds, levelKind)
+                array.push(actionableSweepDirections, sweepDirection)
+                array.push(actionableSweepTops, sweepTop)
+                array.push(actionableSweepBottoms, sweepBottom)
+                array.push(actionableSweepCreatedBars, bar_index)
+                array.push(actionableSweepStates, 0)
+                array.push(actionableSweepFollowThroughDone, false)
+                while array.size(actionableSweepBoxes) > maxActiveSweepZones
+                    box oldSweep = array.shift(actionableSweepBoxes)
+                    if not na(oldSweep)
+                        box.delete(oldSweep)
+                    array.shift(actionableSweepIds)
+                    array.shift(actionableSweepSourceIds)
+                    array.shift(actionableSweepSourceKinds)
+                    array.shift(actionableSweepDirections)
+                    array.shift(actionableSweepTops)
+                    array.shift(actionableSweepBottoms)
+                    array.shift(actionableSweepCreatedBars)
+                    array.shift(actionableSweepStates)
+                    array.shift(actionableSweepFollowThroughDone)
+                    actionableSweepOverflow := true
+                if showLiquidityLabels
+                    f_add_label(bar_index, sweptAbove ? high : low, levelKind + " · wick sweep/reclaim · zone #" + str.tostring(sweepId), sweepDirection == 1, false)
+            else if wasCloseBroken
+                array.set(liquidityLevelStates, levelIndex, 3)
+                liquidityCloseBreakout := true
+                if showLiquidityLabels
+                    f_add_label(bar_index, close, levelKind + " · close breakout", close < levelPrice, false)
+            else if wasWickHeld
+                array.set(liquidityLevelStates, levelIndex, 2)
+                liquidityWickBreakHold := true
+                if showLiquidityLabels
+                    f_add_label(bar_index, close, levelKind + " · wick break/hold", close < levelPrice, false)
+
+            if array.get(liquidityLevelStates, levelIndex) != 0
+                line levelLine = array.get(liquidityLines, levelIndex)
+                if not na(levelLine)
+                    if showUntakenLiquidityOnly
+                        line.delete(levelLine)
+                        array.set(liquidityLines, levelIndex, na)
+                    else
+                        line.set_color(levelLine, color.new(color.gray, 65))
+
+// Actionable sweep zones remain extended after the reference level is consumed.
+// Their midpoint mitigation, far-boundary invalidation and age expiry are distinct.
+if barstate.isconfirmed and array.size(actionableSweepBoxes) > 0
+    for sweepIndex = array.size(actionableSweepBoxes) - 1 to 0 by -1
+        int sweepId = array.get(actionableSweepIds, sweepIndex)
+        int sourceLevelId = array.get(actionableSweepSourceIds, sweepIndex)
+        string sourceLevelKind = array.get(actionableSweepSourceKinds, sweepIndex)
+        int sweepDirection = array.get(actionableSweepDirections, sweepIndex)
+        float sweepTop = array.get(actionableSweepTops, sweepIndex)
+        float sweepBottom = array.get(actionableSweepBottoms, sweepIndex)
+        int sweepCreatedBar = array.get(actionableSweepCreatedBars, sweepIndex)
+        int sweepState = array.get(actionableSweepStates, sweepIndex)
+        if sweepState == 0 and bar_index > sweepCreatedBar
+            int sweepAge = bar_index - sweepCreatedBar
+            bool sweepInvalidated = sweepDirection == 1 ? low < sweepBottom : high > sweepTop
+            bool sweepExpired = sweepAge > maxSweepZoneLifeBars
+            float sweepHeight = sweepTop - sweepBottom
+            float sweepMitigationPrice = sweepDirection == 1 ? sweepTop - sweepHeight * sweepMitigationRatio : sweepBottom + sweepHeight * sweepMitigationRatio
+            bool sweepMitigated = sweepDirection == 1 ? low <= sweepMitigationPrice : high >= sweepMitigationPrice
+            bool directionalDisplacement = liquidityCandleBody >= liquidityAtr * displacementAtrMultiple and liquidityCandleBody / liquidityCandleRange >= displacementBodyShare and (sweepDirection == 1 ? close > open : close < open)
+            bool matchingStructureBos = sweepDirection == 1 ? bullishStructureBosNow : bearishStructureBosNow
+            if not array.get(actionableSweepFollowThroughDone, sweepIndex)
+                if sweepAge <= maxSweepFollowThroughBars and (directionalDisplacement or matchingStructureBos)
+                    array.set(actionableSweepFollowThroughDone, sweepIndex, true)
+                    liquiditySweepFollowThrough := true
+                else if sweepAge > maxSweepFollowThroughBars
+                    array.set(actionableSweepFollowThroughDone, sweepIndex, true)
+            if sweepInvalidated
+                array.set(actionableSweepStates, sweepIndex, 2)
+                box sweepBox = array.get(actionableSweepBoxes, sweepIndex)
+                if not na(sweepBox)
+                    box.set_extend(sweepBox, extend.none)
+                    box.set_right(sweepBox, bar_index)
+                actionableSweepInvalidated := true
+                if showLiquidityLabels
+                    f_add_label(bar_index, sweepDirection == 1 ? sweepBottom : sweepTop, "Sweep zone #" + str.tostring(sweepId) + " · invalidated · source " + sourceLevelKind + " #" + str.tostring(sourceLevelId), sweepDirection == 1, false)
+            else if sweepExpired
+                array.set(actionableSweepStates, sweepIndex, 3)
+                box sweepBox = array.get(actionableSweepBoxes, sweepIndex)
+                if not na(sweepBox)
+                    box.set_extend(sweepBox, extend.none)
+                    box.set_right(sweepBox, bar_index)
+                actionableSweepExpired := true
+                if showLiquidityLabels
+                    f_add_label(bar_index, sweepDirection == 1 ? sweepBottom : sweepTop, "Sweep zone #" + str.tostring(sweepId) + " · expired · source " + sourceLevelKind + " #" + str.tostring(sourceLevelId), sweepDirection == 1, false)
+            else if sweepMitigated
+                array.set(actionableSweepStates, sweepIndex, 1)
+                box sweepBox = array.get(actionableSweepBoxes, sweepIndex)
+                if not na(sweepBox)
+                    box.set_extend(sweepBox, extend.none)
+                    box.set_right(sweepBox, bar_index)
+                actionableSweepMitigated := true
+                bool sweepQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, sweepId, "Sweep", sweepCreatedBar, bar_index, -sweepDirection, maxPendingMitigationTargets)
+                mitigationPendingOverflow := mitigationPendingOverflow or sweepQueueOverflow
+                if showLiquidityLabels
+                    f_add_label(bar_index, sweepMitigationPrice, "Sweep zone #" + str.tostring(sweepId) + " · mitigated · source " + sourceLevelKind + " #" + str.tostring(sourceLevelId), sweepDirection == 1, false)
 
 // One block per latest confirmed swing-origin level. Swing or internal structure breaks qualify; wick and close events on one bar create once.
 // max_bars_back is 5000; keep source-candle history offsets within a conservative 4997-bar window.
