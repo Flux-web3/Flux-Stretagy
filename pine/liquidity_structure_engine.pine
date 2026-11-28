@@ -1845,6 +1845,304 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                 if showDoubleLegs
                     f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · expired · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
 
+// Lower-timeframe entry engine.
+if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 0
+    // Stop scanning if the parent entry block was invalidated or expired.
+    if armedEntryDirection != 0
+        bool parentEntryStillTracked = false
+        bool parentEntryNowTerminal = false
+        if array.size(firstLegEntryObIds) > 0
+            for parentIndex = 0 to array.size(firstLegEntryObIds) - 1
+                if array.get(firstLegEntryObIds, parentIndex) == armedEntryObId
+                    parentEntryStillTracked := true
+                    int parentState = array.get(firstLegEntryObStates, parentIndex)
+                    parentEntryNowTerminal := parentState == 2 or parentState == 3
+        if not parentEntryStillTracked or parentEntryNowTerminal
+            entryLtfParentInvalidatedThisBar := true
+            armedEntryDirection := 0
+            armedEntrySweepId := na
+            armedEntryAfterChartBar := na
+            armedEntryObId := na
+
+    // request.security_lower_tf() returns available intrabars chronologically.
+    // Process each timestamp once so historical bars and realtime updates do not duplicate it.
+    for intrabarIndex = 0 to array.size(entryLtfTimes) - 1
+        int intrabarTime = array.get(entryLtfTimes, intrabarIndex)
+        if na(entryLtfLastProcessedTime) or intrabarTime > entryLtfLastProcessedTime
+            float intrabarOpen = array.get(entryLtfOpens, intrabarIndex)
+            float intrabarHigh = array.get(entryLtfHighs, intrabarIndex)
+            float intrabarLow = array.get(entryLtfLows, intrabarIndex)
+            float intrabarClose = array.get(entryLtfCloses, intrabarIndex)
+            float intrabarAtr = array.get(entryLtfAtr, intrabarIndex)
+            entryLtfLastProcessedTime := intrabarTime
+
+            // Arm only on the first lower-timeframe candle that actually reaches
+            // a parent OB touched during this same host chart bar.
+            if armedEntryDirection == 0 and array.size(firstLegEntryObIds) > 0
+                for parentIndex = array.size(firstLegEntryObIds) - 1 to 0 by -1
+                    if armedEntryDirection == 0
+                        int parentState = array.get(firstLegEntryObStates, parentIndex)
+                        int parentResolutionBar = array.get(firstLegEntryObResolutionBars, parentIndex)
+                        int parentCreatedBar = array.get(firstLegEntryObCreatedBars, parentIndex)
+                        bool touchedOnThisHostBar = parentState == 1 and parentResolutionBar == bar_index and parentCreatedBar < bar_index
+                        float parentTop = array.get(firstLegEntryObTops, parentIndex)
+                        float parentBottom = array.get(firstLegEntryObBottoms, parentIndex)
+                        bool intrabarReachedParentOb = intrabarLow <= parentTop and intrabarHigh >= parentBottom
+                        int candidateParentObId = array.get(firstLegEntryObIds, parentIndex)
+                        if touchedOnThisHostBar and intrabarReachedParentOb and candidateParentObId != entryLtfLastConfirmedParentObId
+                            armedEntryDirection := array.get(firstLegEntryObDirections, parentIndex)
+                            armedEntrySweepId := array.get(firstLegEntryObParentSweepIds, parentIndex)
+                            armedEntryAfterChartBar := bar_index
+                            armedEntryObId := candidateParentObId
+                            armedEntryObLegNumber := array.get(firstLegEntryObLegNumbers, parentIndex)
+                            armedEntryObTop := parentTop
+                            armedEntryObBottom := parentBottom
+                            float parentProtectedExtreme = array.get(firstLegEntryObProtectedExtremes, parentIndex)
+                            armedEntryStopReference := not na(parentProtectedExtreme) ? parentProtectedExtreme : (armedEntryDirection == 1 ? parentBottom : parentTop)
+                            armedEntryLtfAge := 0
+                            entryLtfPatternReady := false
+                            entryLtfPatternTriggered := false
+                            entryLtfReadyDirection := 0
+                            entryLtfReadySweepId := na
+                            entryLtfLastBullSweepSequence := na
+                            entryLtfLastBearSweepSequence := na
+                            entryLtfLastBullMomentumSequence := na
+                            entryLtfLastBearMomentumSequence := na
+                            entryLtfLastBullFvgSequence := na
+                            entryLtfLastBearFvgSequence := na
+                            entryLtfLastBullFvgTop := na
+                            entryLtfLastBullFvgBottom := na
+                            entryLtfLastBearFvgTop := na
+                            entryLtfLastBearFvgBottom := na
+                            entryLtfLastPivotHigh := na
+                            entryLtfLastPivotLow := na
+                            entryLtfLastPivotHighBroken := false
+                            entryLtfLastPivotLowBroken := false
+                            entryLtfBias := 0
+                            entryLtfSequence := 0
+                            array.clear(entryLtfRecentHighs)
+                            array.clear(entryLtfRecentLows)
+                            array.clear(entryLtfRecentOpens)
+                            array.clear(entryLtfRecentCloses)
+                            array.clear(entryLtfRecentAtrs)
+                            array.clear(entryLtfRecentSequences)
+                            array.clear(entryLtfRecentTimes)
+                            array.clear(entryLtfPivotTypes)
+                            array.clear(entryLtfPivotPrices)
+                            array.clear(entryLtfPivotSequences)
+                            array.clear(entryLtfBullBosSequences)
+                            array.clear(entryLtfBearBosSequences)
+                            array.clear(entryLtfBullMomentumSequences)
+                            array.clear(entryLtfBearMomentumSequences)
+                            if showEntryTimeframeLabels
+                                f_add_label(bar_index, armedEntryDirection == 1 ? intrabarLow : intrabarHigh, "LTF scan armed · parent OB #" + str.tostring(armedEntryObId) + " · sweep #" + str.tostring(armedEntrySweepId), armedEntryDirection == 1, false)
+
+            if armedEntryDirection != 0 and not entryLtfPatternReady
+                entryLtfSequence += 1
+                armedEntryLtfAge += 1
+                entryLtfProcessedBars += 1
+
+                array.push(entryLtfRecentHighs, intrabarHigh)
+                array.push(entryLtfRecentLows, intrabarLow)
+                array.push(entryLtfRecentOpens, intrabarOpen)
+                array.push(entryLtfRecentCloses, intrabarClose)
+                array.push(entryLtfRecentAtrs, intrabarAtr)
+                array.push(entryLtfRecentSequences, entryLtfSequence)
+                array.push(entryLtfRecentTimes, intrabarTime)
+                int pivotWindowSize = entryTimeframePivotLength * 2 + 1
+                while array.size(entryLtfRecentHighs) > pivotWindowSize
+                    array.shift(entryLtfRecentHighs)
+                    array.shift(entryLtfRecentLows)
+                    array.shift(entryLtfRecentOpens)
+                    array.shift(entryLtfRecentCloses)
+                    array.shift(entryLtfRecentAtrs)
+                    array.shift(entryLtfRecentSequences)
+                    array.shift(entryLtfRecentTimes)
+
+                bool newLtfPivotConfirmed = false
+                if array.size(entryLtfRecentHighs) == pivotWindowSize
+                    int centerIndex = entryTimeframePivotLength
+                    float centerHigh = array.get(entryLtfRecentHighs, centerIndex)
+                    float centerLow = array.get(entryLtfRecentLows, centerIndex)
+                    int centerSequence = array.get(entryLtfRecentSequences, centerIndex)
+                    bool isPivotHigh = true
+                    bool isPivotLow = true
+                    for windowIndex = 0 to pivotWindowSize - 1
+                        if windowIndex != centerIndex
+                            if centerHigh <= array.get(entryLtfRecentHighs, windowIndex)
+                                isPivotHigh := false
+                            if centerLow >= array.get(entryLtfRecentLows, windowIndex)
+                                isPivotLow := false
+                    if isPivotHigh and not isPivotLow
+                        array.push(entryLtfPivotTypes, 1)
+                        array.push(entryLtfPivotPrices, centerHigh)
+                        array.push(entryLtfPivotSequences, centerSequence)
+                        while array.size(entryLtfPivotTypes) > 12
+                            array.shift(entryLtfPivotTypes)
+                            array.shift(entryLtfPivotPrices)
+                            array.shift(entryLtfPivotSequences)
+                        entryLtfLastPivotHigh := centerHigh
+                        entryLtfLastPivotHighBroken := false
+                        newLtfPivotConfirmed := true
+                    else if isPivotLow and not isPivotHigh
+                        array.push(entryLtfPivotTypes, -1)
+                        array.push(entryLtfPivotPrices, centerLow)
+                        array.push(entryLtfPivotSequences, centerSequence)
+                        while array.size(entryLtfPivotTypes) > 12
+                            array.shift(entryLtfPivotTypes)
+                            array.shift(entryLtfPivotPrices)
+                            array.shift(entryLtfPivotSequences)
+                        entryLtfLastPivotLow := centerLow
+                        entryLtfLastPivotLowBroken := false
+                        newLtfPivotConfirmed := true
+
+                // A sweep requires penetration of a confirmed short-term pivot and
+                // a close back through it, opposite the parent setup's direction.
+                bool lowerBullSweep = not na(entryLtfLastPivotLow) and intrabarLow < entryLtfLastPivotLow and intrabarClose > entryLtfLastPivotLow
+                bool lowerBearSweep = not na(entryLtfLastPivotHigh) and intrabarHigh > entryLtfLastPivotHigh and intrabarClose < entryLtfLastPivotHigh
+                if armedEntryDirection == 1 and lowerBullSweep
+                    entryLtfLastBullSweepSequence := entryLtfSequence
+                if armedEntryDirection == -1 and lowerBearSweep
+                    entryLtfLastBearSweepSequence := entryLtfSequence
+
+                // First-leg LTF momentum can be a directional FVG or displacement.
+                float intrabarBody = math.abs(intrabarClose - intrabarOpen)
+                float intrabarRange = math.max(intrabarHigh - intrabarLow, syminfo.mintick)
+                bool bullishDisplacement = armedEntryDirection == 1 and intrabarClose > intrabarOpen and not na(intrabarAtr) and intrabarBody >= intrabarAtr * entryTimeframeDisplacementAtrMultiple and intrabarBody / intrabarRange >= entryTimeframeDisplacementBodyShare
+                bool bearishDisplacement = armedEntryDirection == -1 and intrabarClose < intrabarOpen and not na(intrabarAtr) and intrabarClose < intrabarOpen and intrabarBody >= intrabarAtr * entryTimeframeDisplacementAtrMultiple and intrabarBody / intrabarRange >= entryTimeframeDisplacementBodyShare
+                bool bullishLtfFvg = false
+                bool bearishLtfFvg = false
+                float twoBarsAgoHigh = na
+                float twoBarsAgoLow = na
+                if array.size(entryLtfRecentHighs) >= 3
+                    int twoBarsAgoIndex = array.size(entryLtfRecentHighs) - 3
+                    twoBarsAgoHigh := array.get(entryLtfRecentHighs, twoBarsAgoIndex)
+                    twoBarsAgoLow := array.get(entryLtfRecentLows, twoBarsAgoIndex)
+                    bullishLtfFvg := intrabarLow > twoBarsAgoHigh
+                    bearishLtfFvg := twoBarsAgoLow > intrabarHigh
+                if armedEntryDirection == 1 and (bullishDisplacement or bullishLtfFvg)
+                    array.push(entryLtfBullMomentumSequences, entryLtfSequence)
+                    while array.size(entryLtfBullMomentumSequences) > 50
+                        array.shift(entryLtfBullMomentumSequences)
+                    entryLtfLastBullMomentumSequence := entryLtfSequence
+                    if bullishLtfFvg
+                        entryLtfLastBullFvgSequence := entryLtfSequence
+                        entryLtfLastBullFvgTop := intrabarLow
+                        entryLtfLastBullFvgBottom := twoBarsAgoHigh
+                if armedEntryDirection == -1 and (bearishDisplacement or bearishLtfFvg)
+                    array.push(entryLtfBearMomentumSequences, entryLtfSequence)
+                    while array.size(entryLtfBearMomentumSequences) > 50
+                        array.shift(entryLtfBearMomentumSequences)
+                    entryLtfLastBearMomentumSequence := entryLtfSequence
+                    if bearishLtfFvg
+                        entryLtfLastBearFvgSequence := entryLtfSequence
+                        entryLtfLastBearFvgTop := twoBarsAgoLow
+                        entryLtfLastBearFvgBottom := intrabarHigh
+
+                // Close-based BOS is separated from CHoCH using the lower-timeframe bias.
+                bool lowerBullBreak = not na(entryLtfLastPivotHigh) and not entryLtfLastPivotHighBroken and intrabarClose > entryLtfLastPivotHigh
+                bool lowerBearBreak = not na(entryLtfLastPivotLow) and not entryLtfLastPivotLowBroken and intrabarClose < entryLtfLastPivotLow
+                if lowerBullBreak
+                    if entryLtfBias != -1
+                        array.push(entryLtfBullBosSequences, entryLtfSequence)
+                        while array.size(entryLtfBullBosSequences) > 50
+                            array.shift(entryLtfBullBosSequences)
+                    entryLtfBias := 1
+                    entryLtfLastPivotHighBroken := true
+                if lowerBearBreak
+                    if entryLtfBias != 1
+                        array.push(entryLtfBearBosSequences, entryLtfSequence)
+                        while array.size(entryLtfBearBosSequences) > 50
+                            array.shift(entryLtfBearBosSequences)
+                    entryLtfBias := -1
+                    entryLtfLastPivotLowBroken := true
+
+                // Four confirmed pivots define the lower-timeframe two-leg pattern.
+                if newLtfPivotConfirmed and array.size(entryLtfPivotTypes) >= 4
+                    int pivotCount = array.size(entryLtfPivotTypes)
+                    int p0Type = array.get(entryLtfPivotTypes, pivotCount - 4)
+                    int p1Type = array.get(entryLtfPivotTypes, pivotCount - 3)
+                    int p2Type = array.get(entryLtfPivotTypes, pivotCount - 2)
+                    int p3Type = array.get(entryLtfPivotTypes, pivotCount - 1)
+                    float p0Price = array.get(entryLtfPivotPrices, pivotCount - 4)
+                    float p1Price = array.get(entryLtfPivotPrices, pivotCount - 3)
+                    float p2Price = array.get(entryLtfPivotPrices, pivotCount - 2)
+                    float p3Price = array.get(entryLtfPivotPrices, pivotCount - 1)
+                    int p0Sequence = array.get(entryLtfPivotSequences, pivotCount - 4)
+                    int p1Sequence = array.get(entryLtfPivotSequences, pivotCount - 3)
+                    int p2Sequence = array.get(entryLtfPivotSequences, pivotCount - 2)
+                    int p3Sequence = array.get(entryLtfPivotSequences, pivotCount - 1)
+                    bool lowerBullSequence = p0Type == -1 and p1Type == 1 and p2Type == -1 and p3Type == 1 and p2Price > p0Price and p2Price < p1Price and p3Price > p1Price
+                    bool lowerBearSequence = p0Type == 1 and p1Type == -1 and p2Type == 1 and p3Type == -1 and p2Price < p0Price and p2Price > p1Price and p3Price < p1Price
+                    bool lowerBullBosInLeg = false
+                    bool lowerBearBosInLeg = false
+                    bool lowerBullMomentumInFirstLeg = false
+                    bool lowerBearMomentumInFirstLeg = false
+                    if array.size(entryLtfBullBosSequences) > 0
+                        for eventIndex = 0 to array.size(entryLtfBullBosSequences) - 1
+                            int eventSequence = array.get(entryLtfBullBosSequences, eventIndex)
+                            if (eventSequence >= p0Sequence and eventSequence <= p1Sequence) or (eventSequence >= p2Sequence and eventSequence <= p3Sequence)
+                                lowerBullBosInLeg := true
+                    if array.size(entryLtfBearBosSequences) > 0
+                        for eventIndex = 0 to array.size(entryLtfBearBosSequences) - 1
+                            int eventSequence = array.get(entryLtfBearBosSequences, eventIndex)
+                            if (eventSequence >= p0Sequence and eventSequence <= p1Sequence) or (eventSequence >= p2Sequence and eventSequence <= p3Sequence)
+                                lowerBearBosInLeg := true
+                    if array.size(entryLtfBullMomentumSequences) > 0
+                        for eventIndex = 0 to array.size(entryLtfBullMomentumSequences) - 1
+                            int eventSequence = array.get(entryLtfBullMomentumSequences, eventIndex)
+                            if eventSequence >= p0Sequence and eventSequence <= p1Sequence
+                                lowerBullMomentumInFirstLeg := true
+                    if array.size(entryLtfBearMomentumSequences) > 0
+                        for eventIndex = 0 to array.size(entryLtfBearMomentumSequences) - 1
+                            int eventSequence = array.get(entryLtfBearMomentumSequences, eventIndex)
+                            if eventSequence >= p0Sequence and eventSequence <= p1Sequence
+                                lowerBearMomentumInFirstLeg := true
+                    bool lowerBullSweepFresh = not na(entryLtfLastBullSweepSequence) and p0Sequence >= entryLtfLastBullSweepSequence and entryLtfSequence - entryLtfLastBullSweepSequence <= maxEntryTimeframeSweepAgeBars
+                    bool lowerBearSweepFresh = not na(entryLtfLastBearSweepSequence) and p0Sequence >= entryLtfLastBearSweepSequence and entryLtfSequence - entryLtfLastBearSweepSequence <= maxEntryTimeframeSweepAgeBars
+                    bool ltfBullReady = armedEntryDirection == 1 and lowerBullSequence and lowerBullSweepFresh and lowerBullMomentumInFirstLeg and lowerBullBosInLeg
+                    bool ltfBearReady = armedEntryDirection == -1 and lowerBearSequence and lowerBearSweepFresh and lowerBearMomentumInFirstLeg and lowerBearBosInLeg
+                    if ltfBullReady or ltfBearReady
+                        int readyDirection = ltfBullReady ? 1 : -1
+                        bool hasMatchingFvg = readyDirection == 1 ? not na(entryLtfLastBullFvgSequence) and entryLtfLastBullFvgSequence >= p0Sequence and entryLtfLastBullFvgSequence <= p1Sequence : not na(entryLtfLastBearFvgSequence) and entryLtfLastBearFvgSequence >= p0Sequence and entryLtfLastBearFvgSequence <= p1Sequence
+                        float fvgBoundaryEntry = readyDirection == 1 ? entryLtfLastBullFvgTop : entryLtfLastBearFvgBottom
+                        float parentObBoundaryEntry = readyDirection == 1 ? armedEntryObTop : armedEntryObBottom
+                        float stopDistanceFromFvg = readyDirection == 1 ? fvgBoundaryEntry - armedEntryStopReference : armedEntryStopReference - fvgBoundaryEntry
+                        float stopDistanceFromOb = readyDirection == 1 ? parentObBoundaryEntry - armedEntryStopReference : armedEntryStopReference - parentObBoundaryEntry
+                        float maxAllowedStopDistance = intrabarAtr * maxEntryStopDistanceAtr
+                        bool fvgBoundaryRiskAcceptable = hasMatchingFvg and not na(intrabarAtr) and stopDistanceFromFvg >= 0 and stopDistanceFromFvg <= maxAllowedStopDistance
+                        bool parentObRiskAcceptable = not na(intrabarAtr) and stopDistanceFromOb >= 0 and stopDistanceFromOb <= maxAllowedStopDistance
+                        float selectedEntryPrice = fvgBoundaryRiskAcceptable ? fvgBoundaryEntry : parentObRiskAcceptable ? parentObBoundaryEntry : na
+                        entryLtfPatternReady := true
+                        entryLtfPatternTriggered := true
+                        entryLtfReadyDirection := readyDirection
+                        entryLtfReadySweepId := armedEntrySweepId
+                        entryLtfPatternConfirmedThisBar := true
+                        entryLtfSelectedEntryPrice := selectedEntryPrice
+                        entryLtfSelectedEntryFromFvg := fvgBoundaryRiskAcceptable
+                        entryLtfFvgBoundarySelectedThisBar := fvgBoundaryRiskAcceptable
+                        entryLtfStopTooLargeThisBar := na(selectedEntryPrice)
+                        entryLtfLastConfirmedParentObId := armedEntryObId
+                        if showEntryTimeframeLabels
+                            if not na(selectedEntryPrice)
+                                f_add_label(bar_index, selectedEntryPrice, (readyDirection == 1 ? "Bull " : "Bear ") + "LTF liquidity grab → momentum → 2 legs → short-term BOS · parent OB #" + str.tostring(armedEntryObId) + (fvgBoundaryRiskAcceptable ? " · LTF FVG boundary" : " · parent OB boundary") + " · entry " + str.tostring(selectedEntryPrice, format.mintick), readyDirection == 1, false)
+                            else
+                                f_add_label(bar_index, close, "LTF sequence confirmed but candidate entry exceeds maximum stop-distance filter", readyDirection == 1, false)
+                        armedEntryDirection := 0
+                        armedEntrySweepId := na
+                        armedEntryAfterChartBar := na
+                        armedEntryObId := na
+
+                if armedEntryDirection != 0 and armedEntryLtfAge > maxEntryTimeframePatternBars
+                    entryLtfSetupExpiredThisBar := true
+                    armedEntryDirection := 0
+                    armedEntrySweepId := na
+                    armedEntryAfterChartBar := na
+                    armedEntryObId := na
+
+if barstate.isfirst and not entryTimeframeValid and showEntryTimeframeLabels
+    f_add_label(bar_index, close, "Invalid LTF input · choose a timeframe no greater than the chart timeframe", false, false)
+
 bool firstLegFvgMitigated = false
 // Active first-leg FVG zones remain visible until 50% mitigation. Delete in reverse
 // index order so array removals do not shift entries that are still to be checked.
