@@ -87,13 +87,13 @@ Standard timezone-aware sessions enabled by default, custom settings and a reset
 - Confirmed historical events must not repaint. No future leakage.
 - Developing events must be explicitly provisional.
 - Bounded arrays, drawing objects, history offsets and efficient MTF requests.
-- Deterministic lifecycle transitions, replay scenarios and readable modular code.
+- Deterministic lifecycle transitions, reproducible reference scenarios and readable modular code.
 
 ## Defaults
 All supported markets; swing/internal structure; wick/close breaks separately; swing pivot length 3; active/valid-only display except actionable sweep zones; FVG midpoint mitigation 50%; automatic breaker origin; percent or tick width threshold; standard timezone-aware sessions; three shared HTF slots for liquidity, swing/internal structure and HTF FVG context (implemented first pass); one configurable LTF entry-confirmation stream (implemented); three independent LTF parent-leg FVG projection slots (implemented first pass; displacement-zone projection remains deferred); generalized per-module MTF overlays remain planned; transparent configurable confluence.
 
 ## Acceptance criteria
-A feature is not release-complete until it has a qualification rule, lifecycle/invalidation rule, confirmation policy, deterministic test scenario, visibility/style control, relevant alert, bounded object behaviour, platform-limit handling and replay evidence.
+A feature is not release-complete until it has a qualification rule, lifecycle/invalidation rule, confirmation policy, deterministic test scenario, visibility/style control, relevant alert, bounded object behaviour, platform-limit handling and evidence from the applicable validation lanes. Premium Bar Replay is optional.
 
 ## Implementation status — 2026-11-28
 
@@ -127,9 +127,14 @@ The source processes ordered `request.security_lower_tf()` arrays, consumes sour
 
 The combined projected-zone cap is 30 (default 15), preserving the 390/400 configured box budget. Creation and mitigation alerts are context annotations only, not entry signals or execution instructions. Lower-timeframe history remains subject to TradingView plan/data availability and provider-feed revisions; timestamp deduplication does not guarantee immutable intrabar history after reload.
 
-Pure Python reference models cover candidate-mitigation equivalence and parent-leg association/identity cases (P-51–P-65). These tests do not compile or execute Pine and do not prove the production helper functions behave identically. Pine Editor compilation, historical/realtime Bar Replay, and execution/object stress testing remain outstanding.
+Pure Python reference models cover candidate-mitigation equivalence, parent-leg association/identity, Option A/Option B qualification contracts and LTF projection-slot invariants. These tests do not compile or execute Pine and do not prove the production helper functions behave identically. GitHub Actions runs the reference suites and conservative static audit. TradingView compilation, ordinary historical chart inspection, realtime/reload comparison and execution/object stress testing remain outstanding; Premium Bar Replay is optional.
 ### Not implemented
 Developing/provisional events; broader imbalance classification beyond the current FVG/displacement evidence; conventional order/rejection/reclaimed/FVG-associated block families; generalized per-module timeframe overlays beyond the three shared HTF slots; confluence scoring; broader lineage for future non-FVG momentum-zone types; stable IDs for individual structure pivots/events and future block families; persistent annotation records and preservation workflow; full independent annotation styles. Three shared HTF slots now cover liquidity, swing/internal structure and HTF FVG context; one configurable LTF entry-confirmation pass, first-pass liquidity/sweep processing and causal links from selected entry-OB/breaker/first- and second-leg FVG/actionable-sweep targets are implemented. The three-slot parent-leg FVG projection first pass is implemented; the generalized MTF/parent-zone system remains incomplete because non-FVG zone families and broader per-module timeframe overlays are not implemented.
 
 ### Validation status
-The source has been statically reviewed only. It has **not** been compiled in TradingView or tested in Bar Replay. Do not treat static review as proof of compiler acceptance, runtime correctness, alert correctness, or non-repainting behaviour under live data.
+The source has received repository-side static review and independent Python reference-contract testing. It has **not** been compiled in TradingView or validated in the TradingView chart runtime. Do not treat static review, Python models or an independent Pine runtime as proof of TradingView compiler acceptance, production-helper equivalence, runtime correctness, alert delivery or non-repainting behaviour under live data.
+
+
+### Premium-independent validation policy
+
+TradingView Premium Bar Replay is not required. Use the repository's Python reference tests and static audit locally or through GitHub Actions; use Foresight only as an optional independent Pine debugger/replay environment after verifying compatibility and matching source data; and use TradingView Free for authoritative Pine Editor compilation, ordinary chart execution, historical chart inspection, live-bar alert observation and post-reload comparison. Label evidence by its actual lane. A passing Python or Foresight run is not a TradingView compile/runtime pass.
