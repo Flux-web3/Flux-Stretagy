@@ -309,7 +309,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - P-15: A projected active zone is mitigated at the existing 50% midpoint rule; bullish and bearish directions mirror correctly.
 - P-16: Hiding a projected zone does not disable detection, parent association, ID allocation or mitigation tracking.
 - P-17: Zone boxes use source-time coordinates and remain correctly anchored across chart timeframe changes/reloads; no bar-index conversion drift is introduced.
-- P-18: The combined cap of 30 projected zones applies across all three slots; oldest-record eviction deletes its box and shifts every companion array in lockstep.
+- P-18: The combined cap of 30 projected zones applies across all five slots; oldest-record eviction deletes its box and shifts every companion array in lockstep.
 - P-19: Projected-zone IDs are monotonic and run-scoped across slots; they are not promised to survive reloads.
 - P-20: Deduplication uses slot + source confirmation timestamp + parent setup ID; overlapping parent setups retain distinct lineage records where applicable.
 - P-21: Dynamic creation/mitigation alerts identify slot, timeframe, direction, zone ID, parent setup ID, bounds and source timestamps, and emit only on confirmed host-chart bars.
