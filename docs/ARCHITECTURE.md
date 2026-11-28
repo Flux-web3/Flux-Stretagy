@@ -66,3 +66,5 @@ Set maximum active objects per family, bound arrays, reuse/delete drawing handle
 The current implementation is a first pass. The double-leg detector now scans the first leg for bullish and bearish three-candle FVGs and tracks active zones to 50% mitigation. It does not yet classify broader imbalance/displacement zones or project zones to lower timeframes. TradingView compilation and Bar Replay validation remain outstanding.
 
 - Internal pivot classification and independent internal directional bias for CHoCH.
+
+- Current implementation gates pivot confirmation, structure breaks, pattern confirmation and FVG mitigation transitions on confirmed chart bars. It deliberately does not yet render a developing/provisional event layer.
