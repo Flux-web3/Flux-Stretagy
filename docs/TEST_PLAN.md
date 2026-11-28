@@ -275,10 +275,14 @@ The cases below are planned validation scenarios, not completed TradingView test
 - P-22: Projected FVG alerts do not alter the existing LTF entry-confirmation alert or claim that a trade was executed.
 - P-23: Existing Option A/Option B qualification, entry-OB selection, parent sweep requirement and protected Option B extreme remain unchanged.
 - P-24: Displacement candle-body/ATR evidence is not converted into a drawable zone until zone bounds and lifecycle semantics are defined.
-- P-25: Resource audit confirms 14 `request.security()` call sites, four `request.security_lower_tf()` call sites, 98 combined tuple elements and a 390/400 worst-case box budget after implementation.
+- P-25: Resource audit confirms 14 `request.security()` call sites, four `request.security_lower_tf()` call sites, 101 combined tuple elements (80 existing + three seven-field LTF tuples), and a 390/400 worst-case box budget after projected drawing is implemented.
 - P-26: LTF history truncation/intrabar plan limits are visible and do not silently imply complete historical coverage.
 - P-27: Timestamp deduplication prevents duplicate processing but does not claim immutable provider intrabars; historical/realtime/reload differences are disclosed and checked during replay.
 
 ## Release gate
 
 A module is not release-complete until it compiles in TradingView, all applicable scenarios are replay-tested, confirmed/developing timing is inspected, repaint behaviour is checked, and object/runtime limits are exercised. Any discrepancy must be fixed in source and the complete audit restarted before marking a case passed.
+
+- P-28: Each LTF projection stream returns source time_close in addition to time and OHLC/ATR; the full three-candle interval is checked without synthesizing candle close time from nominal timeframe duration.
+- P-29: A bounded per-slot candidate ledger retains source FVGs from formation until parent association or explicit eviction; a parent setup confirmed after the source candles can still associate the eligible candidate.
+- P-30: Candidate mitigation is tracked only after the third source candle confirms; a candidate that reaches its 50% midpoint before parent setup confirmation is excluded, while a candidate not yet mitigated remains eligible for association.
