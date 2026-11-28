@@ -17,7 +17,7 @@ A multi-market TradingView overlay indicator built with Pine Script v6. It analy
 - **LTF context:** One LTF entry-confirmation scanner plus three independent lower-timeframe FVG projection slots. Projection zones associate only with the correct parent leg (Option A first leg, Option B second leg), require full source-interval containment, retain parent lineage and track 50% midpoint mitigation.
 - **Identity and alerts:** Run-scoped IDs and bounded lifecycle storage for supported entity families. Dynamic alerts provide analytical context; they do not execute trades.
 
-The HTF regime filter sits above Option A/Option B qualification. It cannot supply missing parent sweep, momentum, BOS or protected-extreme evidence, and it does not change which leg supplies the entry OB. The scalp-only label is informational; the indicator does not enforce scalp stops, targets, holding duration or exits.
+The HTF regime filter sits above Option A/Option B qualification. It cannot supply missing parent sweep, momentum, BOS or protected-extreme evidence, and it does not change which leg supplies the entry OB. When a countertrend LTF entry is confirmed, it additionally requires an untouched opposing liquidity or unbroken swing/internal structure target ahead of price within the configured LTF-ATR distance (default 2 ATR); otherwise no entry price is accepted. The target is analytical guidance only: the indicator does not execute orders or enforce stops, holding duration or exits.
 
 ## Not implemented
 
