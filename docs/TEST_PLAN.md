@@ -209,6 +209,9 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-30: LTF alert is emitted only after the host chart bar confirms and available intrabars have been processed; it must not be documented as an intrabar real-time alert.
 - T-31: Two distinct LTF parent-OB confirmations processed inside one host chart bar are not silently collapsed; dynamic messages remain associated with their own parent setup, parent OB and sweep IDs.
 - T-32: The parent setup ID in the scan-armed label, confirmation label and dynamic alert matches the parent setup ID stored with the selected entry OB.
+- T-33: A sweep on the current LTF source candle is evaluated against the previously confirmed pivot before a pivot confirmed by that same candle replaces it.
+- T-34: A close-BOS on the current LTF source candle is evaluated against the previously confirmed pivot before a same-candle newly confirmed pivot is installed.
+- T-35: A pivot confirmed by the current LTF source candle is not eligible for a sweep or break until a subsequent source candle; replacing it resets only the new pivot's consumed/broken flags.
 ## HTF structure projection — implemented first pass, not yet target-runtime validated
 - H-01: A slot processes HTF structure only when its selected timeframe is strictly greater than the chart timeframe; equal/lower selections produce a visible diagnostic and no HTF events.
 - H-02: HTF 1, HTF 2 and HTF 3 structure tracking can be enabled/disabled independently; changing one slot does not alter the other slots' state.
@@ -353,6 +356,7 @@ Additional Python reference-contract coverage is in:
 - `tests/test_parent_setup_paths.py`: Option A/B conditions, pullback-only BOS rejection, path-specific entry-OB leg, independent toggles, parent sweep requirement and bullish/bearish symmetry.
 - `tests/test_ltf_projection_contract.py`: strict lower-timeframe validation, independent slot identity (including duplicate timeframe selections), deduplication identity and strict three-candle FVG inequalities.
 - `tests/test_ltf_historical_stream.py`: deterministic synthetic OHLC bars processed chronologically through three-candle FVG formation, source confirmation, midpoint mitigation, parent-confirmation timing and full-leg containment. This is a small reference fixture runner, not a full market-data backtester and not Pine execution.
+- `tests/test_ltf_entry_event_order.py`: independent old-reference-first sweep/BOS state model plus a static source-order guard for installing newly confirmed pivots afterward. It does not execute or compile Pine.
 
 A passing GitHub Actions run means only that these repository checks passed at that commit. It is not TradingView compilation, Pine runtime, chart visual, alert-delivery, feed-parity or non-repainting evidence.
 
