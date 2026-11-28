@@ -418,4 +418,11 @@ P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using determini
 - P-105: With HTF diagnostics enabled, an otherwise-qualified candidate rejected by the HTF gate receives a direction- and path-specific rejection annotation whose reason distinguishes invalid timeframe, disabled countertrend permission and incomplete/out-of-order reversal evidence.
 - P-106: Accepted parent labels distinguish HTF-aligned continuation, neutral acceptance, countertrend scalp-only acceptance and filter-disabled classification; the scalp-only flag is retained through the selected entry OB to LTF confirmation.
 
-P-85–P-106 are covered by tests/test_htf_regime_contract.py, an independent Python reference model and source-presence checks. They do not execute Pine. The production helper and gate still require TradingView Pine Editor compilation and chart-runtime inspection.
+- P-107: A bullish countertrend scalp selects the nearest active opposing high target ahead of both current LTF price and candidate entry.
+- P-108: A bearish countertrend scalp selects the nearest active opposing low target ahead of both current LTF price and candidate entry.
+- P-109: Consumed/broken liquidity levels and already-broken swing/internal references cannot be used as scalp targets.
+- P-110: A target at or behind current LTF price is rejected; a target beyond the configured maximum entry-timeframe ATR distance is rejected.
+- P-111: When no eligible opposing target exists, the LTF sequence may be structurally confirmed, but the indicator withholds its entry price and reports no scalp entry.
+- P-112: HTF acceptance/rejection annotations remain visible when general double-leg labels are hidden, provided the dedicated HTF diagnostics setting is enabled.
+
+P-85–P-106 are covered by tests/test_htf_regime_contract.py, an independent Python reference model and source-presence checks. P-107–P-111 are covered by tests/test_countertrend_scalp_targets.py; P-112 is covered by the source-presence checks in the HTF suite. These tests do not execute Pine. The production helper and gate still require TradingView Pine Editor compilation and chart-runtime inspection.
