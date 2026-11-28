@@ -8,7 +8,8 @@ string G1 = "01 · Market Structure"
 bool showSwing = input.bool(true, "Show swing structure", group=G1)
 bool showInternal = input.bool(true, "Show internal structure", group=G1)
 int pivotLength = input.int(3, "Swing pivot length", minval=1, maxval=20, group=G1)
-bool showPivotLabels = input.bool(true, "Show HH / HL / LH / LL", group=G1)
+bool showPivotLabels = input.bool(true, "Show swing HH / HL / LH / LL", group=G1)
+bool showInternalPivotLabels = input.bool(true, "Show internal HH / HL / LH / LL", group=G1)
 bool showWickBreaks = input.bool(true, "Show wick BOS", group=G1)
 bool showCloseBreaks = input.bool(true, "Show close BOS", group=G1)
 bool showChoch = input.bool(true, "Classify CHoCH", group=G1)
@@ -172,42 +173,62 @@ float iHigh = ta.pivothigh(high, internalLength, internalLength)
 float iLow = ta.pivotlow(low, internalLength, internalLength)
 
 var float lastIHigh = na
+var float priorIHigh = na
 var float lastILow = na
+var float priorILow = na
+var int internalBias = 0
 var bool iHighWickDone = false
 var bool iHighCloseDone = false
 var bool iLowWickDone = false
 var bool iLowCloseDone = false
 
 if not na(iHigh)
+    priorIHigh := lastIHigh
     lastIHigh := iHigh
     iHighWickDone := false
     iHighCloseDone := false
+    if showInternal and showInternalPivotLabels
+        string internalHighTag = na(priorIHigh) ? "iSH" : iHigh > priorIHigh ? "iHH" : "iLH"
+        f_add_label(bar_index - internalLength, iHigh, internalHighTag, false, true)
 if not na(iLow)
+    priorILow := lastILow
     lastILow := iLow
     iLowWickDone := false
     iLowCloseDone := false
+    if showInternal and showInternalPivotLabels
+        string internalLowTag = na(priorILow) ? "iSL" : iLow > priorILow ? "iHL" : "iLL"
+        f_add_label(bar_index - internalLength, iLow, internalLowTag, true, true)
 
 bool inWickUp = not na(lastIHigh) and not iHighWickDone and high > lastIHigh
 bool inCloseUp = not na(lastIHigh) and not iHighCloseDone and close > lastIHigh
 bool inWickDown = not na(lastILow) and not iLowWickDone and low < lastILow
 bool inCloseDown = not na(lastILow) and not iLowCloseDone and close < lastILow
+int internalBiasBeforeCurrentBreaks = internalBias
 
 if inWickUp
     iHighWickDone := true
     if showInternal and showWickBreaks
-        f_add_label(bar_index, high, "Internal wick BOS ↑", true, false)
+        string internalEventText = internalBiasBeforeCurrentBreaks == -1 and showChoch ? "Internal wick CHoCH ↑" : "Internal wick BOS ↑"
+        f_add_label(bar_index, high, internalEventText, true, false)
+    internalBias := 1
 if inCloseUp
     iHighCloseDone := true
     if showInternal and showCloseBreaks
-        f_add_label(bar_index, high, "Internal close BOS ↑", true, false)
+        string internalEventText = internalBiasBeforeCurrentBreaks == -1 and showChoch ? "Internal close CHoCH ↑" : "Internal close BOS ↑"
+        f_add_label(bar_index, high, internalEventText, true, false)
+    internalBias := 1
 if inWickDown
     iLowWickDone := true
     if showInternal and showWickBreaks
-        f_add_label(bar_index, low, "Internal wick BOS ↓", false, false)
+        string internalEventText = internalBiasBeforeCurrentBreaks == 1 and showChoch ? "Internal wick CHoCH ↓" : "Internal wick BOS ↓"
+        f_add_label(bar_index, low, internalEventText, false, false)
+    internalBias := -1
 if inCloseDown
     iLowCloseDone := true
     if showInternal and showCloseBreaks
-        f_add_label(bar_index, low, "Internal close BOS ↓", false, false)
+        string internalEventText = internalBiasBeforeCurrentBreaks == 1 and showChoch ? "Internal close CHoCH ↓" : "Internal close BOS ↓"
+        f_add_label(bar_index, low, internalEventText, false, false)
+    internalBias := -1
 
 
 // Double-leg sequence engine (confirmed swing pivots only).
