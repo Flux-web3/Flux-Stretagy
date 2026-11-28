@@ -40,10 +40,11 @@ f_add_label(int x, float y, string txt, bool isBull, bool isPivot) =>
 
 
 
-f_store_breaker(array<box> boxes, array<float> tops, array<float> bottoms, array<int> origins, array<int> states, array<int> createdBars, array<int> stateBars, array<int> breakBars, array<float> postHighs, array<float> postLows, array<bool> fallbacks, int leftBar, float top, float bottom, int direction, bool fallback, bool visible, int maxCount) =>
+f_store_breaker(array<box> boxes, array<int> ids, array<float> tops, array<float> bottoms, array<int> origins, array<int> states, array<int> createdBars, array<int> stateBars, array<int> breakBars, array<float> postHighs, array<float> postLows, array<bool> fallbacks, int leftBar, float top, float bottom, int direction, bool fallback, bool visible, int maxCount, int blockId) =>
     color baseColor = direction == 1 ? bullColor : bearColor
     box newBlock = box.new(left=leftBar, top=top, right=bar_index, bottom=bottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=visible ? color.new(baseColor, 87) : color.new(baseColor, 100), border_color=visible ? color.new(baseColor, 25) : color.new(baseColor, 100))
     array.push(boxes, newBlock)
+    array.push(ids, blockId)
     array.push(tops, top)
     array.push(bottoms, bottom)
     array.push(origins, direction)
@@ -56,6 +57,7 @@ f_store_breaker(array<box> boxes, array<float> tops, array<float> bottoms, array
     array.push(fallbacks, fallback)
     while array.size(boxes) > maxCount
         box.delete(array.shift(boxes))
+        array.shift(ids)
         array.shift(tops)
         array.shift(bottoms)
         array.shift(origins)
@@ -313,6 +315,8 @@ var int lastLowBar = na
 var bool bullBlockCreatedForHigh = false
 var bool bearBlockCreatedForLow = false
 var array<box> breakerBoxes = array.new<box>()
+var array<int> breakerIds = array.new<int>()
+var int nextBreakerId = 1
 var array<float> breakerTops = array.new<float>()
 var array<float> breakerBottoms = array.new<float>()
 var array<int> breakerOrigins = array.new<int>()       // +1 bullish-origin, -1 bearish-origin
@@ -365,14 +369,18 @@ if bullishBreakerTrigger and bar_index - lastLowBar <= 4997
     bool useFull = blockOriginMode == "Full range only" or blockOriginMode == "Both" or (blockOriginMode == "Automatic (recommended)" and measuredRange <= maxOriginRange)
     bool useOpposing = blockOriginMode == "Last opposing candle only" or blockOriginMode == "Both" or (blockOriginMode == "Automatic (recommended)" and measuredRange > maxOriginRange and not na(opposingOffset))
     if useFull
-        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, lastLowBar, fullTop, fullBottom, 1, false, showBreakerBlocks, maxActiveBlocks)
+        int fullBullBlockId = nextBreakerId
+        nextBreakerId += 1
+        f_store_breaker(breakerBoxes, breakerIds, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, lastLowBar, fullTop, fullBottom, 1, false, showBreakerBlocks, maxActiveBlocks, fullBullBlockId)
         if showBlockLifecycleLabels
-            f_add_label(lastLowBar, fullBottom, "Bull breaker origin · full swing range", true, false)
+            f_add_label(lastLowBar, fullBottom, "Bull breaker #" + str.tostring(fullBullBlockId) + " · full swing range", true, false)
         bullishBreakerCreated := true
     if useOpposing and not na(opposingOffset) and (blockOriginMode != "Both" or opposingOffset != originOffset)
-        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], 1, true, showBreakerBlocks, maxActiveBlocks)
+        int opposingBullBlockId = nextBreakerId
+        nextBreakerId += 1
+        f_store_breaker(breakerBoxes, breakerIds, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], 1, true, showBreakerBlocks, maxActiveBlocks, opposingBullBlockId)
         if showBlockLifecycleLabels
-            f_add_label(bar_index - opposingOffset, low[opposingOffset], "Bull breaker origin · last opposing candle", true, false)
+            f_add_label(bar_index - opposingOffset, low[opposingOffset], "Bull breaker #" + str.tostring(opposingBullBlockId) + " · last opposing candle", true, false)
         bullishBreakerCreated := true
     if blockOriginMode == "Last opposing candle only" and na(opposingOffset)
         breakerRejectedOversize := true
@@ -402,14 +410,18 @@ if bearishBreakerTrigger and bar_index - lastHighBar <= 4997
     bool useFull = blockOriginMode == "Full range only" or blockOriginMode == "Both" or (blockOriginMode == "Automatic (recommended)" and measuredRange <= maxOriginRange)
     bool useOpposing = blockOriginMode == "Last opposing candle only" or blockOriginMode == "Both" or (blockOriginMode == "Automatic (recommended)" and measuredRange > maxOriginRange and not na(opposingOffset))
     if useFull
-        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, lastHighBar, fullTop, fullBottom, -1, false, showBreakerBlocks, maxActiveBlocks)
+        int fullBearBlockId = nextBreakerId
+        nextBreakerId += 1
+        f_store_breaker(breakerBoxes, breakerIds, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, lastHighBar, fullTop, fullBottom, -1, false, showBreakerBlocks, maxActiveBlocks, fullBearBlockId)
         if showBlockLifecycleLabels
-            f_add_label(lastHighBar, fullTop, "Bear breaker origin · full swing range", false, false)
+            f_add_label(lastHighBar, fullTop, "Bear breaker #" + str.tostring(fullBearBlockId) + " · full swing range", false, false)
         bearishBreakerCreated := true
     if useOpposing and not na(opposingOffset) and (blockOriginMode != "Both" or opposingOffset != originOffset)
-        f_store_breaker(breakerBoxes, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], -1, true, showBreakerBlocks, maxActiveBlocks)
+        int opposingBearBlockId = nextBreakerId
+        nextBreakerId += 1
+        f_store_breaker(breakerBoxes, breakerIds, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], -1, true, showBreakerBlocks, maxActiveBlocks, opposingBearBlockId)
         if showBlockLifecycleLabels
-            f_add_label(bar_index - opposingOffset, high[opposingOffset], "Bear breaker origin · last opposing candle", false, false)
+            f_add_label(bar_index - opposingOffset, high[opposingOffset], "Bear breaker #" + str.tostring(opposingBearBlockId) + " · last opposing candle", false, false)
         bearishBreakerCreated := true
     if blockOriginMode == "Last opposing candle only" and na(opposingOffset)
         breakerRejectedOversize := true
@@ -421,6 +433,7 @@ if bearishBreakerTrigger and bar_index - lastHighBar <= 4997
 // or failed-breaker reversal through the new post-break extreme.
 if barstate.isconfirmed and array.size(breakerBoxes) > 0
     for blockIndex = 0 to array.size(breakerBoxes) - 1
+        int blockId = array.get(breakerIds, blockIndex)
         int state = array.get(breakerStates, blockIndex)
         int originDirection = array.get(breakerOrigins, blockIndex)
         int createdAt = array.get(breakerCreatedBars, blockIndex)
@@ -438,7 +451,7 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                 box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
                 breakerExpired := true
                 if showBlockLifecycleLabels
-                    f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, state == 0 ? "Breaker origin expired" : state == 1 ? "Breaker retest window expired" : "Breaker post-retest setup expired", originDirection == 1, false)
+                    f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, "Breaker #" + str.tostring(blockId) + " · " + (state == 0 ? "origin expired" : state == 1 ? "retest window expired" : "post-retest setup expired"), originDirection == 1, false)
             else if state == 0
                 bool boundaryBroken = originDirection == 1 ? (blockBreakRule == "Wick" ? low < blockBottom : close < blockBottom) : (blockBreakRule == "Wick" ? high > blockTop : close > blockTop)
                 if boundaryBroken
@@ -449,7 +462,7 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                     array.set(breakerPostLows, blockIndex, low)
                     breakerBoundaryBroken := true
                     if showBlockLifecycleLabels
-                        f_add_label(bar_index, originDirection == 1 ? low : high, "Breaker boundary broken · direction flipped", originDirection == -1, false)
+                        f_add_label(bar_index, originDirection == 1 ? low : high, "Breaker #" + str.tostring(blockId) + " · boundary broken · direction flipped", originDirection == -1, false)
             else if state == 1
                 float postHigh = math.max(array.get(breakerPostHighs, blockIndex), high)
                 float postLow = math.min(array.get(breakerPostLows, blockIndex), low)
@@ -464,13 +477,13 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                     box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
                     breakerInvalidated := true
                     if showBlockLifecycleLabels
-                        f_add_label(bar_index, originDirection == 1 ? high : low, "Breaker invalidated · full boundary reclaimed", originDirection == -1, false)
+                        f_add_label(bar_index, originDirection == 1 ? high : low, "Breaker #" + str.tostring(blockId) + " · invalidated · full boundary reclaimed", originDirection == -1, false)
                 else if retest
                     array.set(breakerStates, blockIndex, 2)
                     array.set(breakerStateBars, blockIndex, bar_index)
                     breakerRetested := true
                     if showBlockLifecycleLabels
-                        f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, "Breaker retest · awaiting structure", originDirection == -1, false)
+                        f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, "Breaker #" + str.tostring(blockId) + " · retest · awaiting structure", originDirection == -1, false)
             else if state == 2
                 float priorPostHigh = array.get(breakerPostHighs, blockIndex)
                 float priorPostLow = array.get(breakerPostLows, blockIndex)
@@ -491,7 +504,7 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                     box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
                     breakerInvalidated := true
                     if showBlockLifecycleLabels
-                        f_add_label(bar_index, originDirection == 1 ? high : low, "Breaker invalidated · full boundary reclaimed", originDirection == -1, false)
+                        f_add_label(bar_index, originDirection == 1 ? high : low, "Breaker #" + str.tostring(blockId) + " · invalidated · full boundary reclaimed", originDirection == -1, false)
                 else if continuationBos
                     array.set(breakerStates, blockIndex, 3)
                     array.set(breakerStateBars, blockIndex, bar_index)
@@ -499,7 +512,7 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                     box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
                     breakerContinuation := true
                     if showBlockLifecycleLabels
-                        f_add_label(bar_index, flippedDirection == 1 ? high : low, "Breaker retest · continuation BOS", flippedDirection == 1, false)
+                        f_add_label(bar_index, flippedDirection == 1 ? high : low, "Breaker #" + str.tostring(blockId) + " · retest continuation BOS", flippedDirection == 1, false)
                 else if failedRetest
                     array.set(breakerStates, blockIndex, 4)
                     array.set(breakerStateBars, blockIndex, bar_index)
@@ -507,7 +520,7 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
                     box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
                     breakerFailedReversal := true
                     if showBlockLifecycleLabels
-                        f_add_label(bar_index, flippedDirection == 1 ? low : high, "Failed breaker · original direction resumes", originDirection == 1, false)
+                        f_add_label(bar_index, flippedDirection == 1 ? low : high, "Breaker #" + str.tostring(blockId) + " · failed retest · original direction resumes", originDirection == 1, false)
 
 alertcondition(bullishBreakerCreated, "Bullish breaker origin created", "Bullish structure-breaking origin block created: {{ticker}} {{interval}}")
 alertcondition(bearishBreakerCreated, "Bearish breaker origin created", "Bearish structure-breaking origin block created: {{ticker}} {{interval}}")
