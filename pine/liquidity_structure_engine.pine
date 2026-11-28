@@ -133,7 +133,7 @@ f_store_breaker(array<box> boxes, array<int> ids, array<float> tops, array<float
 // Scan only the first leg of a qualified double-leg pattern. Historical gaps that
 // already reached 50% mitigation before confirmation are not drawn as active zones.
 // Hidden zones retain transparent box handles so mitigation state and alerts continue.
-f_scan_first_leg(int firstBar, int lastBar, int patternDirection, array<box> zones, array<int> zoneIds, array<int> nextZoneIdState, array<int> createdBars, array<float> mids, array<int> directions, int maxZones, int maxScanBars, int maxAgeBars, bool drawZones) =>
+f_scan_first_leg(int firstBar, int lastBar, int patternDirection, int parentSetupId, array<box> zones, array<int> zoneIds, array<int> parentSetupIds, array<int> nextZoneIdState, array<int> createdBars, array<float> mids, array<int> directions, int maxZones, int maxScanBars, int maxAgeBars, bool drawZones) =>
     int created = 0
     int scanStart = math.max(math.max(firstBar + 2, lastBar - maxScanBars + 1), bar_index - 4997)
     if scanStart <= lastBar
@@ -159,12 +159,14 @@ f_scan_first_leg(int firstBar, int lastBar, int patternDirection, array<box> zon
                     array.set(nextZoneIdState, 0, zoneId + 1)
                     array.push(zones, zone)
                     array.push(zoneIds, zoneId)
+                    array.push(parentSetupIds, parentSetupId)
                     array.push(createdBars, bar_index)
                     array.push(mids, midpoint)
                     array.push(directions, 1)
                     while array.size(zones) > maxZones
                         box.delete(array.shift(zones))
                         array.shift(zoneIds)
+                        array.shift(parentSetupIds)
                         array.shift(createdBars)
                         array.shift(mids)
                         array.shift(directions)
@@ -187,12 +189,14 @@ f_scan_first_leg(int firstBar, int lastBar, int patternDirection, array<box> zon
                     array.set(nextZoneIdState, 0, zoneId + 1)
                     array.push(zones, zone)
                     array.push(zoneIds, zoneId)
+                    array.push(parentSetupIds, parentSetupId)
                     array.push(createdBars, bar_index)
                     array.push(mids, midpoint)
                     array.push(directions, -1)
                     while array.size(zones) > maxZones
                         box.delete(array.shift(zones))
                         array.shift(zoneIds)
+                        array.shift(parentSetupIds)
                         array.shift(createdBars)
                         array.shift(mids)
                         array.shift(directions)
@@ -670,6 +674,7 @@ var float armedEntryObTop = na
 var float armedEntryObBottom = na
 var float armedEntryStopReference = na
 var int armedEntryObId = na
+var int armedEntryParentSetupId = na
 var int armedEntryObLegNumber = na
 var int armedEntryLtfAge = 0
 
@@ -1620,15 +1625,18 @@ bool bullishSecondLegMomentumQualified = false
 bool bearishSecondLegMomentumQualified = false
 bool bullishOptionBSetupConfirmed = false
 bool bearishOptionBSetupConfirmed = false
+var int nextParentSetupId = 1
 var array<int> nextFvgZoneId = array.new<int>(1, 1)
 var array<box> firstLegFvgBoxes = array.new<box>()
 var array<int> firstLegFvgIds = array.new<int>()
+var array<int> firstLegFvgParentSetupIds = array.new<int>()
 var array<int> firstLegFvgCreatedBars = array.new<int>()
 var array<float> firstLegFvgMidpoints = array.new<float>()
 var array<int> firstLegFvgDirections = array.new<int>()
 
 var array<box> secondLegFvgBoxes = array.new<box>()
 var array<int> secondLegFvgIds = array.new<int>()
+var array<int> secondLegFvgParentSetupIds = array.new<int>()
 var array<int> secondLegFvgCreatedBars = array.new<int>()
 var array<float> secondLegFvgMidpoints = array.new<float>()
 var array<int> secondLegFvgDirections = array.new<int>()
@@ -1638,6 +1646,7 @@ bool secondLegFvgMitigated = false
 
 var array<box> firstLegEntryObBoxes = array.new<box>()
 var array<int> firstLegEntryObIds = array.new<int>()
+var array<int> firstLegEntryObParentSetupIds = array.new<int>()
 var array<int> firstLegEntryObParentSweepIds = array.new<int>()
 var array<int> firstLegEntryObLegNumbers = array.new<int>() // 1=Option A first leg, 2=Option B second leg
 var array<float> firstLegEntryObProtectedExtremes = array.new<float>() // bullish protected HL; bearish protected LH
@@ -1791,6 +1800,8 @@ if oneNewPivot
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
         // A BOS must occur inside leg one or leg two, not only during the intervening retracement.
         if bullSetupQualified and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
+            int bullParentSetupId = nextParentSetupId
+            nextParentSetupId += 1
             bool bullUseOptionB = bullOptionBQualified
             int bullChosenObOriginBar = bullUseOptionB ? bullSecondObOriginBar : bullEntryObOriginBar
             float bullChosenObTop = bullUseOptionB ? bullSecondObTop : bullEntryObTop
@@ -1832,6 +1843,7 @@ if oneNewPivot
                 box.set_right(bullEntryObBox, bullObResolutionBar)
             array.push(firstLegEntryObBoxes, bullEntryObBox)
             array.push(firstLegEntryObIds, bullEntryObId)
+            array.push(firstLegEntryObParentSetupIds, bullParentSetupId)
             array.push(firstLegEntryObParentSweepIds, bullishAnchorSweepId)
             array.push(firstLegEntryObLegNumbers, bullChosenObLegNumber)
             array.push(firstLegEntryObProtectedExtremes, bullProtectedExtreme)
@@ -1848,6 +1860,7 @@ if oneNewPivot
             while array.size(firstLegEntryObBoxes) > maxFirstLegEntryBlocks
                 box.delete(array.shift(firstLegEntryObBoxes))
                 array.shift(firstLegEntryObIds)
+                array.shift(firstLegEntryObParentSetupIds)
                 array.shift(firstLegEntryObParentSweepIds)
                 array.shift(firstLegEntryObLegNumbers)
                 array.shift(firstLegEntryObProtectedExtremes)
@@ -1864,7 +1877,7 @@ if oneNewPivot
             firstLegEntryObCreated := true
             if showDoubleLegs
                 string bullEntryObLabel = bullUseOptionB ? "Bull Option B · second-leg OB #" : "Bull Option A · first-leg OB #"
-                f_add_label(bullChosenObOriginBar, bullChosenObBottom, bullEntryObLabel + str.tostring(bullEntryObId) + " · sweep #" + str.tostring(bullishAnchorSweepId), true, false)
+                f_add_label(bullChosenObOriginBar, bullChosenObBottom, bullEntryObLabel + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · sweep #" + str.tostring(bullishAnchorSweepId), true, false)
                 if bullUseOptionB and not na(bullSupportLevelId)
                     f_add_label(bullChosenObOriginBar, v2, "Protected HL · " + bullSupportLevelKind + " #" + str.tostring(bullSupportLevelId) + " at " + str.tostring(bullSupportLevelPrice, format.mintick), true, true)
             if bullObInitialState == 1 and showDoubleLegs
@@ -1876,14 +1889,16 @@ if oneNewPivot
             float retracePrice = v1 - firstLegRange * retracementRatio
             if showDoubleLegs
                 f_add_label(b3, v3, bullUseOptionB ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg", true, false)
-            int createdBullFvgs = f_scan_first_leg(b0, b1, 1, firstLegFvgBoxes, firstLegFvgIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+            int createdBullFvgs = f_scan_first_leg(b0, b1, 1, bullParentSetupId, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgParentSetupIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBullFvgCreated := createdBullFvgs > 0
             if bullUseOptionB
-                int createdBullSecondFvgs = f_scan_first_leg(b2, b3, 1, secondLegFvgBoxes, secondLegFvgIds, nextFvgZoneId, secondLegFvgCreatedBars, secondLegFvgMidpoints, secondLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+                int createdBullSecondFvgs = f_scan_first_leg(b2, b3, 1, bullParentSetupId, secondLegFvgBoxes, secondLegFvgIds, secondLegFvgParentSetupIds, nextFvgZoneId, secondLegFvgCreatedBars, secondLegFvgMidpoints, secondLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
                 secondLegBullFvgCreated := createdBullSecondFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
         if bearSetupQualified and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
+            int bearParentSetupId = nextParentSetupId
+            nextParentSetupId += 1
             bool bearUseOptionB = bearOptionBQualified
             int bearChosenObOriginBar = bearUseOptionB ? bearSecondObOriginBar : bearEntryObOriginBar
             float bearChosenObTop = bearUseOptionB ? bearSecondObTop : bearEntryObTop
@@ -1925,6 +1940,7 @@ if oneNewPivot
                 box.set_right(bearEntryObBox, bearObResolutionBar)
             array.push(firstLegEntryObBoxes, bearEntryObBox)
             array.push(firstLegEntryObIds, bearEntryObId)
+            array.push(firstLegEntryObParentSetupIds, bearParentSetupId)
             array.push(firstLegEntryObParentSweepIds, bearishAnchorSweepId)
             array.push(firstLegEntryObLegNumbers, bearChosenObLegNumber)
             array.push(firstLegEntryObProtectedExtremes, bearProtectedExtreme)
@@ -1941,6 +1957,7 @@ if oneNewPivot
             while array.size(firstLegEntryObBoxes) > maxFirstLegEntryBlocks
                 box.delete(array.shift(firstLegEntryObBoxes))
                 array.shift(firstLegEntryObIds)
+                array.shift(firstLegEntryObParentSetupIds)
                 array.shift(firstLegEntryObParentSweepIds)
                 array.shift(firstLegEntryObLegNumbers)
                 array.shift(firstLegEntryObProtectedExtremes)
@@ -1957,7 +1974,7 @@ if oneNewPivot
             firstLegEntryObCreated := true
             if showDoubleLegs
                 string bearEntryObLabel = bearUseOptionB ? "Bear Option B · second-leg OB #" : "Bear Option A · first-leg OB #"
-                f_add_label(bearChosenObOriginBar, bearChosenObTop, bearEntryObLabel + str.tostring(bearEntryObId) + " · sweep #" + str.tostring(bearishAnchorSweepId), false, false)
+                f_add_label(bearChosenObOriginBar, bearChosenObTop, bearEntryObLabel + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · sweep #" + str.tostring(bearishAnchorSweepId), false, false)
                 if bearUseOptionB and not na(bearSupportLevelId)
                     f_add_label(bearChosenObOriginBar, v2, "Protected LH · " + bearSupportLevelKind + " #" + str.tostring(bearSupportLevelId) + " at " + str.tostring(bearSupportLevelPrice, format.mintick), false, true)
             if bearObInitialState == 1 and showDoubleLegs
@@ -1969,10 +1986,10 @@ if oneNewPivot
             float retracePrice = v1 + firstLegRange * retracementRatio
             if showDoubleLegs
                 f_add_label(b3, v3, bearUseOptionB ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg", false, false)
-            int createdBearFvgs = f_scan_first_leg(b0, b1, -1, firstLegFvgBoxes, firstLegFvgIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+            int createdBearFvgs = f_scan_first_leg(b0, b1, -1, bearParentSetupId, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgParentSetupIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBearFvgCreated := createdBearFvgs > 0
             if bearUseOptionB
-                int createdBearSecondFvgs = f_scan_first_leg(b2, b3, -1, secondLegFvgBoxes, secondLegFvgIds, nextFvgZoneId, secondLegFvgCreatedBars, secondLegFvgMidpoints, secondLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+                int createdBearSecondFvgs = f_scan_first_leg(b2, b3, -1, bearParentSetupId, secondLegFvgBoxes, secondLegFvgIds, secondLegFvgParentSetupIds, nextFvgZoneId, secondLegFvgCreatedBars, secondLegFvgMidpoints, secondLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
                 secondLegBearFvgCreated := createdBearSecondFvgs > 0
             if showFirstLegRetracement and not na(firstLegRetracement)
                 f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · LH retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", false, true)
@@ -2064,8 +2081,8 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
 
             armedEntryDirection := 0
             armedEntrySweepId := na
+            armedEntryParentSetupId := na
             armedEntryObId := na
-
     // request.security_lower_tf() returns available intrabars chronologically.
     // Process each timestamp once so historical bars and realtime updates do not duplicate it.
     for intrabarIndex = 0 to array.size(entryLtfTimes) - 1
@@ -2094,6 +2111,7 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                         if touchedOnThisHostBar and intrabarReachedParentOb and candidateParentObId != entryLtfLastConfirmedParentObId
                             armedEntryDirection := array.get(firstLegEntryObDirections, parentIndex)
                             armedEntrySweepId := array.get(firstLegEntryObParentSweepIds, parentIndex)
+                            armedEntryParentSetupId := array.get(firstLegEntryObParentSetupIds, parentIndex)
                             armedEntryObId := candidateParentObId
                             armedEntryObLegNumber := array.get(firstLegEntryObLegNumbers, parentIndex)
                             armedEntryObTop := parentTop
@@ -2366,18 +2384,18 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                                 f_add_label(bar_index, close, "LTF sequence confirmed but candidate entry exceeds maximum stop-distance filter", readyDirection == 1, false)
 
                         string ltfEntryOutcome = na(selectedEntryPrice) ? "No entry price: both the LTF FVG and parent entry-OB boundaries failed the stop-distance filter." : "Entry candidate " + str.tostring(selectedEntryPrice, format.mintick) + (fvgBoundaryRiskAcceptable ? " (LTF FVG boundary)." : " (parent entry-OB boundary).")
-                        string ltfAlertMessage = (readyDirection == 1 ? "Bullish" : "Bearish") + " lower-timeframe structure confirmation | " + syminfo.ticker + " | chart timeframe " + timeframe.period + " | entry timeframe " + entryLowerTimeframe + " | " + (armedEntryObLegNumber == 2 ? "Option B second-leg entry OB #" : "Option A first-leg entry OB #") + str.tostring(armedEntryObId) + " | parent sweep #" + str.tostring(armedEntrySweepId) + " | " + ltfEntryOutcome + " Analytical confirmation only; no trade was executed."
+                        string ltfAlertMessage = (readyDirection == 1 ? "Bullish" : "Bearish") + " lower-timeframe structure confirmation | " + syminfo.ticker + " | chart timeframe " + timeframe.period + " | entry timeframe " + entryLowerTimeframe + " | parent setup #" + str.tostring(armedEntryParentSetupId) + " | " + (armedEntryObLegNumber == 2 ? "Option B second-leg entry OB #" : "Option A first-leg entry OB #") + str.tostring(armedEntryObId) + " | parent sweep #" + str.tostring(armedEntrySweepId) + " | " + ltfEntryOutcome + " Analytical confirmation only; no trade was executed."
                         alert(ltfAlertMessage, alert.freq_all)
                         armedEntryDirection := 0
                         armedEntrySweepId := na
+                        armedEntryParentSetupId := na
                         armedEntryObId := na
-
                 if armedEntryDirection != 0 and armedEntryLtfAge > maxEntryTimeframePatternBars
 
                     armedEntryDirection := 0
                     armedEntrySweepId := na
+                    armedEntryParentSetupId := na
                     armedEntryObId := na
-
 if barstate.isfirst and not entryTimeframeValid and showEntryTimeframeLabels
     f_add_label(bar_index, close, "Invalid LTF input · choose a timeframe no greater than the chart timeframe", false, false)
 
@@ -2399,6 +2417,7 @@ if barstate.isconfirmed and array.size(firstLegFvgBoxes) > 0
             box.delete(array.get(firstLegFvgBoxes, zoneIndex))
             array.remove(firstLegFvgBoxes, zoneIndex)
             array.remove(firstLegFvgIds, zoneIndex)
+            array.remove(firstLegFvgParentSetupIds, zoneIndex)
             array.remove(firstLegFvgCreatedBars, zoneIndex)
             array.remove(firstLegFvgMidpoints, zoneIndex)
             array.remove(firstLegFvgDirections, zoneIndex)
@@ -2418,6 +2437,7 @@ if barstate.isconfirmed and array.size(secondLegFvgBoxes) > 0
             box.delete(array.get(secondLegFvgBoxes, secondZoneIndex))
             array.remove(secondLegFvgBoxes, secondZoneIndex)
             array.remove(secondLegFvgIds, secondZoneIndex)
+            array.remove(secondLegFvgParentSetupIds, secondZoneIndex)
             array.remove(secondLegFvgCreatedBars, secondZoneIndex)
             array.remove(secondLegFvgMidpoints, secondZoneIndex)
             array.remove(secondLegFvgDirections, secondZoneIndex)
