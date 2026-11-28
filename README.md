@@ -26,7 +26,8 @@ TradingView overlay indicator project using Pine Script v6.
 - Breaker blocks receive a unique monotonic integer ID within the current indicator run. IDs appear in their lifecycle labels and stay aligned with block records as the bounded arrays shift; they are not durable IDs across script restarts or changes in loaded chart history.
 - Breaker boundary-break, opposite-side retest, continuation-BOS, failed-retest, expiry and invalidation state transitions. Post-retest continuation requires a BOS (not CHoCH); optional full-boundary reclaim invalidation takes precedence over the other post-retest outcomes. The three lifecycle timeouts are independently configurable in chart bars.
 - Causal mitigation blocks: when a breaker is retested, the engine waits for the confirmed-pivot window and selects the most recent matching swing pivot strictly between that breaker’s boundary break and retest. The full pivot-candle range becomes a separately identified source block linked to the target breaker ID. No generic last-opposing-candle fallback is used. Source blocks independently track mitigation, far-boundary invalidation and expiry; missing causal pivots and pending-queue overflow are alerted.
-- Bounded label, breaker, pivot, break-history and FVG storage. Breaker source-candle indexing is rejected safely when the origin is outside the 4,997-bar conservative history window.
+- Liquidity first pass: confirmed intermediate/long-term swing highs/lows; prior-day, prior-week, prior-month and rolling 52-week highs/lows; Asia, London and New York opens/extremes and London–New York overlap references. References distinguish wick sweep/reclaim, wick break/hold and close breakout. A consumed reference is tracked separately from its actionable sweep box, which remains active until configured mitigation depth, far-boundary invalidation or expiry; displacement/BOS follow-through is alerted.
+- Bounded label, breaker, mitigation, liquidity-reference, actionable-sweep, entry-OB, pivot, break-history and per-leg FVG storage. Breaker source-candle indexing is rejected safely when the origin is outside the 4,997-bar conservative history window. The worst-case configured box cap is 300.
 
 **Timing note:** A completed double-leg pattern is only knowable after its fourth pivot is confirmed. Option A first-leg FVG boxes and Option B second-leg FVG boxes are therefore created retrospectively at the pattern-confirmation bar and anchored to their historical gap candles. Their creation alerts fire when the parent setup is confirmed, not at the earlier gap candle. Do not interpret a historical box anchor as a real-time alert at that earlier time.
 
@@ -62,8 +63,9 @@ Pine drawings are script-managed and count against TradingView object limits. Th
 2. Double-leg and first-leg momentum engine.
 3. Causal mitigation-block relationships and remaining block families.
 4. Liquidity references and persistent tradeable sweep zones.
-5. General MTF projection, multiple timeframe overlays and expanded lower-timeframe context.
-6. Confluence, annotation controls, preservation and alerts.
-7. Integrated compilation, Bar Replay, repaint, runtime and object-budget validation.
+5. Liquidity extensions: equal highs/lows and custom references.
+6. General MTF projection, multiple timeframe overlays and expanded lower-timeframe context.
+7. Confluence, annotation controls, preservation and alerts.
+8. Integrated compilation, Bar Replay, repaint, runtime and object-budget validation.
 
 Feature status and test cases are maintained in `docs/PRODUCT_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` and `docs/TEST_PLAN.md`.
