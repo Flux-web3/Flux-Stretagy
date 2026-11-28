@@ -412,4 +412,10 @@ P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using determini
 - P-100: The previous strong HTF regime becomes neutral when its supporting structure or recent BOS/displacement evidence expires, unless a new opposite strong regime is established.
 - P-101: A newly established opposite strong regime replaces the previous regime only when the new direction independently satisfies structure, swing-bias, BOS and displacement requirements.
 
-P-85–P-101 are covered by tests/test_htf_regime_contract.py, an independent Python reference model. It does not execute Pine. The production helper and gate still require TradingView Pine Editor compilation and chart-runtime inspection.
+- P-102: With countertrend permission disabled, a bullish setup against strong bearish HTF bias is rejected even when its independent reversal evidence is complete.
+- P-103: Mirror P-102 for bearish countertrend against strong bullish HTF bias.
+- P-104: Disabling countertrend permission does not restrict an HTF-aligned continuation or a setup accepted under neutral/ambiguous HTF bias.
+- P-105: With HTF diagnostics enabled, an otherwise-qualified candidate rejected by the HTF gate receives a direction- and path-specific rejection annotation whose reason distinguishes invalid timeframe, disabled countertrend permission and incomplete/out-of-order reversal evidence.
+- P-106: Accepted parent labels distinguish HTF-aligned continuation, neutral acceptance, countertrend scalp-only acceptance and filter-disabled classification; the scalp-only flag is retained through the selected entry OB to LTF confirmation.
+
+P-85–P-106 are covered by tests/test_htf_regime_contract.py, an independent Python reference model and source-presence checks. They do not execute Pine. The production helper and gate still require TradingView Pine Editor compilation and chart-runtime inspection.
