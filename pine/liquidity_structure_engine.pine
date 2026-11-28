@@ -1535,6 +1535,8 @@ if barstate.isconfirmed and array.size(mitigationBoxes) > 0
         int sourceBlockId = array.get(mitigationIds, mitigationIndex)
         int targetBlockId = array.get(mitigationTargetIds, mitigationIndex)
         string targetBlockType = array.get(mitigationTargetTypes, mitigationIndex)
+        int targetParentSetupId = array.get(mitigationTargetParentSetupIds, mitigationIndex)
+        string targetParentSetupLabel = not na(targetParentSetupId) ? " · parent setup #" + str.tostring(targetParentSetupId) : ""
         int sourceDirection = array.get(mitigationDirections, mitigationIndex)
         int sourceCreatedBar = array.get(mitigationCreatedBars, mitigationIndex)
         float sourceTop = array.get(mitigationTops, mitigationIndex)
@@ -1550,21 +1552,21 @@ if barstate.isconfirmed and array.size(mitigationBoxes) > 0
                 box.set_right(array.get(mitigationBoxes, mitigationIndex), bar_index)
                 mitigationBlockExpired := true
                 if showBlockLifecycleLabels
-                    f_add_label(bar_index, sourceDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · expired · target " + targetBlockType + " #" + str.tostring(targetBlockId), sourceDirection == 1, false)
+                    f_add_label(bar_index, sourceDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · expired · target " + targetBlockType + " #" + str.tostring(targetBlockId) + targetParentSetupLabel, sourceDirection == 1, false)
             else if sourceInvalidated
                 array.set(mitigationStates, mitigationIndex, 2)
                 box.set_extend(array.get(mitigationBoxes, mitigationIndex), extend.none)
                 box.set_right(array.get(mitigationBoxes, mitigationIndex), bar_index)
                 mitigationBlockInvalidated := true
                 if showBlockLifecycleLabels
-                    f_add_label(bar_index, sourceDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · invalidated · target " + targetBlockType + " #" + str.tostring(targetBlockId), sourceDirection == 1, false)
+                    f_add_label(bar_index, sourceDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · invalidated · target " + targetBlockType + " #" + str.tostring(targetBlockId) + targetParentSetupLabel, sourceDirection == 1, false)
             else if sourceMitigated
                 array.set(mitigationStates, mitigationIndex, 1)
                 box.set_extend(array.get(mitigationBoxes, mitigationIndex), extend.none)
                 box.set_right(array.get(mitigationBoxes, mitigationIndex), bar_index)
                 mitigationBlockMitigated := true
                 if showBlockLifecycleLabels
-                    f_add_label(bar_index, sourceDirection == 1 ? sourceTop : sourceBottom, "Mitigation #" + str.tostring(sourceBlockId) + " · mitigated · target " + targetBlockType + " #" + str.tostring(targetBlockId), sourceDirection == 1, false)
+                    f_add_label(bar_index, sourceDirection == 1 ? sourceTop : sourceBottom, "Mitigation #" + str.tostring(sourceBlockId) + " · mitigated · target " + targetBlockType + " #" + str.tostring(targetBlockId) + targetParentSetupLabel, sourceDirection == 1, false)
 
 alertcondition(equalLiquidityPoolCreated, "Equal high/low liquidity pool created", "A configured equal-high or equal-low liquidity pool was confirmed: {{ticker}} {{interval}}")
 alertcondition(htfLiquidityReferenceCreated, "Confirmed higher-timeframe liquidity level created", "A confirmed HTF swing liquidity level was added to the active reference map: {{ticker}} {{interval}}")
@@ -1890,9 +1892,9 @@ if oneNewPivot
                 if bullUseOptionB and not na(bullSupportLevelId)
                     f_add_label(bullChosenObOriginBar, v2, "Protected HL · " + bullSupportLevelKind + " #" + str.tostring(bullSupportLevelId) + " at " + str.tostring(bullSupportLevelPrice, format.mintick), true, true)
             if bullObInitialState == 1 and showDoubleLegs
-                f_add_label(bullObResolutionBar, bullChosenObTop, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · already retested", true, false)
+                f_add_label(bullObResolutionBar, bullChosenObTop, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · already retested, true, false)
             if bullObInitialState == 2 and showDoubleLegs
-                f_add_label(bullObResolutionBar, bullChosenObBottom, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · already invalidated", true, false)
+                f_add_label(bullObResolutionBar, bullChosenObBottom, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · already invalidated, true, false)
             float firstLegRange = v1 - v0
             float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
             float retracePrice = v1 - firstLegRange * retracementRatio
@@ -1987,9 +1989,9 @@ if oneNewPivot
                 if bearUseOptionB and not na(bearSupportLevelId)
                     f_add_label(bearChosenObOriginBar, v2, "Protected LH · " + bearSupportLevelKind + " #" + str.tostring(bearSupportLevelId) + " at " + str.tostring(bearSupportLevelPrice, format.mintick), false, true)
             if bearObInitialState == 1 and showDoubleLegs
-                f_add_label(bearObResolutionBar, bearChosenObBottom, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · already retested", false, false)
+                f_add_label(bearObResolutionBar, bearChosenObBottom, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · already retested, false, false)
             if bearObInitialState == 2 and showDoubleLegs
-                f_add_label(bearObResolutionBar, bearChosenObTop, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · already invalidated", false, false)
+                f_add_label(bearObResolutionBar, bearChosenObTop, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · already invalidated, false, false)
             float firstLegRange = v0 - v1
             float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
             float retracePrice = v1 + firstLegRange * retracementRatio
@@ -2016,6 +2018,7 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
         string entryObSupportLiquidityKind = array.get(firstLegEntryObSupportLiquidityKinds, entryObIndex)
         float entryObSupportLiquidityPrice = array.get(firstLegEntryObSupportLiquidityPrices, entryObIndex)
         int entryObSweepId = array.get(firstLegEntryObParentSweepIds, entryObIndex)
+        int entryObParentSetupId = array.get(firstLegEntryObParentSetupIds, entryObIndex)
         int entryObDirection = array.get(firstLegEntryObDirections, entryObIndex)
         int entryObCreatedBar = array.get(firstLegEntryObCreatedBars, entryObIndex)
         int entryObResolutionBar = array.get(firstLegEntryObResolutionBars, entryObIndex)
@@ -2031,9 +2034,8 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                 array.set(firstLegEntryObSupportConsumed, entryObIndex, true)
                 optionBSupportLiquidityTaken := true
                 if showDoubleLegs
-                    f_add_label(bar_index, entryObSupportLiquidityPrice, "Option B watched liquidity taken · " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId), entryObDirection == 1, false)
-            int entryObParentSetupId = array.get(firstLegEntryObParentSetupIds, entryObIndex)
-        bool entryObExpired = bar_index - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
+                    f_add_label(bar_index, entryObSupportLiquidityPrice, "Option B watched liquidity taken · " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " · setup #" + str.tostring(entryObParentSetupId), entryObDirection == 1, false)
+            bool entryObExpired = bar_index - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
             bool optionBProtectedBroken = entryObLegNumber == 2 and not na(entryObProtectedExtreme) and (entryObDirection == 1 ? low < entryObProtectedExtreme : high > entryObProtectedExtreme)
             bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? low < entryObBottom : close < entryObBottom) : (blockBreakRule == "Wick" ? high > entryObTop : close > entryObTop)
             bool entryObTouched = low <= entryObTop and high >= entryObBottom
@@ -2047,7 +2049,7 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                 if showDoubleLegs
                     string protectedKind = entryObDirection == 1 ? "protected higher low" : "protected lower high"
                     string supportContext = not na(entryObSupportLiquidityId) ? " · watched " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " at " + str.tostring(entryObSupportLiquidityPrice, format.mintick) : " · no nearby open/overlap reference"
-                    f_add_label(bar_index, entryObProtectedExtreme, "Option B invalidated · " + protectedKind + " broken · OB #" + str.tostring(entryObId) + supportContext, entryObDirection == 1, false)
+                    f_add_label(bar_index, entryObProtectedExtreme, "Option B invalidated · " + protectedKind + " broken · OB #" + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + supportContext, entryObDirection == 1, false)
             else if entryObInvalidated
                 array.set(firstLegEntryObStates, entryObIndex, 2)
                 array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
@@ -2055,7 +2057,7 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                 box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
                 firstLegEntryObInvalidated := true
                 if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · invalidated · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · invalidated · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
             else if entryObTouched
                 array.set(firstLegEntryObStates, entryObIndex, 1)
                 array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
@@ -2065,7 +2067,7 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                 bool entryObQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, entryObId, "Entry OB", entryObParentSetupId, entryObCreatedBar, bar_index, -entryObDirection, maxPendingMitigationTargets)
                 mitigationPendingOverflow := mitigationPendingOverflow or entryObQueueOverflow
                 if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                    f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
             else if entryObExpired
                 array.set(firstLegEntryObStates, entryObIndex, 3)
                 array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
@@ -2073,7 +2075,7 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                 box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
                 firstLegEntryObExpired := true
                 if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · expired · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · expired · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
 
 // Lower-timeframe entry engine.
 if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 0
@@ -2162,7 +2164,7 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                             array.clear(entryLtfBullMomentumSequences)
                             array.clear(entryLtfBearMomentumSequences)
                             if showEntryTimeframeLabels
-                                f_add_label(bar_index, armedEntryDirection == 1 ? intrabarLow : intrabarHigh, "LTF scan armed · parent OB #" + str.tostring(armedEntryObId) + " · sweep #" + str.tostring(armedEntrySweepId), armedEntryDirection == 1, false)
+                                f_add_label(bar_index, armedEntryDirection == 1 ? intrabarLow : intrabarHigh, "LTF scan armed · parent setup #" + str.tostring(armedEntryParentSetupId) + " · parent OB #" + str.tostring(armedEntryObId) + " · sweep #" + str.tostring(armedEntrySweepId), armedEntryDirection == 1, false)
 
             if armedEntryDirection != 0 and not entryLtfPatternReady
                 entryLtfSequence += 1
@@ -2389,7 +2391,7 @@ if barstate.isconfirmed and entryTimeframeValid and array.size(entryLtfTimes) > 
                         entryLtfLastConfirmedParentObId := armedEntryObId
                         if showEntryTimeframeLabels
                             if not na(selectedEntryPrice)
-                                f_add_label(bar_index, selectedEntryPrice, (readyDirection == 1 ? "Bull " : "Bear ") + "LTF liquidity grab → momentum → 2 legs → short-term BOS · parent OB #" + str.tostring(armedEntryObId) + (fvgBoundaryRiskAcceptable ? " · LTF FVG boundary" : " · parent OB boundary") + " · entry " + str.tostring(selectedEntryPrice, format.mintick), readyDirection == 1, false)
+                                f_add_label(bar_index, selectedEntryPrice, (readyDirection == 1 ? "Bull " : "Bear ") + "LTF liquidity grab → momentum → 2 legs → short-term BOS · parent setup #" + str.tostring(armedEntryParentSetupId) + " · parent OB #" + str.tostring(armedEntryObId) + (fvgBoundaryRiskAcceptable ? " · LTF FVG boundary" : " · parent OB boundary") + " · entry " + str.tostring(selectedEntryPrice, format.mintick), readyDirection == 1, false)
                             else
                                 f_add_label(bar_index, close, "LTF sequence confirmed but candidate entry exceeds maximum stop-distance filter", readyDirection == 1, false)
 
