@@ -103,6 +103,9 @@ class LtfFvgEntryFreshnessTests(unittest.TestCase):
         self.assertIn("entryLtfSequence > bearishCandidateSequence", scanner)
         self.assertIn("intrabarLow <= bullishCandidateEntryBoundary", scanner)
         self.assertIn("intrabarHigh >= bearishCandidateEntryBoundary", scanner)
+        self.assertIn("float selectedEntryPrice = fvgBoundaryRiskAcceptable ? fvgBoundaryEntry : parentObRiskAcceptable ? parentObBoundaryEntry : na", scanner)
+        self.assertIn("stopDistanceFromFvg > 0", scanner)
+        self.assertIn("stopDistanceFromOb > 0", scanner)
 
 
 if __name__ == "__main__":
