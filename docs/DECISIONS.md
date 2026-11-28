@@ -50,3 +50,6 @@ Decision: A bullish double-leg pattern retains bullish first-leg FVGs; a bearish
 
 ## ADR-017 — Breaker post-retest outcome priority
 Decision: A post-retest continuation is counted only when the swing or internal structure engine registers a BOS in the flipped direction; CHoCH alone is insufficient. A full far-boundary reclaim invalidates the setup and takes precedence over continuation or failed-retest reversal when those conditions coincide on one chart bar. If no invalidation or BOS occurs, evaluate the failed-retest extreme.
+
+## ADR-018 — Breaker identity
+Decision: Each stored breaker receives a monotonically increasing integer ID within the current indicator run. The ID is stored with the block data and included in origin/lifecycle labels. It must shift and remain aligned with every other breaker array. This is a run-scoped reference, not a durable ID across script restarts or changes in available chart history. Source-target relationships will reference IDs, never mutable array indexes.
