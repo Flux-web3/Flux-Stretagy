@@ -107,7 +107,7 @@ var int swingBias = 0
 var array<int> bullBreakBars = array.new<int>()
 var array<int> bearBreakBars = array.new<int>()
 
-if not na(pHigh)
+if barstate.isconfirmed and not na(pHigh)
     priorHigh := lastHigh
     lastHigh := pHigh
     highWickDone := false
@@ -116,7 +116,7 @@ if not na(pHigh)
         string tag = na(priorHigh) ? "SH" : pHigh > priorHigh ? "HH" : "LH"
         f_add_label(bar_index - pivotLength, pHigh, tag, false, true)
 
-if not na(pLow)
+if barstate.isconfirmed and not na(pLow)
     priorLow := lastLow
     lastLow := pLow
     lowWickDone := false
@@ -126,10 +126,10 @@ if not na(pLow)
         f_add_label(bar_index - pivotLength, pLow, tag, true, true)
 
 // Separate event booleans; wick and close may both occur on one candle.
-bool swWickUp = not na(lastHigh) and not highWickDone and high > lastHigh
-bool swCloseUp = not na(lastHigh) and not highCloseDone and close > lastHigh
-bool swWickDown = not na(lastLow) and not lowWickDone and low < lastLow
-bool swCloseDown = not na(lastLow) and not lowCloseDone and close < lastLow
+bool swWickUp = barstate.isconfirmed and not na(lastHigh) and not highWickDone and high > lastHigh
+bool swCloseUp = barstate.isconfirmed and not na(lastHigh) and not highCloseDone and close > lastHigh
+bool swWickDown = barstate.isconfirmed and not na(lastLow) and not lowWickDone and low < lastLow
+bool swCloseDown = barstate.isconfirmed and not na(lastLow) and not lowCloseDone and close < lastLow
 int biasBeforeCurrentBreaks = swingBias
 
 if swWickUp
@@ -184,7 +184,7 @@ var bool iHighCloseDone = false
 var bool iLowWickDone = false
 var bool iLowCloseDone = false
 
-if not na(iHigh)
+if barstate.isconfirmed and not na(iHigh)
     priorIHigh := lastIHigh
     lastIHigh := iHigh
     iHighWickDone := false
@@ -192,7 +192,7 @@ if not na(iHigh)
     if showInternal and showInternalPivotLabels
         string internalHighTag = na(priorIHigh) ? "iSH" : iHigh > priorIHigh ? "iHH" : "iLH"
         f_add_label(bar_index - internalLength, iHigh, internalHighTag, false, true)
-if not na(iLow)
+if barstate.isconfirmed and not na(iLow)
     priorILow := lastILow
     lastILow := iLow
     iLowWickDone := false
@@ -201,10 +201,10 @@ if not na(iLow)
         string internalLowTag = na(priorILow) ? "iSL" : iLow > priorILow ? "iHL" : "iLL"
         f_add_label(bar_index - internalLength, iLow, internalLowTag, true, true)
 
-bool inWickUp = not na(lastIHigh) and not iHighWickDone and high > lastIHigh
-bool inCloseUp = not na(lastIHigh) and not iHighCloseDone and close > lastIHigh
-bool inWickDown = not na(lastILow) and not iLowWickDone and low < lastILow
-bool inCloseDown = not na(lastILow) and not iLowCloseDone and close < lastILow
+bool inWickUp = barstate.isconfirmed and not na(lastIHigh) and not iHighWickDone and high > lastIHigh
+bool inCloseUp = barstate.isconfirmed and not na(lastIHigh) and not iHighCloseDone and close > lastIHigh
+bool inWickDown = barstate.isconfirmed and not na(lastILow) and not iLowWickDone and low < lastILow
+bool inCloseDown = barstate.isconfirmed and not na(lastILow) and not iLowCloseDone and close < lastILow
 int internalBiasBeforeCurrentBreaks = internalBias
 
 if inWickUp
@@ -257,7 +257,7 @@ var array<int> firstLegFvgDirections = array.new<int>()
 bool firstLegBullFvgCreated = false
 bool firstLegBearFvgCreated = false
 
-bool oneNewPivot = (not na(pHigh) and na(pLow)) or (not na(pLow) and na(pHigh))
+bool oneNewPivot = barstate.isconfirmed and ((not na(pHigh) and na(pLow)) or (not na(pLow) and na(pHigh)))
 if oneNewPivot
     int newType = not na(pHigh) ? 1 : -1
     float newPrice = not na(pHigh) ? pHigh : pLow
@@ -326,7 +326,7 @@ if oneNewPivot
 bool firstLegFvgMitigated = false
 // Active first-leg FVG zones remain visible until 50% mitigation. Delete in reverse
 // index order so array removals do not shift entries that are still to be checked.
-if array.size(firstLegFvgBoxes) > 0
+if barstate.isconfirmed and array.size(firstLegFvgBoxes) > 0
     for zoneIndex = array.size(firstLegFvgBoxes) - 1 to 0 by -1
         float midpoint = array.get(firstLegFvgMidpoints, zoneIndex)
         int direction = array.get(firstLegFvgDirections, zoneIndex)
