@@ -57,7 +57,12 @@ f_queue_mitigation_target(array<int> targetIds, array<string> targetTypes, array
         overflowed := true
     overflowed
 
-f_store_liquidity_level(array<line> lines, array<int> ids, array<float> prices, array<int> directions, array<string> kinds, array<int> states, array<int> createdBars, int levelId, int leftBar, float price, int direction, string kind, color lineColor, bool visible, bool showLabel, int maxCount) =>
+f_liquidity_level_class(string kind) =>
+    bool longTerm = kind == "PWH" or kind == "PWL" or kind == "PMH" or kind == "PML" or kind == "52WH" or kind == "52WL"
+    bool intermediateTerm = kind == "PDH" or kind == "PDL"
+    longTerm ? "Long-term" : intermediateTerm ? "Intermediate" : "Context"
+
+f_store_liquidity_level(array<line> lines, array<int> ids, array<float> prices, array<int> directions, array<string> kinds, array<string> classes, array<int> states, array<int> createdBars, int levelId, int leftBar, float price, int direction, string kind, color lineColor, bool visible, bool showLabel, int maxCount) =>
     line newLine = na
     if visible
         newLine := line.new(x1=leftBar, y1=price, x2=bar_index, y2=price, xloc=xloc.bar_index, extend=extend.right, color=color.new(lineColor, 18), style=direction == 0 ? line.style_dotted : line.style_dashed, width=1)
@@ -66,6 +71,7 @@ f_store_liquidity_level(array<line> lines, array<int> ids, array<float> prices, 
     array.push(prices, price)
     array.push(directions, direction)
     array.push(kinds, kind)
+    array.push(classes, f_liquidity_level_class(kind))
     array.push(states, 0)
     array.push(createdBars, bar_index)
     if showLabel
@@ -78,6 +84,7 @@ f_store_liquidity_level(array<line> lines, array<int> ids, array<float> prices, 
         array.shift(prices)
         array.shift(directions)
         array.shift(kinds)
+        array.shift(classes)
         array.shift(states)
         array.shift(createdBars)
     newLine
@@ -641,6 +648,7 @@ var array<int> liquidityLevelIds = array.new<int>()
 var array<float> liquidityLevelPrices = array.new<float>()
 var array<int> liquidityLevelDirections = array.new<int>() // +1 high, -1 low, 0 open: open can be swept either way
 var array<string> liquidityLevelKinds = array.new<string>()
+var array<string> liquidityLevelClasses = array.new<string>()
 var array<int> liquidityLevelStates = array.new<int>() // 0 active, 1 wick sweep, 2 wick break/hold, 3 close breakout, 4 ambiguous
 var array<int> liquidityLevelCreatedBars = array.new<int>()
 var int nextLiquidityLevelId = 1
@@ -751,47 +759,47 @@ if oneMitigationSourcePivot
 // Confirmed intermediate- and long-term swing extremes are independent liquidity pools.
 if barstate.isconfirmed and trackIntermediateTermLiquidity
     if not na(intermediateLiquidityHigh)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index - intermediateLiquidityPivotLength, intermediateLiquidityHigh, 1, "Intermediate High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index - intermediateLiquidityPivotLength, intermediateLiquidityHigh, 1, "Intermediate High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
     if not na(intermediateLiquidityLow)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index - intermediateLiquidityPivotLength, intermediateLiquidityLow, -1, "Intermediate Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index - intermediateLiquidityPivotLength, intermediateLiquidityLow, -1, "Intermediate Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
 if barstate.isconfirmed and trackLongTermLiquidity
     if not na(longTermLiquidityHigh)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index - longTermLiquidityPivotLength, longTermLiquidityHigh, 1, "Long-term High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index - longTermLiquidityPivotLength, longTermLiquidityHigh, 1, "Long-term High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
     if not na(longTermLiquidityLow)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index - longTermLiquidityPivotLength, longTermLiquidityLow, -1, "Long-term Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index - longTermLiquidityPivotLength, longTermLiquidityLow, -1, "Long-term Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
 
 // Higher-timeframe references are drawn only when a completed source period rolls.
 if barstate.isconfirmed and dailyReferenceSupported and trackPreviousDay and newDayPeriod
     if not na(previousDayHigh)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, previousDayHigh, 1, "PDH", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index, previousDayHigh, 1, "PDH", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
     if not na(previousDayLow)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, previousDayLow, -1, "PDL", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index, previousDayLow, -1, "PDL", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
 if barstate.isconfirmed and weeklyReferenceSupported and trackPreviousWeek and newWeekPeriod
     if not na(previousWeekHigh)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, previousWeekHigh, 1, "PWH", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index, previousWeekHigh, 1, "PWH", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
     if not na(previousWeekLow)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, previousWeekLow, -1, "PWL", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index, previousWeekLow, -1, "PWL", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
 if barstate.isconfirmed and monthlyReferenceSupported and trackPreviousMonth and newMonthPeriod
     if not na(previousMonthHigh)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, previousMonthHigh, 1, "PMH", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index, previousMonthHigh, 1, "PMH", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
     if not na(previousMonthLow)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, previousMonthLow, -1, "PML", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index, previousMonthLow, -1, "PML", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
 if barstate.isconfirmed and weeklyReferenceSupported and track52WeekRange and newWeekPeriod
     if not na(rolling52WeekHigh)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, rolling52WeekHigh, 1, "52WH", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index, rolling52WeekHigh, 1, "52WH", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
     if not na(rolling52WeekLow)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, rolling52WeekLow, -1, "52WL", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index, rolling52WeekLow, -1, "52WL", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
         nextLiquidityLevelId += 1
 
 // Session opening prices are tracked from the first in-session chart bar.
@@ -803,16 +811,16 @@ if barstate.isconfirmed
         asiaOpeningPrice := open
         asiaStartBar := bar_index
         if trackSessionOpens
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, asiaOpeningPrice, 0, "Asia Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index, asiaOpeningPrice, 0, "Asia Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
             nextLiquidityLevelId += 1
     else if inAsiaNow
         asiaRunningHigh := math.max(nz(asiaRunningHigh, high), high)
         asiaRunningLow := math.min(nz(asiaRunningLow, low), low)
     if asiaSessionEnd
         if trackSessionExtremes and not na(asiaRunningHigh) and not na(asiaRunningLow)
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(asiaStartBar, bar_index), asiaRunningHigh, 1, "Asia High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, nz(asiaStartBar, bar_index), asiaRunningHigh, 1, "Asia High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
             nextLiquidityLevelId += 1
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(asiaStartBar, bar_index), asiaRunningLow, -1, "Asia Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, nz(asiaStartBar, bar_index), asiaRunningLow, -1, "Asia Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
             nextLiquidityLevelId += 1
         asiaRunningHigh := na
         asiaRunningLow := na
@@ -825,16 +833,16 @@ if barstate.isconfirmed
         londonOpeningPrice := open
         londonStartBar := bar_index
         if trackSessionOpens
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, londonOpeningPrice, 0, "London Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index, londonOpeningPrice, 0, "London Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
             nextLiquidityLevelId += 1
     else if inLondonNow
         londonRunningHigh := math.max(nz(londonRunningHigh, high), high)
         londonRunningLow := math.min(nz(londonRunningLow, low), low)
     if londonSessionEnd
         if trackSessionExtremes and not na(londonRunningHigh) and not na(londonRunningLow)
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(londonStartBar, bar_index), londonRunningHigh, 1, "London High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, nz(londonStartBar, bar_index), londonRunningHigh, 1, "London High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
             nextLiquidityLevelId += 1
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(londonStartBar, bar_index), londonRunningLow, -1, "London Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, nz(londonStartBar, bar_index), londonRunningLow, -1, "London Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
             nextLiquidityLevelId += 1
         londonRunningHigh := na
         londonRunningLow := na
@@ -847,16 +855,16 @@ if barstate.isconfirmed
         newYorkOpeningPrice := open
         newYorkStartBar := bar_index
         if trackSessionOpens
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, newYorkOpeningPrice, 0, "New York Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index, newYorkOpeningPrice, 0, "New York Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
             nextLiquidityLevelId += 1
     else if inNewYorkNow
         newYorkRunningHigh := math.max(nz(newYorkRunningHigh, high), high)
         newYorkRunningLow := math.min(nz(newYorkRunningLow, low), low)
     if newYorkSessionEnd
         if trackSessionExtremes and not na(newYorkRunningHigh) and not na(newYorkRunningLow)
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(newYorkStartBar, bar_index), newYorkRunningHigh, 1, "New York High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, nz(newYorkStartBar, bar_index), newYorkRunningHigh, 1, "New York High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
             nextLiquidityLevelId += 1
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(newYorkStartBar, bar_index), newYorkRunningLow, -1, "New York Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, nz(newYorkStartBar, bar_index), newYorkRunningLow, -1, "New York Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
             nextLiquidityLevelId += 1
         newYorkRunningHigh := na
         newYorkRunningLow := na
@@ -870,16 +878,16 @@ if barstate.isconfirmed
             overlapOpeningPrice := open
             overlapStartBar := bar_index
             if trackSessionOpens
-                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, overlapOpeningPrice, 0, "London / NY Overlap Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, bar_index, overlapOpeningPrice, 0, "London / NY Overlap Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
                 nextLiquidityLevelId += 1
         else if inLondonNewYorkOverlap
             overlapRunningHigh := math.max(nz(overlapRunningHigh, high), high)
             overlapRunningLow := math.min(nz(overlapRunningLow, low), low)
         if overlapSessionEnd
             if trackSessionExtremes and not na(overlapRunningHigh) and not na(overlapRunningLow)
-                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(overlapStartBar, bar_index), overlapRunningHigh, 1, "London / NY Overlap High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, nz(overlapStartBar, bar_index), overlapRunningHigh, 1, "London / NY Overlap High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
                 nextLiquidityLevelId += 1
-                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(overlapStartBar, bar_index), overlapRunningLow, -1, "London / NY Overlap Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, nextLiquidityLevelId, nz(overlapStartBar, bar_index), overlapRunningLow, -1, "London / NY Overlap Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
                 nextLiquidityLevelId += 1
             overlapRunningHigh := na
             overlapRunningLow := na
@@ -902,6 +910,7 @@ if barstate.isconfirmed and array.size(liquidityLevelIds) > 0
             float levelPrice = array.get(liquidityLevelPrices, levelIndex)
             int levelDirection = array.get(liquidityLevelDirections, levelIndex)
             string levelKind = array.get(liquidityLevelKinds, levelIndex)
+            string levelClass = array.get(liquidityLevelClasses, levelIndex)
             bool canSweepAbove = levelDirection != -1
             bool canSweepBelow = levelDirection != 1
             bool bothSidesWicked = levelDirection == 0 and high > levelPrice and low < levelPrice
