@@ -90,7 +90,7 @@ Standard timezone-aware sessions enabled by default, custom settings and a reset
 - Deterministic lifecycle transitions, replay scenarios and readable modular code.
 
 ## Defaults
-All supported markets; swing/internal structure; wick/close breaks separately; swing pivot length 3; active/valid-only display except actionable sweep zones; FVG midpoint mitigation 50%; automatic breaker origin; percent or tick width threshold; standard timezone-aware sessions; three shared HTF slots for liquidity, swing/internal structure and HTF FVG context (implemented first pass); one configurable LTF entry-confirmation stream (implemented); generalized per-module MTF overlays and parent-zone projections remain planned; transparent configurable confluence.
+All supported markets; swing/internal structure; wick/close breaks separately; swing pivot length 3; active/valid-only display except actionable sweep zones; FVG midpoint mitigation 50%; automatic breaker origin; percent or tick width threshold; standard timezone-aware sessions; three shared HTF slots for liquidity, swing/internal structure and HTF FVG context (implemented first pass); one configurable LTF entry-confirmation stream (implemented); three independent LTF parent-leg FVG projection slots (implemented first pass; displacement-zone projection remains deferred); generalized per-module MTF overlays remain planned; transparent configurable confluence.
 
 ## Acceptance criteria
 A feature is not release-complete until it has a qualification rule, lifecycle/invalidation rule, confirmation policy, deterministic test scenario, visibility/style control, relevant alert, bounded object behaviour, platform-limit handling and replay evidence.
