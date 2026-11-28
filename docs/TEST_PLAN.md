@@ -61,6 +61,11 @@ The cases below are planned validation scenarios, not completed TradingView test
 - D-33: Option B is rejected if the second leg lacks BOS or lacks qualifying momentum.
 - D-34: Option A entry OB is sourced from leg one; Option B entry OB is sourced from leg two. Labels and already-resolved lifecycle annotations must preserve that distinction.
 - D-35: Option A and Option B can be independently enabled/disabled; disabling one path does not change the qualification rules of the other.
+- D-36: Option B scans the second directional leg for separate FVGs; Option A does not acquire a second-leg momentum requirement.
+- D-37: Option B second-leg FVGs are direction-matched, independently bounded, excluded if already midpoint-mitigated at confirmation, and tracked to their own 50% midpoint mitigation.
+- D-38: Hiding Option B second-leg FVG drawings does not disable their lifecycle tracking or mitigation alerts.
+- D-39: Option B's second-leg momentum and BOS must occur inside the second directional leg, not in the intervening pullback or after the confirmed fourth pivot.
+- D-40: A parent Option B second-leg BOS does not change the Option A rule: Option A still qualifies with first-leg momentum and a BOS in either leg.
 
 ## Breaker lifecycle — implemented first pass, not replay-tested
 - B-01: A breaker origin is not created until a qualifying structural break occurs.
