@@ -58,7 +58,7 @@ Set maximum active objects per family, bound arrays, reuse/delete drawing handle
 - Separate swing/internal wick and close break event flags; detection and alert conditions are independent of display toggles.
 - Basic confirmed double-leg detector using the latest alternating swing-pivot sequence.
 - Bullish low-high-higher-low-higher-high and bearish inverse qualification.
-- Either-leg swing break association, constrained to the two directional leg intervals; the intervening retracement is excluded.
+- Either-leg internal-or-swing break association, constrained to the two directional leg intervals; the intervening retracement is excluded.
 - First-leg retracement calculation at the third pivot with configurable ratio (default 0.50).
 - Bounded pivot and swing-break history arrays.
 - First-leg bullish/bearish FVG scan with bounded history offsets, pre-confirmation mitigation check, active box cap and 50% mitigation cleanup.
@@ -68,3 +68,5 @@ The current implementation is a first pass. The double-leg detector now scans th
 - Internal pivot classification and independent internal directional bias for CHoCH.
 
 - Current implementation gates pivot confirmation, structure breaks, pattern confirmation and FVG mitigation transitions on confirmed chart bars. It deliberately does not yet render a developing/provisional event layer.
+
+- Separate bounded internal break-event histories also feed double-leg qualification; display visibility does not affect the qualifying event stream.
