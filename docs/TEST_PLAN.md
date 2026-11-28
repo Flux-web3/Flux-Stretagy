@@ -408,4 +408,4 @@ P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using determini
 - P-100: The previous strong HTF regime becomes neutral when its supporting structure or recent BOS/displacement evidence expires, unless a new opposite strong regime is established.
 - P-101: A newly established opposite strong regime replaces the previous regime only when the new direction independently satisfies structure, swing-bias, BOS and displacement requirements.
 
-P-85–P-98 are covered by tests/test_htf_regime_contract.py, an independent Python reference model. It does not execute Pine. The production helper and gate still require TradingView Pine Editor compilation and chart-runtime inspection.
+P-85–P-101 are covered by tests/test_htf_regime_contract.py, an independent Python reference model. It does not execute Pine. The production helper and gate still require TradingView Pine Editor compilation and chart-runtime inspection.
