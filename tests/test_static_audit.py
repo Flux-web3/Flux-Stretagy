@@ -54,14 +54,14 @@ class StaticAuditHelperTests(unittest.TestCase):
             'alertcondition(flag, "Name", "Message")\nplot(close)\nbgcolor(color.new(color.red, 80))'
         )
         self.assertEqual(errors, [])
-        self.assertEqual(count_plot_count_upper_bound(masked), 3)
+        self.assertEqual(count_plot_call_sites(masked), 3)
 
     def test_plot_call_site_proxy_ignores_comments_and_string_mentions(self):
         masked, errors = mask_comments_and_strings(
             'alertcondition(flag, "plot(close)", "Message") // plot(high)'
         )
         self.assertEqual(errors, [])
-        self.assertEqual(count_plot_count_upper_bound(masked), 1)
+        self.assertEqual(count_plot_call_sites(masked), 1)
 
     def test_call_counter_ignores_comments_and_strings_after_masking(self):
         masked, errors = mask_comments_and_strings(
