@@ -1635,6 +1635,7 @@ if oneNewPivot
             array.push(firstLegEntryObTops, bullChosenObTop)
             array.push(firstLegEntryObBottoms, bullChosenObBottom)
             array.push(firstLegEntryObCreatedBars, bar_index)
+            array.push(firstLegEntryObResolutionBars, bullObResolutionBar)
             array.push(firstLegEntryObStates, bullObInitialState)
             while array.size(firstLegEntryObBoxes) > maxFirstLegEntryBlocks
                 box.delete(array.shift(firstLegEntryObBoxes))
@@ -1650,6 +1651,7 @@ if oneNewPivot
                 array.shift(firstLegEntryObTops)
                 array.shift(firstLegEntryObBottoms)
                 array.shift(firstLegEntryObCreatedBars)
+                array.shift(firstLegEntryObResolutionBars)
                 array.shift(firstLegEntryObStates)
             firstLegEntryObCreated := true
             if showDoubleLegs
@@ -1726,6 +1728,7 @@ if oneNewPivot
             array.push(firstLegEntryObTops, bearChosenObTop)
             array.push(firstLegEntryObBottoms, bearChosenObBottom)
             array.push(firstLegEntryObCreatedBars, bar_index)
+            array.push(firstLegEntryObResolutionBars, bearObResolutionBar)
             array.push(firstLegEntryObStates, bearObInitialState)
             while array.size(firstLegEntryObBoxes) > maxFirstLegEntryBlocks
                 box.delete(array.shift(firstLegEntryObBoxes))
@@ -1741,6 +1744,7 @@ if oneNewPivot
                 array.shift(firstLegEntryObTops)
                 array.shift(firstLegEntryObBottoms)
                 array.shift(firstLegEntryObCreatedBars)
+                array.shift(firstLegEntryObResolutionBars)
                 array.shift(firstLegEntryObStates)
             firstLegEntryObCreated := true
             if showDoubleLegs
@@ -1780,6 +1784,7 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
         int entryObSweepId = array.get(firstLegEntryObParentSweepIds, entryObIndex)
         int entryObDirection = array.get(firstLegEntryObDirections, entryObIndex)
         int entryObCreatedBar = array.get(firstLegEntryObCreatedBars, entryObIndex)
+        int entryObResolutionBar = array.get(firstLegEntryObResolutionBars, entryObIndex)
         float entryObTop = array.get(firstLegEntryObTops, entryObIndex)
         float entryObBottom = array.get(firstLegEntryObBottoms, entryObIndex)
         if entryObState == 0 and bar_index > entryObCreatedBar
@@ -1799,6 +1804,7 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
             bool entryObTouched = low <= entryObTop and high >= entryObBottom
             if optionBProtectedBroken
                 array.set(firstLegEntryObStates, entryObIndex, 2)
+                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
                 box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
                 box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
                 firstLegEntryObInvalidated := true
@@ -1809,6 +1815,7 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                     f_add_label(bar_index, entryObProtectedExtreme, "Option B invalidated · " + protectedKind + " broken · OB #" + str.tostring(entryObId) + supportContext, entryObDirection == 1, false)
             else if entryObInvalidated
                 array.set(firstLegEntryObStates, entryObIndex, 2)
+                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
                 box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
                 box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
                 firstLegEntryObInvalidated := true
@@ -1816,6 +1823,7 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                     f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · invalidated · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
             else if entryObTouched
                 array.set(firstLegEntryObStates, entryObIndex, 1)
+                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
                 box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
                 box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
                 firstLegEntryObRetested := true
@@ -1823,6 +1831,7 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                     f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
             else if entryObExpired
                 array.set(firstLegEntryObStates, entryObIndex, 3)
+                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
                 box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
                 box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
                 firstLegEntryObExpired := true
