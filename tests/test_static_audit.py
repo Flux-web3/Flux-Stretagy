@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import unittest
 
-from scripts.static_audit import check_delimiters, count_calls, mask_comments_and_strings
+from scripts.static_audit import (\n    check_delimiters,\n    count_calls,\n    count_plot_count_upper_bound,\n    mask_comments_and_strings,\n)
 
 
 class StaticAuditHelperTests(unittest.TestCase):
@@ -43,6 +43,20 @@ class StaticAuditHelperTests(unittest.TestCase):
 
     def test_mismatched_delimiter_types_are_reported(self):
         self.assertTrue(check_delimiters("value = ([)]"))
+
+    def test_plot_count_upper_bound_includes_alertconditions_and_plot_calls(self):
+        masked, errors = mask_comments_and_strings(
+            'alertcondition(flag, "Name", "Message")\\nplot(close)\\nbgcolor(color.new(color.red, 80))'
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(count_plot_count_upper_bound(masked), 3)
+
+    def test_plot_count_upper_bound_ignores_comments_and_string_mentions(self):
+        masked, errors = mask_comments_and_strings(
+            'alertcondition(flag, "plot(close)", "Message") // plot(high)'
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(count_plot_count_upper_bound(masked), 1)
 
     def test_call_counter_ignores_comments_and_strings_after_masking(self):
         masked, errors = mask_comments_and_strings(
