@@ -82,7 +82,7 @@ Evidence must be labelled by lane: static, Python reference, independent runtime
 - D-43: Option A's selected first-leg entry OB and its first-leg FVG zones carry the same parent setup ID; Option B's selected second-leg entry OB and its second-leg FVG zones carry the same parent setup ID.
 - D-44: The LTF scan-armed label, LTF confirmation label and dynamic LTF alert preserve the same parent setup ID as the selected parent entry OB.
 
-## Breaker lifecycle — implemented first pass, not replay-tested
+## Breaker lifecycle — implemented first pass, not yet target-runtime validated
 - B-01: A breaker origin is not created until a qualifying structural break occurs.
 - B-02: The qualified origin zone remains tracked before its later boundary break.
 - B-03: Boundary break starts the opposite-side retest watch.
@@ -116,7 +116,7 @@ Evidence must be labelled by lane: static, Python reference, independent runtime
 - B-31: Breaker IDs remain aligned with all parallel state arrays through oldest-record eviction; IDs for surviving records do not change.
 - B-32: Automatic fallback never reuses the wide swing-origin candle; when the only opposing candle is the pivot candle, the oversized origin is rejected.
 
-## Mitigation blocks — implemented first pass, not replay-tested
+## Mitigation blocks — implemented first pass, not yet target-runtime validated
 - M-01: Queue a breaker target only after a qualified breaker transitions from boundary-broken to opposite-side retested.
 - M-02: Queue a first-leg FVG or Option B second-leg FVG target when price reaches its 50% midpoint mitigation.
 - M-03: Queue an actionable sweep-zone target when price reaches its configured mitigation depth; merely sweeping the reference level does not count as target-zone mitigation.
@@ -150,7 +150,7 @@ Evidence must be labelled by lane: static, Python reference, independent runtime
 - M-31: Parent setup IDs remain aligned with target ID/type metadata through pending-queue overflow, resolution/removal and active mitigation-source eviction.
 - M-32: Source creation, mitigation, invalidation and expiry labels preserve the same parent setup ID where the target has one.
 
-## Liquidity — implemented first pass, not replay-tested; extensions remain pending
+## Liquidity — implemented first pass, not yet target-runtime validated; extensions remain pending
 - L-01: Confirmed intermediate- and long-term swing highs/lows are stored as eligible parent setup liquidity references.
 - L-02: Previous day, week, month and rolling 52-week highs/lows are tracked from completed source periods without exposing an unfinished higher-timeframe candle.
 - L-03: Taking PDH does not remove untouched PDL, and vice versa; each reference has independent state and ID.
@@ -207,7 +207,7 @@ Evidence must be labelled by lane: static, Python reference, independent runtime
 - T-30: LTF alert is emitted only after the host chart bar confirms and available intrabars have been processed; it must not be documented as an intrabar real-time alert.
 - T-31: Two distinct LTF parent-OB confirmations processed inside one host chart bar are not silently collapsed; dynamic messages remain associated with their own parent setup, parent OB and sweep IDs.
 - T-32: The parent setup ID in the scan-armed label, confirmation label and dynamic alert matches the parent setup ID stored with the selected entry OB.
-## HTF structure projection — implemented first pass, not replay-tested
+## HTF structure projection — implemented first pass, not yet target-runtime validated
 - H-01: A slot processes HTF structure only when its selected timeframe is strictly greater than the chart timeframe; equal/lower selections produce a visible diagnostic and no HTF events.
 - H-02: HTF 1, HTF 2 and HTF 3 structure tracking can be enabled/disabled independently; changing one slot does not alter the other slots' state.
 - H-03: The shared HTF swing pivot input controls source swing sensitivity; internal pivot length is max(1, floor(swing length / 2)) within each requested HTF context.
@@ -225,7 +225,7 @@ Evidence must be labelled by lane: static, Python reference, independent runtime
 - H-15: Hiding a slot's pivot or BOS/CHoCH labels does not stop its detection; the global HTF structure alert switch controls dynamic structure alert inclusion independently of label visibility.
 - H-16: Multiple swing/internal events, including events from multiple HTF slots, arriving on one confirmed host-chart bar are aggregated with their slot/timeframe labels and are not silently dropped.
 
-## HTF FVG context projection — implemented first pass, not replay-tested
+## HTF FVG context projection — implemented first pass, not yet target-runtime validated
 - F-01: A bullish HTF FVG is created only when the source-timeframe current low is strictly above the high two source candles earlier; its bounds are current low (top) and two-bars-earlier high (bottom).
 - F-02: A bearish HTF FVG is created only when the source-timeframe low two candles earlier is strictly above the current high; its bounds are two-bars-earlier low (top) and current high (bottom).
 - F-03: A source candle that meets neither three-candle condition creates no FVG event, ID, box, label or creation alert.
@@ -326,7 +326,7 @@ A module is not release-complete until it compiles in TradingView, applicable de
 - P-54: The association helper refuses to create a second active record with the same slot, source confirmation timestamp and parent setup ID; identical source timestamps in different slots remain distinct.
 - P-55: The three suffix arrays are rebuilt from only newly processed, valid source intrabars; repeated timestamps and source candles with unavailable `time_close` do not contaminate mitigation queries.
 
-## LTF parent-leg association reference model — added, not Pine/replay evidence
+## LTF parent-leg association reference model — added, not Pine integration evidence
 - P-56: Option A association selects only the first-leg interval; a candidate wholly in the second leg is rejected for Option A.
 - P-57: Option B association selects only the second-leg interval; a candidate wholly in the first leg is rejected for Option B.
 - P-58: Candidate direction must match the confirmed parent setup direction.
