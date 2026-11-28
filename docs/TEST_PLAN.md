@@ -178,6 +178,7 @@ The cases below are planned validation scenarios, not completed TradingView test
 - A-05: The maximum box configuration is bounded at 300 total: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation + 50 actionable sweep + 30 entry OB; liquidity lines remain at or below 200 and managed labels at or below 280.
 - A-06: Documentation does not promise native click-to-clone.
 - A-07: All plot-generating calls, including `alertcondition()`, remain at or below TradingView's 64 plot-count limit. Current source has 63 alert conditions and one count of headroom.
+- A-08: Request call sites and tuple outputs remain within TradingView's request limits; the current source uses 11 `request.security()` calls, one `request.security_lower_tf()` call and 18 combined tuple elements.
 
 ## Release gate
 
