@@ -53,8 +53,12 @@ The source stores its own ID and the target breaker ID, not a mutable target-arr
 
 This is a deterministic first-pass attribution rule rather than proof of exclusive causation. Simultaneous confirmed swing-high/swing-low pivots are excluded because OHLC does not establish their order.
 
-### Liquidity (target design, not implemented)
-A reference moves from Active to Swept/Consumed. The sweep creates a distinct zone with its own Actionable → Mitigated/Resolved/Invalidated/Expired lifecycle. Consuming the reference must not delete the actionable zone.
+### Liquidity (implemented first pass)
+The engine stores confirmed intermediate/long-term swing highs/lows, prior D/W/M highs/lows, rolling 52-week extremes, session opens, completed Asia/London/New York highs/lows and dynamic London–New York overlap references. Each level stores an ID, price, direction, source type, term class, lifecycle state and optional line. Term classification recognizes both named period codes and the explicit `Intermediate High/Low` and `Long-term High/Low` swing-reference types.
+
+A level distinguishes wick sweep/reclaim, wick break/hold, close breakout and two-sided open-reference ambiguity. A reclaimed sweep consumes the reference and creates a distinct actionable zone with its own ID, source reference ID/type, direction, bounds and lifecycle. That zone remains active after the reference is consumed and resolves by configurable mitigation depth, far-boundary invalidation or chart-bar expiry. Displacement or matching BOS follow-through inside the configured window is a separate event. Reference and sweep-box arrays are bounded and aligned.
+
+Equal-high/low clustering and custom user-defined reference levels remain future extensions. Parent setup initiation currently requires a fresh swept `Intermediate Low/High` or `Long-term Low/High`; contextual session opens/overlap references are not silently treated as the required major-liquidity anchor.
 
 ### Momentum zone
 First-leg FVG zones move from Detected → Active → 50%-Mitigated. Broader zone classes and source timeframe linkage remain pending.
@@ -102,4 +106,4 @@ These references inform the architecture and static guardrails; they do not subs
 - Causal mitigation source blocks with full swing-pivot candle ranges, target breaker ID links, delayed confirmed-pivot resolution, independent lifecycle and bounded storage.
 - Conservative guard for breaker origins older than the configured history buffer.
 
-The implementation remains a first pass. It does not include provisional signals, general per-module MTF projection/overlays, broader imbalance/displacement zones, confluence, stable IDs for other entity types, preservation workflow or complete annotation controls. It does include prior-period/session liquidity references, actionable sweep zones and one configurable LTF entry-confirmation pass. TradingView compilation and Bar Replay validation remain outstanding.
+The implementation remains a first pass. It does not include provisional signals, general per-module MTF projection/overlays, equal-high/low clustering, custom user-defined liquidity levels, broader imbalance/displacement zones, confluence, stable IDs for other entity types, preservation workflow or complete annotation controls. It does include prior-period/session liquidity references, actionable sweep zones and one configurable LTF entry-confirmation pass. TradingView compilation and Bar Replay validation remain outstanding.
