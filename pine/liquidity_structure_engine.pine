@@ -2328,11 +2328,11 @@ if barstate.isconfirmed and str.length(htfContextAlertMessages) > 0
     alert("Confirmed HTF context | " + syminfo.tickerid + " | " + htfContextAlertMessages, alert.freq_all)
 
 if barstate.isfirst
-    if (trackHtf1Liquidity or trackHtf1Structure) and not htf1IsHigher
+    if (trackHtf1Liquidity or trackHtf1Structure or trackHtf1Fvgs) and not htf1IsHigher
         f_add_label(bar_index, close, "HTF 1 timeframe must be higher than the chart timeframe", false, false)
-    if (trackHtf2Liquidity or trackHtf2Structure) and not htf2IsHigher
+    if (trackHtf2Liquidity or trackHtf2Structure or trackHtf2Fvgs) and not htf2IsHigher
         f_add_label(bar_index, close, "HTF 2 timeframe must be higher than the chart timeframe", false, false)
-    if (trackHtf3Liquidity or trackHtf3Structure) and not htf3IsHigher
+    if (trackHtf3Liquidity or trackHtf3Structure or trackHtf3Fvgs) and not htf3IsHigher
         f_add_label(bar_index, close, "HTF 3 timeframe must be higher than the chart timeframe", false, false)
     if (trackHtf4Liquidity or trackHtf4Structure or trackHtf4Fvgs) and not htf4IsHigher
         f_add_label(bar_index, close, "HTF 4 timeframe must be higher than the chart timeframe", false, false)
