@@ -320,8 +320,8 @@ if barstate.isconfirmed and not na(pLow)
     lastLowBar := bar_index - pivotLength
     bullBlockCreatedForHigh := false
 
-// One block per broken swing level. Wick and close events can coincide; create once.
-if barstate.isconfirmed and (swWickUp or swCloseUp) and not bullBlockCreatedForHigh and not na(lastLowBar) and lastLowBar < bar_index
+// One block per latest confirmed swing-origin level. Swing or internal structure breaks qualify; wick and close events on one bar create once.
+if barstate.isconfirmed and (swWickUp or swCloseUp or inWickUp or inCloseUp) and not bullBlockCreatedForHigh and not na(lastLowBar) and lastLowBar < bar_index
     int originOffset = bar_index - lastLowBar
     float fullTop = high[originOffset]
     float fullBottom = low[originOffset]
@@ -352,7 +352,7 @@ if barstate.isconfirmed and (swWickUp or swCloseUp) and not bullBlockCreatedForH
     bullBlockCreatedForHigh := true
 
 
-if barstate.isconfirmed and (swWickDown or swCloseDown) and not bearBlockCreatedForLow and not na(lastHighBar) and lastHighBar < bar_index
+if barstate.isconfirmed and (swWickDown or swCloseDown or inWickDown or inCloseDown) and not bearBlockCreatedForLow and not na(lastHighBar) and lastHighBar < bar_index
     int originOffset = bar_index - lastHighBar
     float fullTop = high[originOffset]
     float fullBottom = low[originOffset]
