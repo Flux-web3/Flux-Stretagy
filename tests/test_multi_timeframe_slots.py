@@ -53,9 +53,15 @@ def valid_htf_slots(slots: list[TimeframeSlot], chart_seconds: int) -> list[bool
 def htf_consensus(
     directions: list[int | None],
     all_enabled_slots_valid: bool = True,
+    expected_enabled_slots: int | None = None,
 ) -> int:
-    """Return strong direction only when all enabled HTF slots agree non-neutral."""
-    if not all_enabled_slots_valid or not directions or any(d not in (-1, 1) for d in directions):
+    """Return strong direction only when every enabled HTF slot is available and agrees."""
+    if (
+        not all_enabled_slots_valid
+        or not directions
+        or (expected_enabled_slots is not None and len(directions) != expected_enabled_slots)
+        or any(d not in (-1, 1) for d in directions)
+    ):
         return 0
     if all(d == directions[0] for d in directions):
         return directions[0]
@@ -131,6 +137,34 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
     def test_pine_neutralizes_unavailable_htf_slot_direction(self):
         source = self._source()
         self.assertIn("if na(slotDirection) or slotDirection == 0", source)
+
+    def test_htf_consensus_requires_data_from_every_enabled_bias_slot(self):
+        self.assertEqual(htf_consensus([1, 1], expected_enabled_slots=2), 1)
+        self.assertEqual(htf_consensus([1], expected_enabled_slots=2), 0)
+        self.assertEqual(htf_consensus([1, -1], expected_enabled_slots=2), 0)
+        self.assertEqual(htf_consensus([1, 1, 1, 1], expected_enabled_slots=5), 0)
+        self.assertEqual(htf_consensus([1, 1, 1, 1, 1], expected_enabled_slots=5), 1)
+
+    def test_entry_scanner_defaults_are_ordered_from_one_to_five_minutes(self):
+        source = self._source()
+        for slot, minute in enumerate(range(1, 6), start=1):
+            self.assertIn(
+                f'entryLowerTimeframe{slot} = input.timeframe("{minute}"',
+                source,
+            )
+        self.assertIn("Slot 1 defaults to 1m; slots 2–5 default to 2m–5m", source)
+
+    def test_strong_htf_bias_requires_complete_slot_data(self):
+        source = self._source()
+        self.assertIn("htfBiasExpectedSlotCount", source)
+        self.assertIn(
+            "htfBiasAllEnabledDataAvailable = array.size(htfBiasDirections) == htfBiasExpectedSlotCount",
+            source,
+        )
+        self.assertIn(
+            "htfBiasConfigurationValid and htfBiasAllEnabledDataAvailable",
+            source,
+        )
 
     def test_neutral_or_conflicting_htf_context_does_not_create_directional_bias(self):
         self.assertEqual(htf_consensus([0, 0]), 0)
