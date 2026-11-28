@@ -76,7 +76,7 @@ Automatic annotations derive from engine state. Preserved annotations must be re
 - Independent swing/internal direction state and wick/close break events.
 - CHoCH visibility suppresses only CHoCH labels; event classification and alerts remain intact.
 - Confirmed alternating-pivot double-leg detector; either directional leg may contain a matching swing/internal break; the pullback is excluded.
-- First-leg retracement and bounded first-leg bullish/bearish three-candle FVG scan.
+- First-leg retracement and bounded direction-matched three-candle FVG scan (bullish gaps for bullish patterns; bearish gaps for bearish patterns).
 - FVGs already midpoint-mitigated before pattern confirmation are filtered. Active FVGs are tracked to midpoint mitigation even when drawings are hidden.
 - Breaker origin selection, boundary break, retest, continuation BOS, failed-retest reversal, expiry and invalidation.
 - Conservative guard for breaker origins older than the configured history buffer.
