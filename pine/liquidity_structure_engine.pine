@@ -245,12 +245,28 @@ f_confirmed_htf_bias(int length, float atrMultiple, float minBodyShare, int evid
     int sinceBearMomentum = ta.barssince(bearishMomentum)
     bool bullishStructure = not na(latestHigh) and not na(priorHigh) and not na(latestLow) and not na(priorLow) and latestHigh > priorHigh and latestLow > priorLow
     bool bearishStructure = not na(latestHigh) and not na(priorHigh) and not na(latestLow) and not na(priorLow) and latestHigh < priorHigh and latestLow < priorLow
-    bool bullishStrong = bias == 1 and bullishStructure and not na(sinceBullBos) and sinceBullBos <= evidenceLookback and not na(sinceBullMomentum) and sinceBullMomentum <= evidenceLookback
-    bool bearishStrong = bias == -1 and bearishStructure and not na(sinceBearBos) and sinceBearBos <= evidenceLookback and not na(sinceBearMomentum) and sinceBearMomentum <= evidenceLookback
+    // Establish a strong regime only when swing bias, structure, BOS and
+    // displacement agree. Once established, retain that regime through an
+    // opposing CHoCH while its original structure/BOS/displacement evidence
+    // remains fresh. Otherwise the CHoCH would erase the very trend against
+    // which the ordered countertrend evidence must be evaluated.
+    bool bullishRegimeSupported = bullishStructure and not na(sinceBullBos) and sinceBullBos <= evidenceLookback and not na(sinceBullMomentum) and sinceBullMomentum <= evidenceLookback
+    bool bearishRegimeSupported = bearishStructure and not na(sinceBearBos) and sinceBearBos <= evidenceLookback and not na(sinceBearMomentum) and sinceBearMomentum <= evidenceLookback
+    bool bullishStrongNow = bias == 1 and bullishRegimeSupported
+    bool bearishStrongNow = bias == -1 and bearishRegimeSupported
+    var int strongRegimeDirection = 0
+    if bullishStrongNow and not bearishStrongNow
+        strongRegimeDirection := 1
+    else if bearishStrongNow and not bullishStrongNow
+        strongRegimeDirection := -1
+    else if strongRegimeDirection == 1 and not bullishRegimeSupported
+        strongRegimeDirection := 0
+    else if strongRegimeDirection == -1 and not bearishRegimeSupported
+        strongRegimeDirection := 0
+
     bool bullishReversal = not na(sinceBullSweep) and not na(sinceBullBreak) and not na(sinceBullMomentum) and sinceBullSweep <= evidenceLookback and sinceBullBreak <= evidenceLookback and sinceBullMomentum <= evidenceLookback and sinceBullSweep > sinceBullBreak and sinceBullBreak > sinceBullMomentum
     bool bearishReversal = not na(sinceBearSweep) and not na(sinceBearBreak) and not na(sinceBearMomentum) and sinceBearSweep <= evidenceLookback and sinceBearBreak <= evidenceLookback and sinceBearMomentum <= evidenceLookback and sinceBearSweep > sinceBearBreak and sinceBearBreak > sinceBearMomentum
-    int strongDirection = bullishStrong and not bearishStrong ? 1 : bearishStrong and not bullishStrong ? -1 : 0
-    [strongDirection[1], bullishReversal[1], bearishReversal[1]]
+    [strongRegimeDirection[1], bullishReversal[1], bearishReversal[1]]
 
 // Event labels follow visibility settings; alert text is generated independently.
 f_render_htf_event_mask(int eventMask, float sourceHigh, float sourceLow, string slotName, string sourceTimeframe, bool showLabels, bool isInternal) =>
