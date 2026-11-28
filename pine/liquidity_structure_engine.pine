@@ -73,25 +73,26 @@ bool swWickUp = showSwing and not na(lastHigh) and not highWickDone and high > l
 bool swCloseUp = showSwing and not na(lastHigh) and not highCloseDone and close > lastHigh
 bool swWickDown = showSwing and not na(lastLow) and not lowWickDone and low < lastLow
 bool swCloseDown = showSwing and not na(lastLow) and not lowCloseDone and close < lastLow
+int biasBeforeCurrentBreaks = swingBias
 
 if swWickUp
     highWickDone := true
-    string eventText = swingBias == -1 and showChoch ? "Wick CHoCH ↑" : "Wick BOS ↑"
+    string eventText = biasBeforeCurrentBreaks == -1 and showChoch ? "Wick CHoCH ↑" : "Wick BOS ↑"
     f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swCloseUp
     highCloseDone := true
-    string eventText = swingBias == -1 and showChoch ? "Close CHoCH ↑" : "Close BOS ↑"
+    string eventText = biasBeforeCurrentBreaks == -1 and showChoch ? "Close CHoCH ↑" : "Close BOS ↑"
     f_add_label(bar_index, high, eventText, true, false)
     swingBias := 1
 if swWickDown
     lowWickDone := true
-    string eventText = swingBias == 1 and showChoch ? "Wick CHoCH ↓" : "Wick BOS ↓"
+    string eventText = biasBeforeCurrentBreaks == 1 and showChoch ? "Wick CHoCH ↓" : "Wick BOS ↓"
     f_add_label(bar_index, low, eventText, false, false)
     swingBias := -1
 if swCloseDown
     lowCloseDone := true
-    string eventText = swingBias == 1 and showChoch ? "Close CHoCH ↓" : "Close BOS ↓"
+    string eventText = biasBeforeCurrentBreaks == 1 and showChoch ? "Close CHoCH ↓" : "Close BOS ↓"
     f_add_label(bar_index, low, eventText, false, false)
     swingBias := -1
 
