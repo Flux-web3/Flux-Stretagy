@@ -78,3 +78,6 @@ A module is not complete until scenarios are replay-tested, repaint behaviour in
 - S-08: Hiding swing labels does not stop swing break state, double-leg qualification or alerts.
 - S-09: Hiding internal annotations does not stop internal break state or alerts.
 - S-10: Internal HH/HL/LH/LL classification and internal CHoCH are independent of swing bias.
+
+- D-17: A BOS occurring only during the pullback between the first and second directional legs does not qualify the double-leg pattern.
+- D-18: A BOS inside either directional leg qualifies the pattern, provided the four-pivot sequence is confirmed.
