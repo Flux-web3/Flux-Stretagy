@@ -704,6 +704,13 @@ var array<string> liquidityLevelClasses = array.new<string>()
 var array<int> liquidityLevelStates = array.new<int>() // 0 active, 1 wick sweep, 2 wick break/hold, 3 close breakout, 4 ambiguous
 var array<int> liquidityLevelCreatedBars = array.new<int>()
 var int nextLiquidityLevelId = 1
+var int lastHtf1HighTime = na
+var int lastHtf1LowTime = na
+var int lastHtf2HighTime = na
+var int lastHtf2LowTime = na
+var int lastHtf3HighTime = na
+var int lastHtf3LowTime = na
+bool htfLiquidityReferenceCreated = false
 
 var array<box> actionableSweepBoxes = array.new<box>()
 var array<int> actionableSweepIds = array.new<int>()
@@ -742,6 +749,15 @@ float previousMonthHigh = request.security(syminfo.tickerid, "M", high[1], gaps=
 float previousMonthLow = request.security(syminfo.tickerid, "M", low[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 float rolling52WeekHigh = request.security(syminfo.tickerid, "W", ta.highest(high[1], 52), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 float rolling52WeekLow = request.security(syminfo.tickerid, "W", ta.lowest(low[1], 52), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+
+bool htf1IsHigher = not na(timeframe.in_seconds(htf1Timeframe)) and timeframe.in_seconds(htf1Timeframe) > timeframe.in_seconds(timeframe.period)
+bool htf2IsHigher = not na(timeframe.in_seconds(htf2Timeframe)) and timeframe.in_seconds(htf2Timeframe) > timeframe.in_seconds(timeframe.period)
+bool htf3IsHigher = not na(timeframe.in_seconds(htf3Timeframe)) and timeframe.in_seconds(htf3Timeframe) > timeframe.in_seconds(timeframe.period)
+
+[htf1HighPrice, htf1LowPrice, htf1HighTime, htf1LowTime] = request.security(syminfo.tickerid, htf1Timeframe, f_confirmed_htf_pivots(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[htf2HighPrice, htf2LowPrice, htf2HighTime, htf2LowTime] = request.security(syminfo.tickerid, htf2Timeframe, f_confirmed_htf_pivots(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[htf3HighPrice, htf3LowPrice, htf3HighTime, htf3LowTime] = request.security(syminfo.tickerid, htf3Timeframe, f_confirmed_htf_pivots(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+
 bool newDayPeriod = barstate.isfirst or timeframe.change("D")
 bool newWeekPeriod = barstate.isfirst or timeframe.change("W")
 bool newMonthPeriod = barstate.isfirst or timeframe.change("M")
