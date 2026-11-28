@@ -282,6 +282,7 @@ if oneNewPivot
         float v3 = array.get(dlPrices, n - 1)
         int b0 = array.get(dlBars, n - 4)
         int b1 = array.get(dlBars, n - 3)
+        int b2 = array.get(dlBars, n - 2)
         int b3 = array.get(dlBars, n - 1)
         bool bullishSequence = t0 == -1 and t1 == 1 and t2 == -1 and t3 == 1 and v2 > v0 and v3 > v1
         bool bearishSequence = t0 == 1 and t1 == -1 and t2 == 1 and t3 == -1 and v2 < v0 and v3 < v1
@@ -290,15 +291,15 @@ if oneNewPivot
         if array.size(bullBreakBars) > 0
             for breakIndex = 0 to array.size(bullBreakBars) - 1
                 int breakBar = array.get(bullBreakBars, breakIndex)
-                if breakBar >= b0 and breakBar <= b3
+                if (breakBar >= b0 and breakBar <= b1) or (breakBar >= b2 and breakBar <= b3)
                     bullBreakInEitherLeg := true
         if array.size(bearBreakBars) > 0
             for breakIndex = 0 to array.size(bearBreakBars) - 1
                 int breakBar = array.get(bearBreakBars, breakIndex)
-                if breakBar >= b0 and breakBar <= b3
+                if (breakBar >= b0 and breakBar <= b1) or (breakBar >= b2 and breakBar <= b3)
                     bearBreakInEitherLeg := true
         // The pattern is confirmed only when the fourth pivot itself is confirmed.
-        // A break can occur during either leg; this is intentionally not restricted to leg two.
+        // A break must occur inside leg one or leg two, not only during the intervening retracement.
         if bullishSequence and bullBreakInEitherLeg and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
             lastBullPatternEnd := b3
             float firstLegRange = v1 - v0
