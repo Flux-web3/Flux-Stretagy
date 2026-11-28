@@ -672,6 +672,15 @@ alertcondition(not na(lastBullPatternEnd) and bar_index == lastBullPatternEnd + 
 alertcondition(not na(lastBearPatternEnd) and bar_index == lastBearPatternEnd + pivotLength, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 
 
+alertcondition(swWickUpValid and biasBeforeCurrentBreaks != -1, "Swing bullish wick BOS", "Swing bullish wick BOS: {{ticker}} {{interval}}")
+alertcondition(swCloseUp and biasBeforeCurrentBreaks != -1, "Swing bullish close BOS", "Swing bullish close BOS: {{ticker}} {{interval}}")
+alertcondition(swWickDownValid and biasBeforeCurrentBreaks != 1, "Swing bearish wick BOS", "Swing bearish wick BOS: {{ticker}} {{interval}}")
+alertcondition(swCloseDown and biasBeforeCurrentBreaks != 1, "Swing bearish close BOS", "Swing bearish close BOS: {{ticker}} {{interval}}")
+alertcondition(inWickUpValid and internalBiasBeforeCurrentBreaks != -1, "Internal bullish wick BOS", "Internal bullish wick BOS: {{ticker}} {{interval}}")
+alertcondition(inCloseUp and internalBiasBeforeCurrentBreaks != -1, "Internal bullish close BOS", "Internal bullish close BOS: {{ticker}} {{interval}}")
+alertcondition(inWickDownValid and internalBiasBeforeCurrentBreaks != 1, "Internal bearish wick BOS", "Internal bearish wick BOS: {{ticker}} {{interval}}")
+alertcondition(inCloseDown and internalBiasBeforeCurrentBreaks != 1, "Internal bearish close BOS", "Internal bearish close BOS: {{ticker}} {{interval}}")
+
 alertcondition(swWickUpValid and biasBeforeCurrentBreaks == -1, "Swing bullish wick CHoCH", "Swing bullish wick CHoCH: {{ticker}} {{interval}}")
 alertcondition(swCloseUp and biasBeforeCurrentBreaks == -1, "Swing bullish close CHoCH", "Swing bullish close CHoCH: {{ticker}} {{interval}}")
 alertcondition(swWickDownValid and biasBeforeCurrentBreaks == 1, "Swing bearish wick CHoCH", "Swing bearish wick CHoCH: {{ticker}} {{interval}}")
