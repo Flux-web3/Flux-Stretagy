@@ -1404,6 +1404,7 @@ var array<int> firstLegEntryObParentSweepIds = array.new<int>()
 var array<int> firstLegEntryObLegNumbers = array.new<int>() // 1=Option A first leg, 2=Option B second leg
 var array<float> firstLegEntryObProtectedExtremes = array.new<float>() // bullish protected HL; bearish protected LH
 var array<int> firstLegEntryObSupportLiquidityIds = array.new<int>()
+var array<bool> firstLegEntryObSupportConsumed = array.new<bool>()
 var array<string> firstLegEntryObSupportLiquidityKinds = array.new<string>()
 var array<float> firstLegEntryObSupportLiquidityPrices = array.new<float>()
 var array<int> firstLegEntryObDirections = array.new<int>()
@@ -1589,6 +1590,7 @@ if oneNewPivot
             array.push(firstLegEntryObLegNumbers, bullChosenObLegNumber)
             array.push(firstLegEntryObProtectedExtremes, bullProtectedExtreme)
             array.push(firstLegEntryObSupportLiquidityIds, bullSupportLevelId)
+            array.push(firstLegEntryObSupportConsumed, false)
             array.push(firstLegEntryObSupportLiquidityKinds, bullSupportLevelKind)
             array.push(firstLegEntryObSupportLiquidityPrices, bullSupportLevelPrice)
             array.push(firstLegEntryObDirections, 1)
@@ -1603,6 +1605,7 @@ if oneNewPivot
                 array.shift(firstLegEntryObLegNumbers)
                 array.shift(firstLegEntryObProtectedExtremes)
                 array.shift(firstLegEntryObSupportLiquidityIds)
+                array.shift(firstLegEntryObSupportConsumed)
                 array.shift(firstLegEntryObSupportLiquidityKinds)
                 array.shift(firstLegEntryObSupportLiquidityPrices)
                 array.shift(firstLegEntryObDirections)
@@ -1673,6 +1676,7 @@ if oneNewPivot
             array.push(firstLegEntryObLegNumbers, bearChosenObLegNumber)
             array.push(firstLegEntryObProtectedExtremes, bearProtectedExtreme)
             array.push(firstLegEntryObSupportLiquidityIds, bearSupportLevelId)
+            array.push(firstLegEntryObSupportConsumed, false)
             array.push(firstLegEntryObSupportLiquidityKinds, bearSupportLevelKind)
             array.push(firstLegEntryObSupportLiquidityPrices, bearSupportLevelPrice)
             array.push(firstLegEntryObDirections, -1)
@@ -1687,6 +1691,7 @@ if oneNewPivot
                 array.shift(firstLegEntryObLegNumbers)
                 array.shift(firstLegEntryObProtectedExtremes)
                 array.shift(firstLegEntryObSupportLiquidityIds)
+                array.shift(firstLegEntryObSupportConsumed)
                 array.shift(firstLegEntryObSupportLiquidityKinds)
                 array.shift(firstLegEntryObSupportLiquidityPrices)
                 array.shift(firstLegEntryObDirections)
@@ -1723,6 +1728,7 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
         int entryObLegNumber = array.get(firstLegEntryObLegNumbers, entryObIndex)
         float entryObProtectedExtreme = array.get(firstLegEntryObProtectedExtremes, entryObIndex)
         int entryObSupportLiquidityId = array.get(firstLegEntryObSupportLiquidityIds, entryObIndex)
+        bool entryObSupportAlreadyConsumed = array.get(firstLegEntryObSupportConsumed, entryObIndex)
         string entryObSupportLiquidityKind = array.get(firstLegEntryObSupportLiquidityKinds, entryObIndex)
         float entryObSupportLiquidityPrice = array.get(firstLegEntryObSupportLiquidityPrices, entryObIndex)
         int entryObSweepId = array.get(firstLegEntryObParentSweepIds, entryObIndex)
@@ -1731,6 +1737,16 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
         float entryObTop = array.get(firstLegEntryObTops, entryObIndex)
         float entryObBottom = array.get(firstLegEntryObBottoms, entryObIndex)
         if entryObState == 0 and bar_index > entryObCreatedBar
+            bool supportReferenceConsumed = false
+            if entryObLegNumber == 2 and not entryObSupportAlreadyConsumed and not na(entryObSupportLiquidityId) and array.size(liquidityLevelIds) > 0
+                for liquidityIndex = 0 to array.size(liquidityLevelIds) - 1
+                    if array.get(liquidityLevelIds, liquidityIndex) == entryObSupportLiquidityId and array.get(liquidityLevelStates, liquidityIndex) != 0
+                        supportReferenceConsumed := true
+            if supportReferenceConsumed
+                array.set(firstLegEntryObSupportConsumed, entryObIndex, true)
+                optionBSupportLiquidityTaken := true
+                if showDoubleLegs
+                    f_add_label(bar_index, entryObSupportLiquidityPrice, "Option B watched liquidity taken · " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId), entryObDirection == 1, false)
             bool entryObExpired = bar_index - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
             bool optionBProtectedBroken = entryObLegNumber == 2 and not na(entryObProtectedExtreme) and (entryObDirection == 1 ? low < entryObProtectedExtreme : high > entryObProtectedExtreme)
             bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? low < entryObBottom : close < entryObBottom) : (blockBreakRule == "Wick" ? high > entryObTop : close > entryObTop)
@@ -1791,8 +1807,10 @@ if barstate.isconfirmed and array.size(firstLegFvgBoxes) > 0
 
 alertcondition(firstLegBullFvgCreated, "Bullish first-leg FVG created", "Bullish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(firstLegBearFvgCreated, "Bearish first-leg FVG created", "Bearish first-leg FVG detected: {{ticker}} {{interval}}")
-alertcondition(firstLegEntryObCreated, "First-leg origin order block created", "A liquidity-anchored two-leg setup created a first-leg origin order block: {{ticker}} {{interval}}")
-alertcondition(firstLegEntryObRetested, "First-leg origin order block reached", "Price returned to a first-leg origin order block entry zone: {{ticker}} {{interval}}")
+alertcondition(firstLegEntryObCreated, "Qualified entry order block created", "A liquidity-anchored two-leg setup created its selected entry order block: {{ticker}} {{interval}}")
+alertcondition(optionBProtectedExtremeBroken, "Option B protected second-leg extreme broken", "Option B invalidated because price broke its protected second-leg higher low / lower high: {{ticker}} {{interval}}")
+alertcondition(optionBSupportLiquidityTaken, "Option B watched liquidity reference taken", "The tracked liquidity reference on the protected side of an Option B second leg was consumed or broken: {{ticker}} {{interval}}")
+alertcondition(firstLegEntryObRetested, "Qualified entry order block reached", "Price returned to the selected Option A first-leg or Option B second-leg entry order block: {{ticker}} {{interval}}")
 alertcondition(firstLegEntryObInvalidated, "First-leg origin order block invalidated", "Price broke the far boundary of a first-leg origin order block: {{ticker}} {{interval}}")
 alertcondition(firstLegEntryObExpired, "First-leg origin order block expired", "A first-leg origin order block expired without a retest: {{ticker}} {{interval}}")
 alertcondition(firstLegFvgMitigated, "First-leg FVG 50% mitigated", "A first-leg FVG reached 50% mitigation: {{ticker}} {{interval}}")
