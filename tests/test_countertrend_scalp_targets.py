@@ -288,6 +288,9 @@ class CountertrendScalpRiskPlanTests(unittest.TestCase):
         source_path = Path(__file__).resolve().parents[1] / "pine" / "liquidity_structure_engine.pine"
         source = source_path.read_text(encoding="utf-8")
         self.assertIn('Maximum stop loss (pips FX / ticks otherwise)', source)
+        self.assertIn('bool isYenQuote = syminfo.currency == "JPY"', source)
+        self.assertNotIn('syminfo.basecurrency == "JPY"', source)
+        self.assertIn('isForexSymbol ? (isYenQuote ? 0.01 : 0.0001) : syminfo.mintick', source)
         self.assertIn('input.float(8.0, "Maximum stop loss', source)
         self.assertIn("float maxStopLossPrice", source)
         self.assertIn("initialRisk <= maxStopLossPrice", source)
