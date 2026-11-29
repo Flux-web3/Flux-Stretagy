@@ -171,7 +171,7 @@ Both classes calculate TP1 at exactly 3R from selected entry and accepted stop. 
 
 Valid plans may draw four retained horizontal levels (entry, stop, TP1, final liquidity). The bounded store retains at most 15 plans (60 lines); combined with up to 200 liquidity-reference lines, the planned line budget is 260/300. All four handles are deleted together during oldest-plan eviction.
 
-**Consequences:** The plan is analytical and does not submit orders or enforce partial close, stop execution, trailing, time-based exits or guaranteed fill. The stated pip/tick cap constrains chart-price distance, not account-currency loss; spread, commissions, slippage and gaps may increase realized loss. TradingView's documented base-unit helper is used for FX pip and non-FX tick sizing; symbol/provider conventions should be verified for unusual feeds.
+**Consequences:** The plan is analytical and does not submit orders or enforce partial close, stop execution, trailing, time-based exits or guaranteed fill. The stated pip/tick cap constrains chart-price distance, not account-currency loss; spread, commissions, slippage and gaps may increase realized loss. The FX pip helper uses the quote-currency convention (JPY quote: 0.01; otherwise: 0.0001), while non-FX instruments use `syminfo.mintick`; symbol/provider conventions should be verified for unusual feeds.
 
 **Validation:** tests/test_countertrend_scalp_targets.py covers countertrend p2 stops, outward tick rounding, Forex pip/tick sizing, configurable 8-pip risk cap for both entry classes, common 3R TP1, continuation 10R–20R liquidity selection, countertrend liquidity targeting beyond TP1, no-target rejection, and line-budget source guards. It is a Python reference model/source guard, not Pine execution.
 
