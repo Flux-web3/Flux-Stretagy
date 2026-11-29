@@ -14,14 +14,10 @@ from pathlib import Path
 def price_base_unit(
     market_type: str, quote_currency: str, base_currency: str, min_tick: float
 ) -> float:
-    """Mirror TradingView's documented calcBaseUnit() convention."""
+    """Use the conventional FX pip scale based on the quote currency."""
     if market_type != "forex":
         return min_tick
-    if quote_currency == "JPY":
-        return 0.01
-    if base_currency == "JPY":
-        return 0.00001
-    return 0.0001
+    return 0.01 if quote_currency == "JPY" else 0.0001
 
 
 def buffered_stop(direction: int, immediate_pivot: float, buffer_price: float, tick: float) -> float:
@@ -100,11 +96,18 @@ def create_trade_plan(
 
 
 class CountertrendScalpRiskPlanTests(unittest.TestCase):
-    def test_forex_pip_unit_matches_tradingview_quote_and_base_convention(self):
+    def test_forex_pip_unit_uses_quote_currency_not_base_currency(self):
         self.assertEqual(price_base_unit("forex", "USD", "EUR", 0.00001), 0.0001)  # EURUSD
         self.assertEqual(price_base_unit("forex", "JPY", "USD", 0.001), 0.01)     # USDJPY
-        self.assertEqual(price_base_unit("forex", "EUR", "JPY", 0.000001), 0.00001)
+        self.assertEqual(price_base_unit("forex", "USD", "JPY", 0.000001), 0.0001)  # JPYUSD
+        self.assertEqual(price_base_unit("forex", "EUR", "JPY", 0.000001), 0.0001)  # JPY/EUR quote convention
         self.assertEqual(price_base_unit("futures", "USD", "", 0.25), 0.25)
+
+    def test_base_currency_does_not_change_non_jpy_quote_pip_size(self):
+        base_is_jpy = price_base_unit("forex", "USD", "JPY", 0.000001)
+        base_is_not_jpy = price_base_unit("forex", "USD", "EUR", 0.000001)
+        self.assertEqual(base_is_jpy, base_is_not_jpy)
+        self.assertEqual(base_is_jpy, 0.0001)
 
     def test_countertrend_long_stop_is_below_immediate_p2_higher_low(self):
         buffer = 1.5 * price_base_unit("forex", "USD", "EUR", 0.00001)
