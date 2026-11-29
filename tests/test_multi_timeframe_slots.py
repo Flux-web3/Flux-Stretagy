@@ -374,5 +374,12 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         return path.read_text(encoding="utf-8")
 
 
+    def test_hour_timeframe_defaults_use_minutes_not_an_invalid_h_suffix(self):
+        source = self._source()
+        self.assertIn('input.timeframe("720", "Timeframe 5"', source)
+        self.assertIn('input.timeframe("720", "Timeframe 4"', source)
+        self.assertNotRegex(source, r'input\\.timeframe\\(\\s*"\\d+H"\\s*,')
+
+
 if __name__ == "__main__":
     unittest.main()
