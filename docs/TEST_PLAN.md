@@ -447,7 +447,7 @@ P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using determini
 
 - P-107: A bullish countertrend stop is placed below the immediate p2 higher-low by the configured Forex-pip/non-Forex-tick buffer.
 - P-108: A bearish countertrend stop is placed above the immediate p2 lower-high by the configured Forex-pip/non-Forex-tick buffer.
-- P-109: Forex pip size follows the documented JPY-quote, JPY-base and standard-pair convention; non-Forex buffers use syminfo.mintick.
+- P-109: Forex pip size follows the quote currency (JPY quote: 0.01; other quote currencies: 0.0001), independent of base currency; non-Forex buffers use `syminfo.mintick`.
 - P-110: Stop prices round outward (long down, short up) so tick rounding never reduces the configured buffer.
 - P-111: The selected candidate entry and buffered p2 stop define positive initial risk; an entry on the wrong side of the stop is rejected.
 - P-112: Countertrend TP1 is exactly 3R from the selected entry and structural stop.
