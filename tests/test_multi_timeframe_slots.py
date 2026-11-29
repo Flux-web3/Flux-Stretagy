@@ -378,7 +378,11 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         source = self._source()
         self.assertIn('input.timeframe("720", "Timeframe 5"', source)
         self.assertIn('input.timeframe("720", "Timeframe 4"', source)
-        self.assertNotRegex(source, r'input\\.timeframe\\(\\s*"\\d+H"\\s*,')
+        defaults = re.findall(r'input\.timeframe\(\s*"([^"]+)"', source)
+        valid_format = re.compile(r'^(?:\d+|(?:\d+)?[TSDWM])$')
+        invalid_defaults = [timeframe for timeframe in defaults if not valid_format.fullmatch(timeframe)]
+        self.assertTrue(defaults)
+        self.assertEqual(invalid_defaults, [])
 
 
 if __name__ == "__main__":
