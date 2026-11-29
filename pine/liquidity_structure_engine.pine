@@ -57,12 +57,12 @@ int maxBreakMemory = input.int(100, "Stored swing break events", minval=20, maxv
 f_size(string choice) =>
     choice == "Tiny" ? size.tiny : choice == "Normal" ? size.normal : choice == "Large" ? size.large : size.small
 
-// TradingView base-unit calculation: pip for Forex, minimum tick otherwise.
+// FX pip size follows the quote currency: JPY quote = 0.01; other quotes = 0.0001.
+// Non-Forex instruments use the symbol's minimum tick.
 f_price_base_unit() =>
     bool isForexSymbol = syminfo.type == "forex"
     bool isYenQuote = syminfo.currency == "JPY"
-    bool isYenBase = syminfo.basecurrency == "JPY"
-    isForexSymbol ? isYenQuote ? 0.01 : isYenBase ? 0.00001 : 0.0001 : syminfo.mintick
+    isForexSymbol ? (isYenQuote ? 0.01 : 0.0001) : syminfo.mintick
 
 var array<label> managedLabels = array.new<label>()
 
