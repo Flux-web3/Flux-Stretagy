@@ -4,7 +4,7 @@ A multi-market TradingView overlay indicator built with Pine Script v6. It analy
 
 **Repository:** [Flux-web3/Flux-Stretagy](https://github.com/Flux-web3/Flux-Stretagy)  
 **Source:** [Pine indicator](pine/liquidity_structure_engine.pine)  
-**Current work:** Five-slot multi-timeframe expansion is in branch `audit/multi-timeframe-slots`. The changes are not yet merged into `main`. TradingView compilation and chart-runtime validation remain outstanding.
+**Current work:** Three-slot multi-timeframe refactor and shared LTF scanner engine are in branch `audit/multi-timeframe-slots`. The changes are not yet merged into `main`. TradingView compilation and chart-runtime validation remain outstanding.
 
 ## Implemented methodology
 
@@ -13,22 +13,22 @@ A multi-market TradingView overlay indicator built with Pine Script v6. It analy
 - **HTF regime:** Strong trend requires confirmed directional structure, matching swing bias, recent BOS and displacement. Aligned setups are continuations. Countertrend setups need an independent HTF sweep/reclaim → opposing BOS/CHoCH → displacement sequence and are scalp-only.
 - **LTF risk plan:** All entry plans use TP1 at 3R and a configurable hard stop cap (default 8 Forex pips; non-Forex uses ticks). Countertrend stops sit beyond immediate LTF p2 with a configurable 1.5-pip/tick buffer; their final objective is opposing liquidity beyond TP1. Other entries use the parent-protected stop and an opposing liquidity final target in the default 10R–20R band.
 - **Liquidity and blocks:** Swing and prior-period/session liquidity, actionable sweeps, owner-defined breakers and first-pass causal mitigation blocks.
-- **MTF context:** Five slots each are configured for HTF bias, HTF liquidity/structure/FVG context, LTF entry scanners and LTF parent-leg FVG projections. Each slot has an enable switch and timeframe input. See “Multi-timeframe settings” below.
+- **MTF context:** Up to three slots are configured for HTF bias, HTF liquidity/structure/FVG context, LTF entry scanners and LTF parent-leg FVG projections. Each slot has an enable switch and timeframe input. See “Multi-timeframe settings” below.
 
 ## Multi-timeframe settings
 
-Pine input settings cannot add a new settings row dynamically. The indicator therefore exposes **five pre-built slots per module**. Enable a slot and select its timeframe in Settings; no source edit is required to activate one of the existing slots.
+Pine input settings cannot add a new settings row dynamically. The indicator therefore exposes **three pre-built slots per module**. Enable a slot and select its timeframe in Settings; no source edit is required to activate one of the existing slots.
 
 | Module | Slots | Default activation / rule |
 |---|---:|---|
-| HTF directional bias | 5 | Slot 1 on; other slots off. Every enabled slot must be valid, unique by normalized duration and agree for a strong global bias. Neutral, conflicting or unavailable readings produce no strong directional bias. |
-| HTF liquidity, structure and FVG context | 5 | Independent per-slot tracking and visibility. Enabled timeframes must be strictly higher than the chart. Repeated timeframes remain separate slot records. |
-| LTF entry confirmation | 5 | Slot 1 on (1m); slots 2–5 off (2m, 3m, 4m, 5m defaults). Enable the next slot to add another scan. Each scanner has independent pivots, sweeps, FVG history, parent-OB association and alerts. Enabled timeframes must be strictly lower than the chart and unique by normalized duration across entry-scanner slots. |
-| LTF parent-leg FVG projection | 5 | Independent per-slot source ledgers and visibility. Enabled timeframes must be strictly lower than the chart. Repeated timeframes remain separate slot records. |
+| HTF directional bias | 3 | Slot 1 on; other slots off. Every enabled slot must be valid, unique by normalized duration and agree for a strong global bias. Neutral, conflicting or unavailable readings produce no strong directional bias. |
+| HTF liquidity, structure and FVG context | 3 | Independent per-slot tracking and visibility. Enabled timeframes must be strictly higher than the chart. Repeated timeframes remain separate slot records. |
+| LTF entry confirmation | 3 | Slot 1 on (1m); slots 2–3 off (2m, 3m defaults). Enable another slot to add another scan. All three slots use one shared scanner engine with separate persistent state: pivots, sweeps, FVG history, parent-OB association and alerts. Enabled timeframes must be strictly lower than the chart and unique by normalized duration. |
+| LTF parent-leg FVG projection | 3 | Independent per-slot source ledgers and visibility. Enabled timeframes must be strictly lower than the chart. Repeated timeframes remain separate slot records. |
 
 A scanner slot only runs when enabled and valid. An invalid timeframe is diagnosed rather than silently substituted. Entry scanners share the same parent setup/entry-OB records but maintain independent confirmation state, so one timeframe cannot consume another scanner’s pivots or sweep history. Dynamic LTF alerts identify their slot and selected timeframe.
 
-Five is the configured slot maximum in this version; it is not an unlimited add-row interface. Other non-MTF reference settings such as prior day/week/month levels are fixed semantic references, not user-selected timeframe lists.
+Three is the configured slot maximum in this version; it is not an unlimited add-row interface. Other non-MTF reference settings such as prior day/week/month levels are fixed semantic references, not user-selected timeframe lists.
 
 ## Validation
 
@@ -58,7 +58,7 @@ These checks do not parse, compile or execute Pine. Python tests exercise indepe
 | Worst-case planned boxes | 390 / 400 |
 | Worst-case planned lines | 260 / 300 |
 
-The static audit treats 28 request call sites as a conservative upper bound on request contexts; TradingView deduplicates identical contexts, but unique contexts remain subject to platform limits. The HTF bias/context requests return UDT objects rather than large tuples. The tuple count above is five six-field entry streams plus five seven-field projection streams. The plot-count proxy remains at 64 because all 64 `alertcondition()` calls remain and there are no other plot-producing calls. Actual execution-time, history and object behaviour still require TradingView chart testing.
+The refactored source uses 14 `request.security()` and 6 `request.security_lower_tf()` call sites (20 total). Three HTF bias and three HTF context requests return UDT objects rather than large tuples. Three six-field entry streams plus three seven-field projection streams use 39 tuple fields. The plot-count proxy remains at 64 because all 64 `alertcondition()` calls remain and there are no other plot-producing calls. Actual execution-time, history and object behaviour still require TradingView chart testing.
 
 ## Documentation
 
