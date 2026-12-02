@@ -162,6 +162,41 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         self.assertEqual(source.count("var LtfEntryScanner entryScanner"), 3)
         self.assertEqual(source.count("f_process_entry_scanner(entryScanner"), 3)
 
+    def test_scanner_state_constructors_match_udt_fields_and_allocate_all_arrays(self):
+        source = self._source()
+        type_body = source.split("type LtfEntryScanner\\n", 1)[1].split("\\n\\n", 1)[0]
+        array_fields = re.findall(r"^\\s+array<[^>]+>\\s+\\w+", type_body, re.MULTILINE)
+        scalar_fields = re.findall(r"^\\s+(?:int|float|bool)\\s+\\w+", type_body, re.MULTILINE)
+        self.assertEqual(len(array_fields) + len(scalar_fields), 43)
+
+        for slot in range(1, 4):
+            declaration = f"var LtfEntryScanner entryScanner{slot} = LtfEntryScanner.new("
+            start = source.index(declaration) + len(declaration)
+            depth = 1
+            quoted = False
+            escaped = False
+            end = start
+            while depth:
+                char = source[end]
+                if quoted:
+                    if escaped:
+                        escaped = False
+                    elif char == "\\\\":
+                        escaped = True
+                    elif char == '"':
+                        quoted = False
+                elif char == '"':
+                    quoted = True
+                elif char == "(":
+                    depth += 1
+                elif char == ")":
+                    depth -= 1
+                end += 1
+
+            arguments = source[start:end - 1]
+            self.assertEqual(arguments.count("array.new<"), len(array_fields))
+            self.assertEqual(arguments.count(","), 42)
+
     def test_shared_scanner_keeps_independent_pivot_sweep_fvg_and_parent_state(self):
         source = self._source()
         for field in (
