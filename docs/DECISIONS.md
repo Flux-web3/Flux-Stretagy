@@ -187,7 +187,7 @@ Valid plans may draw four retained horizontal levels (entry, stop, TP1, final li
 
 **Validation:** `tests/test_ltf_fvg_entry_freshness.py` covers bullish/bearish boundary touch, exact-touch inclusion, creation-bar exclusion, preserving older untouched candidates, direction separation, parallel-array removal and source-order placement. These are reference-model/source guards, not Pine execution.
 
-## ADR-038 — Five-slot configurable multi-timeframe modules
+## ADR-038 — Five-slot configurable multi-timeframe modules (superseded by ADR-039 on 2026-12-02)
 
 **Status:** Implemented in the Pine source on branch audit/multi-timeframe-slots; covered by independent Python contract tests and source guards. TradingView compilation and chart-runtime validation remain outstanding.
 
