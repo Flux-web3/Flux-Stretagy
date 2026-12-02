@@ -146,7 +146,7 @@ def main() -> int:
     projection_ltf_requests = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*ltf\dProjectionRequestTimeframe")
     alertconditions = count_calls(masked, r"\balertcondition\s*\(")
     dynamic_alerts = count_calls(masked, r"\balert\s*\(")
-    entry_scanner_states = count_calls(masked, r"^var\s+LtfEntryScanner\s+entryScanner[1-3]\s*=",)
+    entry_scanner_states = count_calls(masked, r"\bvar\s+LtfEntryScanner\s+entryScanner[1-3]\s*=",)
     entry_scanner_calls = count_calls(masked, r"\bf_process_entry_scanner\s*\(\s*entryScanner[1-3]\b")
     legacy_slot_four_or_five = re.search(
         r"\b(?:entryLowerTimeframe[45]|enableEntryLtf[45]|entryScanner[45]|"
