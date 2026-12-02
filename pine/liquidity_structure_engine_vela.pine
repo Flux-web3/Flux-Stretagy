@@ -1,0 +1,3422 @@
+//@version=6
+indicator("Liquidity & Market Structure Engine", shorttitle="LMS Engine", overlay=true, max_labels_count=300, max_lines_count=300, max_boxes_count=400, max_bars_back=5000)
+type qAX
+    int qA0
+    bool qcO
+    bool qcP
+type qAY
+    float qA1
+    float qA2
+    int qA3
+    int qA4
+    float qA5
+    float qA6
+    float qA7
+    float qA8
+    int qA9
+    int qBa
+    float qBb
+    float qBc
+    int qbR
+    int qb3
+    int qBd
+    float qBe
+    float qBf
+    float qBg
+    float qBh
+    int qBi
+    int qBj
+    int qBk
+type qAZ
+    int qaQ
+    int quA
+    bool qBl
+    int qBm
+    int qBn
+    float qBo
+    float qBp
+    bool qBq
+    bool qBr
+    bool qBs
+    bool qBt
+    array<int> qBu
+    array<int> qBv
+    int qBw
+    array<float> qBx
+    array<float> qBy
+    array<float> qBz
+    array<float> qBA
+    array<float> qBB
+    array<int> qBC
+    array<int> qBD
+    array<int> qBE
+    array<float> qBF
+    array<int> qBG
+    array<int> qBH
+    array<int> qBI
+    array<int> qBJ
+    array<int> qBK
+    int qBL
+    array<int> qBM
+    array<float> qBN
+    array<float> qBO
+    array<int> qBP
+    array<float> qBQ
+    array<float> qBR
+    float qBS
+    float qBT
+    float qBU
+    int qBV
+    int qba
+    int qBW
+    bool qBX
+    int qBY
+string qaa = "01 · Market Structure"
+bool qab = input.bool(true, "Show swing structure", group=qaa)
+bool qac = input.bool(true, "Show internal structure", group=qaa)
+int qad = input.int(3, "Swing pivot length", minval=1, maxval=20, group=qaa)
+bool qae = input.bool(true, "Show swing HH / HL / LH / LL", group=qaa)
+bool qaf = input.bool(true, "Show internal HH / HL / LH / LL", group=qaa)
+bool qag = input.bool(true, "Show wick structure-break labels", group=qaa)
+bool qah = input.bool(true, "Show close structure-break labels", group=qaa)
+bool qai = input.bool(true, "Show CHoCH labels", group=qaa)
+string qaj = "02 · Style"
+color qak = input.color(color.lime, "Bullish", group=qaj)
+color qal = input.color(color.red, "Bearish", group=qaj)
+color qam = input.color(color.gray, "Pivot text", group=qaj)
+string qan = input.string("Small", "Label size", options=["Tiny", "Small", "Normal", "Large"], group=qaj)
+float qao = ta.qcw(14)
+string qap = "03 · Resource Limits"
+int qaq = input.int(120, "Maximum managed labels", minval=20, maxval=280, group=qap)
+int qar = input.int(100, "Stored swing break events", minval=20, maxval=300, group=qap)
+qas(string qat) =>
+    qat == "Tiny" ? size.tiny : qat == "Normal" ? size.normal : qat == "Large" ? size.large : size.small
+qau() =>
+    bool qav = syminfo.type == "forex"
+    bool qaw = syminfo.currency == "JPY"
+    qav ? (qaw ? 0.01 : 0.0001) : syminfo.mintick
+var qAZ qax = qAZ.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
+var qAZ qay = qAZ.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
+var qAZ qaz = qAZ.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
+var array<label> qaA = array.new<label>()
+qaB(int qaC, float qaD, string qaE, bool qaF, bool qaG) =>
+    qaH = qaF ? label.style_label_up : label.style_label_down
+    qaI = qaG ? color.new(qam, 82) : color.new(qaF ? qak : qal, 15)
+    qaJ = qaG ? qam : (qaF ? color.black : color.white)
+    label qaK = label.new(qaC, qaD, qaE, style=qaH, color=qaI, textcolor=qaJ, size=qas(qan))
+    array.push(qaA, qaK)
+    while array.size(qaA) > qaq
+        label.delete(array.shift(qaA))
+qaL(array<line> qaM, array<line> qaN, array<line> qaO, array<line> qaP, int qaQ, float qaR, float qaS, float qaT, float qaU, int qaV) =>
+    color qaW = qaQ == 1 ? qak : qal
+    line qaX = line.new(x1=bar_index, y1=qaR, x2=bar_index + 1, y2=qaR, xloc=xloc.bar_index, extend=extend.right, color=color.new(qam, 0), style=line.style_dashed, width=1)
+    line qaY = line.new(x1=bar_index, y1=qaS, x2=bar_index + 1, y2=qaS, xloc=xloc.bar_index, extend=extend.right, color=color.new(qal, 0), style=line.style_solid, width=2)
+    line qaZ = line.new(x1=bar_index, y1=qaT, x2=bar_index + 1, y2=qaT, xloc=xloc.bar_index, extend=extend.right, color=color.new(qaW, 0), style=line.style_dotted, width=2)
+    line qa0 = line.new(x1=bar_index, y1=qaU, x2=bar_index + 1, y2=qaU, xloc=xloc.bar_index, extend=extend.right, color=color.new(color.orange, 0), style=line.style_solid, width=2)
+    array.push(qaM, qaX)
+    array.push(qaN, qaY)
+    array.push(qaO, qaZ)
+    array.push(qaP, qa0)
+    while array.size(qaM) > qaV
+        line.delete(array.shift(qaM))
+        line.delete(array.shift(qaN))
+        line.delete(array.shift(qaO))
+        line.delete(array.shift(qaP))
+    array.size(qaM)
+qa1(array<int> qa2, array<string> qa3, array<int> qa4, array<int> qa5, array<int> qa6, array<int> qa7, int qa8, string qa9, int qba, int qbb, int qbc, int qbd, int qbe) =>
+    array.push(qa2, qa8)
+    array.push(qa3, qa9)
+    array.push(qa4, qba)
+    array.push(qa5, qbb)
+    array.push(qa6, qbc)
+    array.push(qa7, qbd)
+    bool qbf = false
+    while array.size(qa2) > qbe
+        array.shift(qa2)
+        array.shift(qa3)
+        array.shift(qa4)
+        array.shift(qa5)
+        array.shift(qa6)
+        array.shift(qa7)
+        qbf := true
+    qbf
+qbg(string qbh) =>
+    bool qbi = str.contains(qbh, "Long-term") or qbh == "PWH" or qbh == "PWL" or qbh == "PMH" or qbh == "PML" or qbh == "52WH" or qbh == "52WL"
+    bool qbj = str.contains(qbh, "Intermediate") or qbh == "PDH" or qbh == "PDL"
+    qbi ? "Long-term" : qbj ? "Intermediate" : "Context"
+qbk(int qbl, int qbm) =>
+    int(math.floor(qbl / qbm)) % 2 == 1
+qbn(int qbo) =>
+    int qbp = math.max(1, int(math.floor(qbo / 2.0)))
+    float qbq = ta.pivothigh(high, qbo, qbo)
+    float qbr = ta.pivotlow(low, qbo, qbo)
+    float qbs = ta.valuewhen(not na(qbq), qbq, 0)
+    float qbt = ta.valuewhen(not na(qbr), qbr, 0)
+    float qbu = ta.valuewhen(not na(qbq), qbq, 1)
+    float qbv = ta.valuewhen(not na(qbr), qbr, 1)
+    int qbw = ta.valuewhen(not na(qbq), time[qbo], 0)
+    int qbx = ta.valuewhen(not na(qbr), time[qbo], 0)
+    float qby = ta.pivothigh(high, qbp, qbp)
+    float qbz = ta.pivotlow(low, qbp, qbp)
+    float qbA = ta.valuewhen(not na(qby), qby, 0)
+    float qbB = ta.valuewhen(not na(qbz), qbz, 0)
+    float qbC = ta.valuewhen(not na(qby), qby, 1)
+    float qbD = ta.valuewhen(not na(qbz), qbz, 1)
+    int qbE = ta.valuewhen(not na(qby), time[qbp], 0)
+    int qbF = ta.valuewhen(not na(qbz), time[qbp], 0)
+    var bool qbG = false
+    var bool qbH = false
+    var bool qbI = false
+    var bool qbJ = false
+    var int qbK = 0
+    if not na(qbq)
+        qbG := false
+        qbH := false
+    if not na(qbr)
+        qbI := false
+        qbJ := false
+    bool qbL = not na(qbs) and not qbG and high > qbs
+    bool qbM = not na(qbs) and not qbH and close > qbs
+    bool qbN = not na(qbt) and not qbI and low < qbt
+    bool qbO = not na(qbt) and not qbJ and close < qbt
+    int qbP = qbK
+    bool qbQ = qbL and qbN
+    int qbR = 0
+    if qbL
+        qbG := true
+        if not qbQ
+            qbR += qbP == -1 ? 16 : 1
+            qbK := 1
+    if qbM
+        qbH := true
+        qbR += qbP == -1 ? 32 : 2
+        qbK := 1
+    if qbN
+        qbI := true
+        if not qbQ
+            qbR += qbP == 1 ? 64 : 4
+            qbK := -1
+    if qbO
+        qbJ := true
+        qbR += qbP == 1 ? 128 : 8
+        qbK := -1
+    if qbQ
+        qbR += 256
+    var bool qbS = false
+    var bool qbT = false
+    var bool qbU = false
+    var bool qbV = false
+    var int qbW = 0
+    if not na(qby)
+        qbS := false
+        qbT := false
+    if not na(qbz)
+        qbU := false
+        qbV := false
+    bool qbX = not na(qbA) and not qbS and high > qbA
+    bool qbY = not na(qbA) and not qbT and close > qbA
+    bool qbZ = not na(qbB) and not qbU and low < qbB
+    bool qb0 = not na(qbB) and not qbV and close < qbB
+    int qb1 = qbW
+    bool qb2 = qbX and qbZ
+    int qb3 = 0
+    if qbX
+        qbS := true
+        if not qb2
+            qb3 += qb1 == -1 ? 16 : 1
+            qbW := 1
+    if qbY
+        qbT := true
+        qb3 += qb1 == -1 ? 32 : 2
+        qbW := 1
+    if qbZ
+        qbU := true
+        if not qb2
+            qb3 += qb1 == 1 ? 64 : 4
+            qbW := -1
+    if qb0
+        qbV := true
+        qb3 += qb1 == 1 ? 128 : 8
+        qbW := -1
+    if qb2
+        qb3 += 256
+    bool qb4 = low > high[2]
+    bool qb5 = low[2] > high
+    float qb6 = qb4 ? low : qb5 ? low[2] : na
+    float qb7 = qb4 ? high[2] : qb5 ? high : na
+    int qb8 = qb4 ? 1 : qb5 ? -1 : 0
+    int qb9 = qb4 or qb5 ? time[2] : na
+    int qca = qb4 or qb5 ? time_close : na
+    qAY.new(qbs[1], qbt[1], qbw[1], qbx[1], qbu[1], qbv[1], qbA[1], qbB[1], qbE[1], qbF[1], qbC[1], qbD[1], qbR[1], qb3[1], time[1], high[1], low[1], qb6[1], qb7[1], qb8[1], qb9[1], qca[1])
+qcb(int qbo, float qcc, float qcd, int qce) =>
+    float qbq = ta.pivothigh(high, qbo, qbo)
+    float qbr = ta.pivotlow(low, qbo, qbo)
+    float qbs = ta.valuewhen(not na(qbq), qbq, 0)
+    float qbt = ta.valuewhen(not na(qbr), qbr, 0)
+    float qbu = ta.valuewhen(not na(qbq), qbq, 1)
+    float qbv = ta.valuewhen(not na(qbr), qbr, 1)
+    var int qcf = 0
+    var bool qbG = false
+    var bool qbH = false
+    var bool qbI = false
+    var bool qbJ = false
+    if not na(qbq)
+        qbG := false
+        qbH := false
+    if not na(qbr)
+        qbI := false
+        qbJ := false
+    bool qcg = not na(qbs) and not qbG and high > qbs
+    bool qch = not na(qbs) and not qbH and close > qbs
+    bool qci = not na(qbt) and not qbI and low < qbt
+    bool qcj = not na(qbt) and not qbJ and close < qbt
+    bool qck = qcg and qci
+    int qcl = qcf
+    bool qcm = (qcg and not qck) or qch
+    bool qcn = (qci and not qck) or qcj
+    bool qco = qcm and qcl != -1
+    bool qcp = qcn and qcl != 1
+    bool qcq = qcm and qcl == -1
+    bool qcr = qcn and qcl == 1
+    if qcg
+        qbG := true
+    if qch
+        qbH := true
+    if qci
+        qbI := true
+    if qcj
+        qbJ := true
+    if qcm and not qcn
+        qcf := 1
+    if qcn and not qcm
+        qcf := -1
+    bool qcs = not na(qbt) and qci and not qck and not qbJ and close > qbt
+    bool qct = not na(qbs) and qcg and not qck and not qbH and close < qbs
+    float qcu = math.abs(close - open)
+    float qcv = math.max(high - low, syminfo.mintick)
+    float qcw = ta.qcw(14)
+    bool qcx = close > open and not na(qcw) and qcu >= qcw * qcc and qcu / qcv >= qcd
+    bool qcy = close < open and not na(qcw) and qcu >= qcw * qcc and qcu / qcv >= qcd
+    int qcz = ta.barssince(qcs)
+    int qcA = ta.barssince(qct)
+    int qcB = ta.barssince(qco or qcq)
+    int qcC = ta.barssince(qcp or qcr)
+    int qcD = ta.barssince(qco)
+    int qcE = ta.barssince(qcp)
+    int qcF = ta.barssince(qcx)
+    int qcG = ta.barssince(qcy)
+    bool qcH = not na(qbs) and not na(qbu) and not na(qbt) and not na(qbv) and qbs > qbu and qbt > qbv
+    bool qcI = not na(qbs) and not na(qbu) and not na(qbt) and not na(qbv) and qbs < qbu and qbt < qbv
+    bool qcJ = qcH and not na(qcD) and qcD <= qce and not na(qcF) and qcF <= qce
+    bool qcK = qcI and not na(qcE) and qcE <= qce and not na(qcG) and qcG <= qce
+    bool qcL = qcf == 1 and qcJ
+    bool qcM = qcf == -1 and qcK
+    var int qcN = 0
+    if qcL and not qcM
+        qcN := 1
+    else if qcM and not qcL
+        qcN := -1
+    else if qcN == 1 and not qcJ
+        qcN := 0
+    else if qcN == -1 and not qcK
+        qcN := 0
+    bool qcO = not na(qcz) and not na(qcB) and not na(qcF) and qcz <= qce and qcB <= qce and qcF <= qce and qcz > qcB and qcB > qcF
+    bool qcP = not na(qcA) and not na(qcC) and not na(qcG) and qcA <= qce and qcC <= qce and qcG <= qce and qcA > qcC and qcC > qcG
+    qAX.new(qcN[1], qcO[1], qcP[1])
+qcQ(int qbl, float qcR, float qcS, string qcT, string qcU, bool qcV, bool qcW) =>
+    string qcX = ""
+    string qcY = qcW ? "internal" : "swing"
+    string qcZ = qcT + " · " + qcU + " " + (qcW ? "Internal " : "Swing ")
+    float qc0 = na(qao) ? syminfo.mintick * 12.0 : math.max(qao * 0.08, syminfo.mintick * 12.0)
+    int qc1 = 0
+    int qc2 = 0
+    if qbk(qbl, 1)
+        if qcV and qag
+            qaB(bar_index, qcR + qc0 * qc1, qcZ + "wick BOS ↑", true, false)
+        qc1 += 1
+        qcX += qcT + " " + qcU + " " + qcY + " bullish wick BOS; "
+    if qbk(qbl, 2)
+        if qcV and qah
+            qaB(bar_index, qcR + qc0 * qc1, qcZ + "close BOS ↑", true, false)
+        qc1 += 1
+        qcX += qcT + " " + qcU + " " + qcY + " bullish close BOS; "
+    if qbk(qbl, 4)
+        if qcV and qag
+            qaB(bar_index, qcS - qc0 * qc2, qcZ + "wick BOS ↓", false, false)
+        qc2 += 1
+        qcX += qcT + " " + qcU + " " + qcY + " bearish wick BOS; "
+    if qbk(qbl, 8)
+        if qcV and qah
+            qaB(bar_index, qcS - qc0 * qc2, qcZ + "close BOS ↓", false, false)
+        qc2 += 1
+        qcX += qcT + " " + qcU + " " + qcY + " bearish close BOS; "
+    if qbk(qbl, 16)
+        if qcV and qag and qai
+            qaB(bar_index, qcR + qc0 * qc1, qcZ + "wick CHoCH ↑", true, false)
+        qc1 += 1
+        qcX += qcT + " " + qcU + " " + qcY + " bullish wick CHoCH; "
+    if qbk(qbl, 32)
+        if qcV and qah and qai
+            qaB(bar_index, qcR + qc0 * qc1, qcZ + "close CHoCH ↑", true, false)
+        qc1 += 1
+        qcX += qcT + " " + qcU + " " + qcY + " bullish close CHoCH; "
+    if qbk(qbl, 64)
+        if qcV and qag and qai
+            qaB(bar_index, qcS - qc0 * qc2, qcZ + "wick CHoCH ↓", false, false)
+        qc2 += 1
+        qcX += qcT + " " + qcU + " " + qcY + " bearish wick CHoCH; "
+    if qbk(qbl, 128)
+        if qcV and qah and qai
+            qaB(bar_index, qcS - qc0 * qc2, qcZ + "close CHoCH ↓", false, false)
+        qc2 += 1
+        qcX += qcT + " " + qcU + " " + qcY + " bearish close CHoCH; "
+    if qbk(qbl, 256)
+        if qcV and qag
+            qaB(bar_index, qcR + qc0 * qc1, qcZ + "two-sided wick ambiguous", false, false)
+        qcX += qcT + " " + qcU + " " + qcY + " two-sided wick ambiguity; "
+    qcX
+qc3(array<int> qc4, array<int> qc5, array<float> qc6, array<float> qc7, array<int> qc8, array<int> qc9, array<int> qda, array<float> qdb, array<float> qdc, array<int> qdd, array<float> qde, array<float> qdf, array<float> qdg, array<int> qdh, array<int> qdi, array<bool> qdj, int qdk) =>
+    int qdl = 0
+    int qdm = array.get(qc8, 0)
+    int qdn = array.size(qc9)
+    int qdo = array.size(qc4)
+    array<int> qdp = array.new<int>()
+    array<float> qdq = array.new<float>()
+    array<float> qdr = array.new<float>()
+    if qdo > 0
+        for qds = 0 to qdo - 1
+            int qdt = array.get(qc4, qds)
+            int qdu = array.get(qc5, qds)
+            float qcR = array.get(qc6, qds)
+            float qcS = array.get(qc7, qds)
+            bool qdv = not na(qdt) and (na(qdm) or qdt > qdm)
+            if qdv and not na(qdu)
+                if qdn >= 2
+                    int qdw = array.get(qc9, qdn - 2)
+                    float qdx = array.get(qdb, qdn - 2)
+                    float qdy = array.get(qdc, qdn - 2)
+                    bool qdz = qcS > qdx
+                    bool qdA = qdy > qcR
+                    if qdz or qdA
+                        int qdB = qdz ? 1 : -1
+                        float qdC = qdz ? qcS : qdy
+                        float qdD = qdz ? qdx : qcR
+                        array.push(qdd, qdB)
+                        array.push(qde, qdC)
+                        array.push(qdf, qdD)
+                        array.push(qdg, (qdC + qdD) / 2.0)
+                        array.push(qdh, qdw)
+                        array.push(qdi, qdu)
+                        array.push(qdj, false)
+                        while array.size(qdd) > qdk
+                            array.shift(qdd)
+                            array.shift(qde)
+                            array.shift(qdf)
+                            array.shift(qdg)
+                            array.shift(qdh)
+                            array.shift(qdi)
+                            array.shift(qdj)
+                array.push(qc9, qdt)
+                array.push(qda, qdu)
+                array.push(qdb, qcR)
+                array.push(qdc, qcS)
+                while array.size(qc9) > 2
+                    array.shift(qc9)
+                    array.shift(qda)
+                    array.shift(qdb)
+                    array.shift(qdc)
+                qdn := array.size(qc9)
+                array.push(qdp, qdt)
+                array.push(qdq, qcR)
+                array.push(qdr, qcS)
+                qdm := qdt
+                qdl += 1
+    if qdl > 0 and array.size(qdd) > 0
+        array<float> qdE = array.new<float>(qdl, na)
+        array<float> qdF = array.new<float>(qdl, na)
+        float qdG = na
+        float qdH = na
+        for qdI = qdl - 1 to 0 by -1
+            float qdJ = array.get(qdr, qdI)
+            float qdK = array.get(qdq, qdI)
+            qdG := na(qdG) ? qdJ : math.min(qdG, qdJ)
+            qdH := na(qdH) ? qdK : math.max(qdH, qdK)
+            array.set(qdE, qdI, qdG)
+            array.set(qdF, qdI, qdH)
+        for qdL = 0 to array.size(qdd) - 1
+            if not array.get(qdj, qdL)
+                int qdB = array.get(qdd, qdL)
+                int qdM = array.get(qdi, qdL)
+                float qdN = array.get(qdg, qdL)
+                int qdO = 0
+                int qdP = qdl
+                while qdO < qdP
+                    int qdQ = int(math.floor((qdO + qdP) / 2.0))
+                    if array.get(qdp, qdQ) < qdM
+                        qdO := qdQ + 1
+                    else
+                        qdP := qdQ
+                if qdO < qdl
+                    bool qdR = qdB == 1 ? array.get(qdE, qdO) <= qdN : array.get(qdF, qdO) >= qdN
+                    if qdR
+                        array.set(qdj, qdL, true)
+    array.set(qc8, 0, qdm)
+    qdl
+qdS(array<int> qdd, array<float> qde, array<float> qdf, array<float> qdg, array<int> qdh, array<int> qdi, array<bool> qdj, int qdT, string qcU, int qdU, int qba, int qdV, int qdW, int qdX, bool qdY, array<box> qdZ, array<int> qd0, array<int> qd1, array<string> qd2, array<int> qd3, array<float> qd4, array<float> qd5, array<float> qd6, array<int> qd7, array<int> qd8, array<int> qd9, array<int> qea, array<int> qeb, int qec, bool qed) =>
+    int qee = 0
+    if not na(qdW) and not na(qdX) and qdX > qdW and array.size(qdd) > 0
+        for qdL = 0 to array.size(qdd) - 1
+            int qdB = array.get(qdd, qdL)
+            int qef = array.get(qdh, qdL)
+            int qdM = array.get(qdi, qdL)
+            bool qeg = array.get(qdj, qdL)
+            bool qeh = qef >= qdW and qef <= qdM and qdM <= qdX
+            bool qei = false
+            if array.size(qdZ) > 0
+                for qej = 0 to array.size(qdZ) - 1
+                    bool qek = array.get(qd1, qej) == qdT and array.get(qd9, qej) == qdM and array.get(qd7, qej) == qba
+                    qei := qei or qek
+            bool qel = qdB == qdU and qeh and not qeg and not qei
+            if qel
+                int qem = array.get(qeb, 0)
+                array.set(qeb, 0, qem + 1)
+                float qen = array.get(qde, qdL)
+                float qeo = array.get(qdf, qdL)
+                float qep = array.get(qdg, qdL)
+                color qeq = qdU == 1 ? qak : qal
+                box qer = box.new(left=qef, qeE=qen, right=qdM, qeF=qeo, xloc=xloc.bar_time, extend=extend.right, bgcolor=qdY ? color.new(qeq, 86) : color.new(qeq, 100), border_color=qdY ? color.new(qeq, 22) : color.new(qeq, 100))
+                array.push(qdZ, qer)
+                array.push(qd0, qem)
+                array.push(qd1, qdT)
+                array.push(qd2, qcU)
+                array.push(qd3, qdU)
+                array.push(qd4, qen)
+                array.push(qd5, qeo)
+                array.push(qd6, qep)
+                array.push(qd7, qba)
+                array.push(qd8, qef)
+                array.push(qd9, qdM)
+                array.push(qea, bar_index)
+                while array.size(qdZ) > qec
+                    box.delete(array.shift(qdZ))
+                    array.shift(qd0)
+                    array.shift(qd1)
+                    array.shift(qd2)
+                    array.shift(qd3)
+                    array.shift(qd4)
+                    array.shift(qd5)
+                    array.shift(qd6)
+                    array.shift(qd7)
+                    array.shift(qd8)
+                    array.shift(qd9)
+                    array.shift(qea)
+                qee += 1
+                if qed
+                    string qes = (qdU == 1 ? "Bullish" : "Bearish") + " projected LTF FVG created | " + syminfo.ticker + " | slot " + str.tostring(qdT) + " | source timeframe " + qcU + " | zone #" + str.tostring(qem) + " | parent setup #" + str.tostring(qba) + " | parent leg " + str.tostring(qdV) + " | bounds " + str.tostring(qeo, format.mintick) + "–" + str.tostring(qen, format.mintick) + " | source " + str.format_time(qef, "yyyy-MM-dd HH:mm", syminfo.timezone) + " to " + str.format_time(qdM, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | analytical annotation only."
+                    alert(qes, alert.freq_all)
+    qee
+qet(array<box> qeu, array<int> qev, array<int> qew, array<int> qex, array<float> qey, array<float> qez, array<float> qeA, array<int> qeB, array<int> qeC, int qeD, int qdT, int qaQ, float qeE, float qeF, int qeG, int qeH, int qeI, bool qdY, int qeJ) =>
+    color qeK = qaQ == 1 ? qak : qal
+    box qeL = box.new(left=qeG, qeE=qeE, right=qeI, qeF=qeF, xloc=xloc.bar_time, extend=extend.right, bgcolor=qdY ? color.new(qeK, 87) : color.new(qeK, 100), border_color=qdY ? color.new(qeK, 28) : color.new(qeK, 100))
+    array.push(qeu, qeL)
+    array.push(qev, qeD)
+    array.push(qew, qdT)
+    array.push(qex, qaQ)
+    array.push(qey, qeE)
+    array.push(qez, qeF)
+    array.push(qeA, (qeE + qeF) / 2.0)
+    array.push(qeB, bar_index)
+    array.push(qeC, qeH)
+    while array.size(qeu) > qeJ
+        box.delete(array.shift(qeu))
+        array.shift(qev)
+        array.shift(qew)
+        array.shift(qex)
+        array.shift(qey)
+        array.shift(qez)
+        array.shift(qeA)
+        array.shift(qeB)
+        array.shift(qeC)
+    qeL
+qeM(array<line> qeN, array<int> qev, array<float> qeO, array<int> qex, array<string> qeP, array<string> qeQ, array<int> qeR, array<int> qeB, int qeS, int qeT, float qeU, int qaQ, string qbh, color qeV, bool qdY, bool qeW, int qeJ) =>
+    line qeX = na
+    if qdY
+        qeX := line.new(x1=qeT, y1=qeU, x2=bar_index, y2=qeU, xloc=xloc.bar_index, extend=extend.right, color=color.new(qeV, 18), style=qaQ == 0 ? line.style_dotted : line.style_dashed, width=1)
+    array.push(qeN, qeX)
+    array.push(qev, qeS)
+    array.push(qeO, qeU)
+    array.push(qex, qaQ)
+    array.push(qeP, qbh)
+    array.push(qeQ, qbg(qbh))
+    array.push(qeR, 0)
+    array.push(qeB, bar_index)
+    if qeW
+        qaB(bar_index, qeU, qbh, qaQ == -1, false)
+    while array.size(qeN) > qeJ
+        line qeY = array.shift(qeN)
+        if not na(qeY)
+            line.delete(qeY)
+        array.shift(qev)
+        array.shift(qeO)
+        array.shift(qex)
+        array.shift(qeP)
+        array.shift(qeQ)
+        array.shift(qeR)
+        array.shift(qeB)
+    qeX
+qeZ(array<box> qeu, array<int> qev, array<float> qey, array<float> qez, array<int> qe0, array<int> qeR, array<int> qeB, array<int> qe1, array<int> qe2, array<float> qe3, array<float> qe4, array<bool> qe5, int qeT, float qeE, float qeF, int qaQ, bool qe6, bool qdY, int qeJ, int qe7) =>
+    color qeK = qaQ == 1 ? qak : qal
+    box qe8 = box.new(left=qeT, qeE=qeE, right=bar_index, qeF=qeF, xloc=xloc.bar_index, extend=extend.right, bgcolor=qdY ? color.new(qeK, 87) : color.new(qeK, 100), border_color=qdY ? color.new(qeK, 25) : color.new(qeK, 100))
+    array.push(qeu, qe8)
+    array.push(qev, qe7)
+    array.push(qey, qeE)
+    array.push(qez, qeF)
+    array.push(qe0, qaQ)
+    array.push(qeR, 0)
+    array.push(qeB, bar_index)
+    array.push(qe1, bar_index)
+    array.push(qe2, na)
+    array.push(qe3, na)
+    array.push(qe4, na)
+    array.push(qe5, qe6)
+    while array.size(qeu) > qeJ
+        box.delete(array.shift(qeu))
+        array.shift(qev)
+        array.shift(qey)
+        array.shift(qez)
+        array.shift(qe0)
+        array.shift(qeR)
+        array.shift(qeB)
+        array.shift(qe1)
+        array.shift(qe2)
+        array.shift(qe3)
+        array.shift(qe4)
+        array.shift(qe5)
+    qe8
+qe9(int qfa, int qfb, int qfc, int qba, array<box> qfd, array<int> qfe, array<int> qa4, array<int> qff, array<int> qeB, array<float> qeA, array<int> qex, int qec, int qfg, int qfh, bool qfi) =>
+    int qfj = 0
+    int qfk = math.max(math.max(qfa + 2, qfb - qfg + 1), bar_index - 4997)
+    if qfk <= qfb
+        for qfl = qfk to qfb
+            int qfm = bar_index - qfl
+            float qfn = low[qfm]
+            float qfo = high[qfm + 2]
+            bool qfp = qfn > qfo
+            bool qfq = qfm <= qfh
+            if qfc == 1 and qfp and qfq
+                float qfr = (qfn + qfo) / 2.0
+                bool qfs = false
+                if qfm > 0
+                    for qft = 0 to qfm - 1
+                        if low[qft] <= qfr
+                            qfs := true
+                if not qfs
+                    qfj += 1
+                    color qfu = qfi ? color.new(qak, 86) : color.new(qak, 100)
+                    color qfv = qfi ? color.new(qak, 35) : color.new(qak, 100)
+                    box qfw = box.new(left=qfl - 2, qeE=qfn, right=bar_index, qeF=qfo, xloc=xloc.bar_index, extend=extend.right, bgcolor=qfu, border_color=qfv)
+                    int qeD = array.get(qff, 0)
+                    array.set(qff, 0, qeD + 1)
+                    array.push(qfd, qfw)
+                    array.push(qfe, qeD)
+                    array.push(qa4, qba)
+                    array.push(qeB, bar_index)
+                    array.push(qeA, qfr)
+                    array.push(qex, 1)
+                    while array.size(qfd) > qec
+                        box.delete(array.shift(qfd))
+                        array.shift(qfe)
+                        array.shift(qa4)
+                        array.shift(qeB)
+                        array.shift(qeA)
+                        array.shift(qex)
+            float qfx = low[qfm + 2]
+            float qfy = high[qfm]
+            bool qfz = qfx > qfy
+            if qfc == -1 and qfz and qfq
+                float qfr = (qfx + qfy) / 2.0
+                bool qfs = false
+                if qfm > 0
+                    for qft = 0 to qfm - 1
+                        if high[qft] >= qfr
+                            qfs := true
+                if not qfs
+                    qfj += 1
+                    color qfA = qfi ? color.new(qal, 86) : color.new(qal, 100)
+                    color qfB = qfi ? color.new(qal, 35) : color.new(qal, 100)
+                    box qfw = box.new(left=qfl - 2, qeE=qfx, right=bar_index, qeF=qfy, xloc=xloc.bar_index, extend=extend.right, bgcolor=qfA, border_color=qfB)
+                    int qeD = array.get(qff, 0)
+                    array.set(qff, 0, qeD + 1)
+                    array.push(qfd, qfw)
+                    array.push(qfe, qeD)
+                    array.push(qa4, qba)
+                    array.push(qeB, bar_index)
+                    array.push(qeA, qfr)
+                    array.push(qex, -1)
+                    while array.size(qfd) > qec
+                        box.delete(array.shift(qfd))
+                        array.shift(qfe)
+                        array.shift(qa4)
+                        array.shift(qeB)
+                        array.shift(qeA)
+                        array.shift(qex)
+    qfj
+qfC(int qfa, int qfb, int qaQ, int qfg, float qcc, float qcd) =>
+    bool qfD = false
+    bool qfE = false
+    int qfk = math.max(math.max(qfa, qfb - qfg + 1), bar_index - 4997)
+    if qfk <= qfb
+        for qfl = qfk to qfb
+            int qfm = bar_index - qfl
+            float qcu = math.abs(close[qfm] - open[qfm])
+            float qcv = math.max(high[qfm] - low[qfm], syminfo.mintick)
+            float qfF = qao[qfm]
+            bool qfG = qaQ == 1 ? close[qfm] > open[qfm] : close[qfm] < open[qfm]
+            bool qfH = qfG and not na(qfF) and qcu >= qfF * qcc and qcu / qcv >= qcd
+            if qfH
+                qfE := true
+            if qfl >= qfa + 2
+                bool qdz = low[qfm] > high[qfm + 2]
+                bool qdA = low[qfm + 2] > high[qfm]
+                if qaQ == 1 and qdz
+                    qfD := true
+                if qaQ == -1 and qdA
+                    qfD := true
+    [qfD, qfE]
+qfI(array<int> qev, array<float> qeO, array<string> qeP, array<int> qeR, int qaQ, float qfJ) =>
+    int qfK = na
+    float qfL = na
+    string qfM = ""
+    if array.size(qev) > 0
+        for qfN = 0 to array.size(qev) - 1
+            if array.get(qeR, qfN) == 0
+                float qfO = array.get(qeO, qfN)
+                string qfP = array.get(qeP, qfN)
+                bool qfQ = qaQ == 1 ? qfO <= qfJ : qfO >= qfJ
+                bool qfR = str.contains(qfP, "Open") or str.contains(qfP, "Overlap") or str.contains(qfP, "High") or str.contains(qfP, "Low") or qfP == "PDH" or qfP == "PDL" or qfP == "PWH" or qfP == "PWL" or qfP == "PMH" or qfP == "PML" or qfP == "52WH" or qfP == "52WL"
+                bool qfS = na(qfL) or (qaQ == 1 ? qfO > qfL : qfO < qfL)
+                if qfQ and qfR and qfS
+                    qfK := array.get(qev, qfN)
+                    qfL := qfO
+                    qfM := qfP
+    [qfK, qfL, qfM]
+qfT(int qfa, int qfb, int qaQ, int qfg, float qcc, float qcd) =>
+    int qfk = math.max(math.max(qfa, qfb - qfg + 1), bar_index - 4997)
+    int qfU = na
+    if qfk <= qfb
+        for qfl = qfk to qfb
+            int qfm = bar_index - qfl
+            float qcu = math.abs(close[qfm] - open[qfm])
+            float qcv = math.max(high[qfm] - low[qfm], syminfo.mintick)
+            float qfF = qao[qfm]
+            bool qfG = qaQ == 1 ? close[qfm] > open[qfm] : close[qfm] < open[qfm]
+            bool qfH = qfG and not na(qfF) and qcu >= qfF * qcc and qcu / qcv >= qcd
+            bool qfV = false
+            if qfl >= qfa + 2
+                qfV := qaQ == 1 ? low[qfm] > high[qfm + 2] : low[qfm + 2] > high[qfm]
+            if na(qfU) and qfH
+                qfU := qfl
+            if na(qfU) and qfV
+                qfU := qfl - 2
+    int qfW = na
+    float qfX = na
+    float qfY = na
+    if not na(qfU)
+        int qfZ = math.max(math.max(qfa - 1, qfU - 20), bar_index - 4997)
+        if qfZ < qfU
+            for qf0 = qfZ to qfU - 1
+                int qf1 = bar_index - qf0
+                bool qf2 = qaQ == 1 ? close[qf1] < open[qf1] : close[qf1] > open[qf1]
+                if qf2
+                    qfW := qf0
+                    qfX := high[qf1]
+                    qfY := low[qf1]
+    [qfW, qfX, qfY]
+float qf3 = ta.pivothigh(high, qad, qad)
+float qf4 = ta.pivotlow(low, qad, qad)
+var float qf5 = na
+var float qbu = na
+var float qf6 = na
+var float qbv = na
+var bool qbG = false
+var bool qbH = false
+var bool qbI = false
+var bool qbJ = false
+var int qbK = 0
+var array<int> qf7 = array.new<int>()
+var array<int> qf8 = array.new<int>()
+var array<int> qf9 = array.new<int>()
+var array<int> qga = array.new<int>()
+if barstate.isconfirmed and not na(qf3)
+    qbu := qf5
+    qf5 := qf3
+    qbG := false
+    qbH := false
+    if qab and qae
+        string qgb = na(qbu) ? "SH" : qf3 > qbu ? "HH" : "LH"
+        qaB(bar_index - qad, qf3, qgb, false, true)
+if barstate.isconfirmed and not na(qf4)
+    qbv := qf6
+    qf6 := qf4
+    qbI := false
+    qbJ := false
+    if qab and qae
+        string qgb = na(qbv) ? "SL" : qf4 > qbv ? "HL" : "LL"
+        qaB(bar_index - qad, qf4, qgb, true, true)
+bool qgc = barstate.isconfirmed and not na(qf5) and not qbG and high > qf5
+bool qgd = barstate.isconfirmed and not na(qf5) and not qbH and close > qf5
+bool qge = barstate.isconfirmed and not na(qf6) and not qbI and low < qf6
+bool qgf = barstate.isconfirmed and not na(qf6) and not qbJ and close < qf6
+int qgg = qbK
+bool qbQ = qgc and qge
+bool qgh = qgc and not qbQ
+bool qgi = qge and not qbQ
+if qgc
+    qbG := true
+    if qgh
+        if qgg != -1
+            array.push(qf7, bar_index)
+            if array.size(qf7) > qar
+                array.shift(qf7)
+        if qab and qag and (qai or qgg != -1)
+            string qgj = qgg == -1 ? "Wick CHoCH ↑" : "Wick BOS ↑"
+            qaB(bar_index, high, qgj, true, false)
+        qbK := 1
+if qgd
+    if qgg != -1
+        array.push(qf7, bar_index)
+        if array.size(qf7) > qar
+            array.shift(qf7)
+    qbH := true
+    if qab and qah and (qai or qgg != -1)
+        string qgj = qgg == -1 ? "Close CHoCH ↑" : "Close BOS ↑"
+        qaB(bar_index, high, qgj, true, false)
+    qbK := 1
+if qge
+    qbI := true
+    if qgi
+        if qgg != 1
+            array.push(qf8, bar_index)
+            if array.size(qf8) > qar
+                array.shift(qf8)
+        if qab and qag and (qai or qgg != 1)
+            string qgj = qgg == 1 ? "Wick CHoCH ↓" : "Wick BOS ↓"
+            qaB(bar_index, low, qgj, false, false)
+        qbK := -1
+if qgf
+    if qgg != 1
+        array.push(qf8, bar_index)
+        if array.size(qf8) > qar
+            array.shift(qf8)
+    qbJ := true
+    if qab and qah and (qai or qgg != 1)
+        string qgj = qgg == 1 ? "Close CHoCH ↓" : "Close BOS ↓"
+        qaB(bar_index, low, qgj, false, false)
+    qbK := -1
+if qbQ and qab and qag
+    qaB(bar_index, high, "Two-sided wick break · ambiguous", false, false)
+int qbp = math.max(1, int(math.floor(qad / 2.0)))
+float qgk = ta.pivothigh(high, qbp, qbp)
+float qgl = ta.pivotlow(low, qbp, qbp)
+var float qgm = na
+var float qgn = na
+var float qgo = na
+var float qgp = na
+var int qbW = 0
+var bool qgq = false
+var bool qgr = false
+var bool qgs = false
+var bool qgt = false
+if barstate.isconfirmed and not na(qgk)
+    qgn := qgm
+    qgm := qgk
+    qgq := false
+    qgr := false
+    if qac and qaf
+        string qgu = na(qgn) ? "iSH" : qgk > qgn ? "iHH" : "iLH"
+        qaB(bar_index - qbp, qgk, qgu, false, true)
+if barstate.isconfirmed and not na(qgl)
+    qgp := qgo
+    qgo := qgl
+    qgs := false
+    qgt := false
+    if qac and qaf
+        string qgv = na(qgp) ? "iSL" : qgl > qgp ? "iHL" : "iLL"
+        qaB(bar_index - qbp, qgl, qgv, true, true)
+bool qgw = barstate.isconfirmed and not na(qgm) and not qgq and high > qgm
+bool qgx = barstate.isconfirmed and not na(qgm) and not qgr and close > qgm
+bool qgy = barstate.isconfirmed and not na(qgo) and not qgs and low < qgo
+bool qgz = barstate.isconfirmed and not na(qgo) and not qgt and close < qgo
+int qgA = qbW
+bool qb2 = qgw and qgy
+bool qgB = qgw and not qb2
+bool qgC = qgy and not qb2
+if qgw
+    qgq := true
+    if qgB
+        if qgA != -1
+            array.push(qf9, bar_index)
+            if array.size(qf9) > qar
+                array.shift(qf9)
+        if qac and qag and (qai or qgA != -1)
+            string qgD = qgA == -1 ? "Internal wick CHoCH ↑" : "Internal wick BOS ↑"
+            qaB(bar_index, high, qgD, true, false)
+        qbW := 1
+if qgx
+    if qgA != -1
+        array.push(qf9, bar_index)
+        if array.size(qf9) > qar
+            array.shift(qf9)
+    qgr := true
+    if qac and qah and (qai or qgA != -1)
+        string qgD = qgA == -1 ? "Internal close CHoCH ↑" : "Internal close BOS ↑"
+        qaB(bar_index, high, qgD, true, false)
+    qbW := 1
+if qgy
+    qgs := true
+    if qgC
+        if qgA != 1
+            array.push(qga, bar_index)
+            if array.size(qga) > qar
+                array.shift(qga)
+        if qac and qag and (qai or qgA != 1)
+            string qgD = qgA == 1 ? "Internal wick CHoCH ↓" : "Internal wick BOS ↓"
+            qaB(bar_index, low, qgD, false, false)
+        qbW := -1
+if qgz
+    if qgA != 1
+        array.push(qga, bar_index)
+        if array.size(qga) > qar
+            array.shift(qga)
+    qgt := true
+    if qac and qah and (qai or qgA != 1)
+        string qgD = qgA == 1 ? "Internal close CHoCH ↓" : "Internal close BOS ↓"
+        qaB(bar_index, low, qgD, false, false)
+    qbW := -1
+if qb2 and qac and qag
+    qaB(bar_index, high, "Internal two-sided wick break · ambiguous", false, false)
+string qgE = "05 · Breaker Blocks"
+bool qgF = input.bool(true, "Show breaker blocks", group=qgE)
+string qgG = input.string("Automatic (recommended)", "Origin selection", options=["Automatic (recommended)", "Full range only", "Last opposing candle only", "Both"], group=qgE, tooltip="Automatic uses the full swing-origin candle unless its range exceeds the configured maximum, then falls back to the last opposing candle.")
+string qgH = input.string("Percent", "Maximum origin range measured in", options=["Percent", "Ticks"], group=qgE)
+float qgI = input.float(0.35, "Maximum origin range", minval=0.01, step=0.01, group=qgE)
+int qgJ = input.int(120, "Maximum impulse bars to search", minval=10, maxval=500, group=qgE)
+int qgK = input.int(30, "Maximum tracked breaker blocks", minval=5, maxval=80, group=qgE)
+int qgL = input.int(500, "Expire unbroken origins after bars", minval=20, maxval=5000, group=qgE)
+int qgM = input.int(150, "Expire broken blocks without retest after bars", minval=5, maxval=2000, group=qgE)
+int qgN = input.int(100, "Expire retest setups without resolution after bars", minval=5, maxval=2000, group=qgE)
+bool qgO = input.bool(true, "Invalidate if price reclaims the far block boundary", group=qgE)
+string qgP = input.string("Wick", "Block boundary break rule", options=["Wick", "Close"], group=qgE)
+bool qgQ = input.bool(true, "Show block lifecycle labels", group=qgE)
+string qgR = "06 · Causal Mitigation Blocks"
+bool qgS = input.bool(true, "Show causal mitigation blocks", group=qgR)
+int qgT = input.int(20, "Maximum active mitigation blocks", minval=5, maxval=20, group=qgR, tooltip="Box budget is shared with breaker and FVG boxes; the maximum is capped at 20.")
+int qgU = input.int(80, "Maximum pending target retests", minval=5, maxval=80, group=qgR)
+int qgV = input.int(1000, "Stored confirmed source pivots", minval=50, maxval=1000, group=qgR)
+int qgW = input.int(500, "Maximum origin-to-target impulse bars", minval=20, maxval=2000, group=qgR)
+int qgX = input.int(300, "Expire unmitigated source blocks after bars", minval=20, maxval=5000, group=qgR)
+var int qgY = na
+var int qgZ = na
+var bool qg0 = false
+var bool qg1 = false
+var array<box> qg2 = array.new<box>()
+var array<int> qg3 = array.new<int>()
+var int qg4 = 1
+var array<float> qg5 = array.new<float>()
+var array<float> qg6 = array.new<float>()
+var array<int> qg7 = array.new<int>()       
+var array<int> qg8 = array.new<int>()        
+var array<int> qg9 = array.new<int>()
+var array<int> qha = array.new<int>()
+var array<int> qhb = array.new<int>()
+var array<float> qhc = array.new<float>()
+var array<float> qhd = array.new<float>()
+var array<bool> qhe = array.new<bool>()
+var array<int> qhf = array.new<int>()
+var array<int> qhg = array.new<int>()
+var array<float> qhh = array.new<float>()
+var array<float> qhi = array.new<float>()
+var array<int> qhj = array.new<int>()
+var array<string> qhk = array.new<string>()
+var array<int> qhl = array.new<int>()
+var array<int> qhm = array.new<int>()
+var array<int> qhn = array.new<int>()
+var array<int> qho = array.new<int>()
+var array<box> qhp = array.new<box>()
+var array<int> qhq = array.new<int>()
+var array<int> qhr = array.new<int>()
+var array<string> qhs = array.new<string>()
+var array<int> qht = array.new<int>()
+var array<int> qhu = array.new<int>()
+var array<float> qhv = array.new<float>()
+var array<float> qhw = array.new<float>()
+var array<int> qhx = array.new<int>()
+var array<int> qhy = array.new<int>()
+var array<int> qhz = array.new<int>() 
+var int qhA = 1
+bool qhB = false
+bool qhC = false
+bool qhD = false
+bool qhE = false
+bool qhF = false
+bool qhG = false
+string qhH = "07 · Liquidity References & Sweeps"
+string qhI = input.string("Standard (recommended)", "Session profile", options=["Standard (recommended)", "Custom"], group=qhH, tooltip="Select Standard to restore the default sessions and IANA time zones. Custom unlocks your own session times, days and time zones.")
+bool qhJ = input.bool(true, "Show liquidity reference lines", group=qhH)
+bool qhK = input.bool(true, "Show actionable liquidity-grab zones", group=qhH)
+float qhL = input.float(0.50, "Sweep-zone mitigation depth", minval=0.10, maxval=0.90, step=0.05, group=qhH)
+bool qhM = input.bool(true, "Show liquidity reference labels", group=qhH)
+bool qhN = input.bool(true, "Hide consumed reference lines", group=qhH)
+bool qhO = input.bool(true, "Previous day high / low", group=qhH)
+bool qhP = input.bool(true, "Previous week high / low", group=qhH)
+bool qhQ = input.bool(true, "Previous month high / low", group=qhH)
+bool qhR = input.bool(true, "52-week high / low", group=qhH)
+bool qhS = input.bool(true, "Intermediate-term swing highs / lows", group=qhH)
+int qhT = input.int(20, "Intermediate-term pivot length", minval=5, maxval=100, group=qhH)
+bool qhU = input.bool(true, "Long-term swing highs / lows", group=qhH)
+int qhV = input.int(50, "Long-term pivot length", minval=10, maxval=200, group=qhH)
+bool qhW = input.bool(true, "Session opening prices", group=qhH)
+bool qhX = input.bool(true, "Completed session highs / lows", group=qhH)
+bool qhY = input.bool(true, "London / New York overlap", group=qhH)
+string qhZ = input.string("1234567", "Custom session days", group=qhH, tooltip="Pine day digits: 1=Sunday through 7=Saturday.")
+string qh0 = input.session("0000-0900", "Custom Asia hours", group=qhH)
+string qh1 = input.string("Asia/Tokyo", "Custom Asia IANA time zone", group=qhH)
+string qh2 = input.session("0800-1700", "Custom London hours", group=qhH)
+string qh3 = input.string("Europe/London", "Custom London IANA time zone", group=qhH)
+string qh4 = input.session("0800-1700", "Custom New York hours", group=qhH)
+string qh5 = input.string("America/New_York", "Custom New York IANA time zone", group=qhH)
+int qh6 = input.int(150, "Maximum tracked liquidity references", minval=20, maxval=200, group=qhH)
+bool qh7 = input.bool(true, "Detect equal-high / equal-low pools", group=qhH)
+string qh8 = input.string("Context only", "Equal-pool term classification", options=["Context only", "Intermediate", "Long-term"], group=qhH, tooltip="By default equal pools are contextual. Promote them only when their timeframe and importance justify using them as parent setup anchors.")
+string qh9 = input.string("ATR fraction", "Equal-pool price tolerance", options=["ATR fraction", "Ticks"], group=qhH)
+float qia = input.float(0.10, "Equal-pool ATR tolerance", minval=0.01, maxval=1.0, step=0.01, group=qhH)
+int qib = input.int(10, "Equal-pool tick tolerance", minval=1, maxval=10000, group=qhH)
+int qic = input.int(500, "Equal-pool pivot lookback bars", minval=20, maxval=5000, group=qhH)
+bool qid = input.bool(false, "Enable custom reference 1", group=qhH, inline="c1")
+float qie = input.qeU(0.0, "Price 1", group=qhH, inline="c1")
+string qif = input.string("Low", "Custom 1 direction", options=["High", "Low", "Open"], group=qhH)
+string qig = input.string("Context only", "Custom 1 term class", options=["Context only", "Intermediate", "Long-term"], group=qhH)
+string qih = input.string("Custom 1", "Custom 1 label", group=qhH)
+bool qii = input.bool(false, "Enable custom reference 2", group=qhH, inline="c2")
+float qij = input.qeU(0.0, "Price 2", group=qhH, inline="c2")
+string qik = input.string("High", "Custom 2 direction", options=["High", "Low", "Open"], group=qhH)
+string qil = input.string("Context only", "Custom 2 term class", options=["Context only", "Intermediate", "Long-term"], group=qhH)
+string qim = input.string("Custom 2", "Custom 2 label", group=qhH)
+bool qin = input.bool(false, "Enable custom reference 3", group=qhH, inline="c3")
+float qio = input.qeU(0.0, "Price 3", group=qhH, inline="c3")
+string qip = input.string("Low", "Custom 3 direction", options=["High", "Low", "Open"], group=qhH)
+string qiq = input.string("Context only", "Custom 3 term class", options=["Context only", "Intermediate", "Long-term"], group=qhH)
+string qir = input.string("Custom 3", "Custom 3 label", group=qhH)
+bool qis = input.bool(false, "Enable custom reference 4", group=qhH, inline="c4")
+float qit = input.qeU(0.0, "Price 4", group=qhH, inline="c4")
+string qiu = input.string("High", "Custom 4 direction", options=["High", "Low", "Open"], group=qhH)
+string qiv = input.string("Context only", "Custom 4 term class", options=["Context only", "Intermediate", "Long-term"], group=qhH)
+string qiw = input.string("Custom 4", "Custom 4 label", group=qhH)
+int qix = input.int(50, "Maximum active actionable sweep zones", minval=5, maxval=50, group=qhH)
+int qiy = input.int(300, "Expire actionable sweep zones after bars", minval=20, maxval=5000, group=qhH)
+int qiz = input.int(20, "Maximum bars for sweep displacement / BOS follow-through", minval=1, maxval=200, group=qhH)
+float qiA = input.float(1.0, "Displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=qhH)
+float qiB = input.float(0.65, "Minimum candle body / range", minval=0.1, maxval=1.0, step=0.05, group=qhH)
+string qiC = "08 · Lower-timeframe entry confirmation"
+bool qiD = input.bool(true, "Enable LTF entry scanner 1", group=qiC, inline="entry1")
+string qiE = input.timeframe("1", "Timeframe 1", group=qiC, inline="entry1", tooltip="Each enabled scanner independently evaluates its own lower-timeframe structure. The selected timeframe must be strictly lower than the chart timeframe. Slot 1 defaults to 1m; slots 2–3 default to 2m–3m and are disabled until enabled.")
+bool qiF = input.bool(false, "Enable LTF entry scanner 2", group=qiC, inline="entry2")
+string qiG = input.timeframe("2", "Timeframe 2", group=qiC, inline="entry2")
+bool qiH = input.bool(false, "Enable LTF entry scanner 3", group=qiC, inline="entry3")
+string qiI = input.timeframe("3", "Timeframe 3", group=qiC, inline="entry3")
+int qiJ = input.int(2, "Short-term pivot length", minval=1, maxval=10, group=qiC)
+int qiK = input.int(200, "Maximum short-term liquidity sweep age", minval=10, maxval=2000, group=qiC)
+int qiL = input.int(1200, "Maximum lower-timeframe bars per parent setup", minval=100, maxval=5000, group=qiC)
+bool qiM = input.bool(true, "Show lower-timeframe confirmation labels", group=qiC)
+float qiN = input.float(1.0, "Lower-timeframe displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=qiC)
+float qiO = input.float(0.65, "Lower-timeframe minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=qiC)
+float qiP = input.float(2.0, "Maximum preferred entry stop distance (LTF ATR)", minval=0.25, maxval=10.0, step=0.25, group=qiC)
+float qiQ = input.float(8.0, "Maximum stop loss (pips FX / ticks otherwise)", minval=0.5, maxval=100.0, step=0.5, group=qiC, tooltip="Default 8 pips for Forex majors. Applied as a hard maximum to every LTF entry plan; configurable. Non-Forex symbols use minimum ticks.")
+bool qiR = input.bool(true, "Draw LTF entry / stop / target levels", group=qiC)
+int qiS = input.int(15, "Maximum retained LTF trade plans", minval=1, maxval=15, group=qiC, tooltip="Each plan uses four lines. Together with up to 200 liquidity-reference lines, the line budget remains at or below 260 of 300.")
+string qiT = "08A · Higher-timeframe directional regime"
+bool qiU = input.bool(true, "Apply strong HTF bias filter", group=qiT, tooltip="A strong HTF trend favours aligned continuation setups. Countertrend setups require an HTF liquidity sweep, a subsequent opposing BOS/CHoCH, and subsequent strong displacement. Countertrend setups are labelled scalp-only. Enable multiple independent bias timeframes; all enabled slots must agree before a strong direction is declared.")
+bool qiV = input.bool(true, "Enable HTF bias slot 1", group=qiT, inline="hb1")
+string qiW = input.timeframe("240", "Timeframe 1", group=qiT, inline="hb1")
+bool qiX = input.bool(false, "Enable HTF bias slot 2", group=qiT, inline="hb2")
+string qiY = input.timeframe("D", "Timeframe 2", group=qiT, inline="hb2")
+bool qiZ = input.bool(false, "Enable HTF bias slot 3", group=qiT, inline="hb3")
+string qi0 = input.timeframe("W", "Timeframe 3", group=qiT, inline="hb3")
+int qi1 = input.int(3, "HTF bias swing pivot length", minval=1, maxval=20, group=qiT)
+int qi2 = input.int(12, "HTF evidence lookback (HTF bars)", minval=2, maxval=100, group=qiT)
+float qi3 = input.float(1.0, "HTF displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=qiT)
+float qi4 = input.float(0.65, "HTF minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=qiT)
+bool qi5 = input.bool(true, "Allow exceptional countertrend scalp setups", group=qiT, tooltip="When disabled, all setups against an established strong HTF regime are rejected, even if reversal evidence is present.")
+bool qi6 = input.bool(true, "Show HTF acceptance / rejection diagnostics", group=qiT, tooltip="Annotates aligned continuation, neutral acceptance, scalp-only countertrend acceptance and HTF-gate rejection reasons.")
+float qi7 = input.float(1.5, "Countertrend stop buffer (pips for FX / ticks otherwise)", minval=0.5, maxval=10.0, step=0.5, group=qiT, tooltip="For Forex symbols this is measured in pips; 1–2 pips is the recommended starting range for major pairs. For non-Forex symbols it is measured in minimum ticks. The stop is placed beyond the protected LTF second pivot.")
+float qi8 = input.float(10.0, "Minimum continuation final target (R)", minval=1.0, maxval=50.0, step=0.5, group=qiC, tooltip="Non-countertrend final liquidity exits must be at least this many times initial risk. Default 10R.")
+float qi9 = input.float(20.0, "Maximum continuation final target (R)", minval=1.0, maxval=100.0, step=0.5, group=qiC, tooltip="Non-countertrend final liquidity exits must be no farther than this R multiple. Default 20R. The nearest active opposing liquidity level in this range is selected.")
+string qja = "09 · Higher-timeframe liquidity projection"
+int qjb = input.int(3, "Shared HTF swing pivot length", minval=1, maxval=20, group=qja, tooltip="Shared by HTF liquidity and structure pivots. Internal HTF pivot length is max(1, floor(length / 2)).")
+bool qjc = input.bool(true, "Track HTF 1", group=qja, inline="htf1")
+string qjd = input.timeframe("240", "Timeframe 1", group=qja, inline="htf1")
+bool qje = input.bool(true, "Show HTF 1 lines", group=qja)
+string qjf = input.string("Context only", "HTF 1 term class", options=["Context only", "Intermediate", "Long-term"], group=qja)
+bool qjg = input.bool(true, "Track HTF 2", group=qja, inline="htf2")
+string qjh = input.timeframe("D", "Timeframe 2", group=qja, inline="htf2")
+bool qji = input.bool(true, "Show HTF 2 lines", group=qja)
+string qjj = input.string("Context only", "HTF 2 term class", options=["Context only", "Intermediate", "Long-term"], group=qja)
+bool qjk = input.bool(false, "Track HTF 3", group=qja, inline="htf3")
+string qjl = input.timeframe("W", "Timeframe 3", group=qja, inline="htf3")
+bool qjm = input.bool(true, "Show HTF 3 lines", group=qja)
+string qjn = input.string("Context only", "HTF 3 term class", options=["Context only", "Intermediate", "Long-term"], group=qja)
+bool qjo = input.bool(true, "Show HTF 4 lines", group=qja)
+bool qjp = input.bool(true, "Show HTF 5 lines", group=qja)
+string qjq = "10 · Higher-timeframe structure projection"
+bool qjr = input.bool(true, "Track HTF 1 structure", group=qjq, inline="hs1")
+bool qjs = input.bool(true, "Pivot labels", group=qjq, inline="hs1")
+bool qjt = input.bool(true, "BOS/CHoCH labels", group=qjq)
+bool qju = input.bool(true, "Track HTF 2 structure", group=qjq, inline="hs2")
+bool qjv = input.bool(true, "Pivot labels", group=qjq, inline="hs2")
+bool qjw = input.bool(true, "BOS/CHoCH labels", group=qjq)
+bool qjx = input.bool(false, "Track HTF 3 structure", group=qjq, inline="hs3")
+bool qjy = input.bool(true, "Pivot labels", group=qjq, inline="hs3")
+bool qjz = input.bool(true, "BOS/CHoCH labels", group=qjq)
+bool qjA = input.bool(false, "Track HTF 4 structure", group=qjq, inline="hs4")
+bool qjB = input.bool(true, "Pivot labels", group=qjq, inline="hs4")
+bool qjC = input.bool(true, "BOS/CHoCH labels", group=qjq)
+bool qjD = input.bool(false, "Track HTF 5 structure", group=qjq, inline="hs5")
+bool qjE = input.bool(true, "Pivot labels", group=qjq, inline="hs5")
+bool qjF = input.bool(true, "BOS/CHoCH labels", group=qjq)
+bool qjG = input.bool(true, "Enable confirmed HTF structure alert() events", group=qjq, tooltip="Create a TradingView alert using Any alert() function call. Messages are emitted at the host chart bar close after the confirmed HTF event becomes available.")
+string qjH = "11 · Higher-timeframe FVG projection"
+bool qjI = input.bool(true, "Track HTF 1 FVGs", group=qjH, inline="hf1")
+bool qjJ = input.bool(true, "Show zones", group=qjH, inline="hf1")
+bool qjK = input.bool(true, "Track HTF 2 FVGs", group=qjH, inline="hf2")
+bool qjL = input.bool(true, "Show zones", group=qjH, inline="hf2")
+bool qjM = input.bool(false, "Track HTF 3 FVGs", group=qjH, inline="hf3")
+bool qjN = input.bool(true, "Show zones", group=qjH, inline="hf3")
+bool qjO = input.bool(false, "Track HTF 4 FVGs", group=qjH, inline="hf4")
+bool qjP = input.bool(true, "Show zones", group=qjH, inline="hf4")
+bool qjQ = input.bool(false, "Track HTF 5 FVGs", group=qjH, inline="hf5")
+bool qjR = input.bool(true, "Show zones", group=qjH, inline="hf5")
+bool qjS = input.bool(true, "Show FVG lifecycle labels", group=qjH)
+bool qjT = input.bool(true, "Enable confirmed HTF FVG alert() events", group=qjH, tooltip="Uses Any alert() function call. FVG creation and midpoint mitigation are reported only after the host chart bar confirms.")
+int qjU = input.int(30, "Maximum active HTF FVG zones (all slots)", minval=5, maxval=60, group=qjH, tooltip="One combined cap across all five HTF slots. Oldest active HTF FVG is evicted first.")
+string qjV = "12 · Lower-timeframe parent-leg FVG projection"
+bool qjW = input.bool(true, "Track LTF projection slot 1", group=qjV, inline="lp1")
+string qjX = input.timeframe("1", "Timeframe 1", group=qjV, inline="lp1")
+bool qjY = input.bool(true, "Show slot 1", group=qjV)
+bool qjZ = input.bool(true, "Track LTF projection slot 2", group=qjV, inline="lp2")
+string qj0 = input.timeframe("3", "Timeframe 2", group=qjV, inline="lp2")
+bool qj1 = input.bool(true, "Show slot 2", group=qjV)
+bool qj2 = input.bool(false, "Track LTF projection slot 3", group=qjV, inline="lp3")
+string qj3 = input.timeframe("5", "Timeframe 3", group=qjV, inline="lp3")
+bool qj4 = input.bool(true, "Show slot 3", group=qjV)
+int qj5 = input.int(100, "Maximum retained source FVG candidates per slot", minval=20, maxval=300, group=qjV, tooltip="Bounded pre-association source ledger. Oldest candidates are evicted first. TradingView lower-timeframe intrabar availability is plan-limited; the 100,000-bar request setting is not a guarantee of complete history.")
+int qj6 = input.int(15, "Maximum active projected LTF FVG zones (all slots)", minval=5, maxval=30, group=qjV, tooltip="One combined cap across all five projection slots. Oldest active projected zone is evicted first.")
+bool qj7 = input.bool(true, "Enable projected LTF FVG alert() events", group=qjV, tooltip="Uses Any alert() function call. Creation and midpoint mitigation are reported at confirmed host-chart bar close.")
+bool qj8 = not na(timeframe.in_seconds(qiE)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(qiE) < timeframe.in_seconds(timeframe.period)
+bool qj9 = qiD and qj8
+bool qka = not na(timeframe.in_seconds(qiG)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(qiG) < timeframe.in_seconds(timeframe.period)
+bool qkb = not na(timeframe.in_seconds(qiI)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(qiI) < timeframe.in_seconds(timeframe.period)
+bool qkc = qiF and qiD and qj8 and timeframe.in_seconds(qiG) == timeframe.in_seconds(qiE)
+bool qkd = qiH and ((qiD and qj8 and timeframe.in_seconds(qiI) == timeframe.in_seconds(qiE)) or (qiF and qka and timeframe.in_seconds(qiI) == timeframe.in_seconds(qiG)))
+bool qke = qiF and qka and not qkc
+bool qkf = qiH and qkb and not qkd
+string qkg = qj9 ? qiE : timeframe.period
+string qkh = qke ? qiG : timeframe.period
+string qki = qkf ? qiI : timeframe.period
+[qkj, qkk, qkl, qkm, qkn, qko] = request.security_lower_tf(syminfo.tickerid, qkg, [time, open, high, low, close, ta.qcw(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[qkp, qkq, qkr, qks, qkt, qku] = request.security_lower_tf(syminfo.tickerid, qkh, [time, open, high, low, close, ta.qcw(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[qkv, qkw, qkx, qky, qkz, qkA] = request.security_lower_tf(syminfo.tickerid, qki, [time, open, high, low, close, ta.qcw(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+bool qkB = not na(timeframe.in_seconds(qjX)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(qjX) < timeframe.in_seconds(timeframe.period)
+string qkC = qjW and qkB ? qjX : timeframe.period
+bool qkD = not na(timeframe.in_seconds(qj0)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(qj0) < timeframe.in_seconds(timeframe.period)
+string qkE = qjZ and qkD ? qj0 : timeframe.period
+bool qkF = not na(timeframe.in_seconds(qj3)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(qj3) < timeframe.in_seconds(timeframe.period)
+string qkG = qj2 and qkF ? qj3 : timeframe.period
+[qkH, qkI, qkJ, qkK, qkL, qkM, qkN] = request.security_lower_tf(syminfo.tickerid, qkC, [time, time_close, open, high, low, close, ta.qcw(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[qkO, qkP, qkQ, qkR, qkS, qkT, qkU] = request.security_lower_tf(syminfo.tickerid, qkE, [time, time_close, open, high, low, close, ta.qcw(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[qkV, qkW, qkX, qkY, qkZ, qk0, qk1] = request.security_lower_tf(syminfo.tickerid, qkG, [time, time_close, open, high, low, close, ta.qcw(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+var array<int> qk2 = array.new<int>(1, na)
+var array<int> qk3 = array.new<int>()
+var array<int> qk4 = array.new<int>()
+var array<float> qk5 = array.new<float>()
+var array<float> qk6 = array.new<float>()
+var array<int> qk7 = array.new<int>()
+var array<float> qk8 = array.new<float>()
+var array<float> qk9 = array.new<float>()
+var array<float> qla = array.new<float>()
+var array<int> qlb = array.new<int>()
+var array<int> qlc = array.new<int>()
+var array<bool> qld = array.new<bool>()
+var array<int> qle = array.new<int>(1, na)
+var array<int> qlf = array.new<int>()
+var array<int> qlg = array.new<int>()
+var array<float> qlh = array.new<float>()
+var array<float> qli = array.new<float>()
+var array<int> qlj = array.new<int>()
+var array<float> qlk = array.new<float>()
+var array<float> qll = array.new<float>()
+var array<float> qlm = array.new<float>()
+var array<int> qln = array.new<int>()
+var array<int> qlo = array.new<int>()
+var array<bool> qlp = array.new<bool>()
+var array<int> qlq = array.new<int>(1, na)
+var array<int> qlr = array.new<int>()
+var array<int> qls = array.new<int>()
+var array<float> qlt = array.new<float>()
+var array<float> qlu = array.new<float>()
+var array<int> qlv = array.new<int>()
+var array<float> qlw = array.new<float>()
+var array<float> qlx = array.new<float>()
+var array<float> qly = array.new<float>()
+var array<int> qlz = array.new<int>()
+var array<int> qlA = array.new<int>()
+var array<bool> qlB = array.new<bool>()
+var bool qlC = false
+var int qlD = 0
+var int qlE = na
+var float qlF = na
+var float qlG = na
+var bool qlH = false
+var bool qlI = false
+var bool qlJ = false
+var bool qlK = false
+var array<int> qlL = array.new<int>()
+var array<int> qlM = array.new<int>()
+var int qlN = 0
+var array<float> qlO = array.new<float>()
+var array<float> qlP = array.new<float>()
+var array<float> qlQ = array.new<float>()
+var array<float> qlR = array.new<float>()
+var array<float> qlS = array.new<float>()
+var array<int> qlT = array.new<int>()
+var array<int> qlU = array.new<int>()
+var array<int> qlV = array.new<int>()
+var array<float> qlW = array.new<float>()
+var array<int> qlX = array.new<int>()
+var array<int> qlY = array.new<int>()
+var array<int> qlZ = array.new<int>()
+var array<int> ql0 = array.new<int>()
+var array<int> ql1 = array.new<int>()
+var int ql2 = na
+var array<int> ql3 = array.new<int>()
+var array<float> ql4 = array.new<float>()
+var array<float> ql5 = array.new<float>()
+var array<int> ql6 = array.new<int>()
+var array<float> ql7 = array.new<float>()
+var array<float> ql8 = array.new<float>()
+var bool ql9 = false
+var int qma = 0
+var int qmb = na
+var float qmc = na
+var float qmd = na
+var bool qme = false
+var bool qmf = false
+var bool qmg = false
+var bool qmh = false
+var array<int> qmi = array.new<int>()
+var array<int> qmj = array.new<int>()
+var int qmk = 0
+var array<float> qml = array.new<float>()
+var array<float> qmm = array.new<float>()
+var array<float> qmn = array.new<float>()
+var array<float> qmo = array.new<float>()
+var array<float> qmp = array.new<float>()
+var array<int> qmq = array.new<int>()
+var array<int> qmr = array.new<int>()
+var array<int> qms = array.new<int>()
+var array<float> qmt = array.new<float>()
+var array<int> qmu = array.new<int>()
+var array<int> qmv = array.new<int>()
+var array<int> qmw = array.new<int>()
+var array<int> qmx = array.new<int>()
+var array<int> qmy = array.new<int>()
+var int qmz = na
+var array<int> qmA = array.new<int>()
+var array<float> qmB = array.new<float>()
+var array<float> qmC = array.new<float>()
+var array<int> qmD = array.new<int>()
+var array<float> qmE = array.new<float>()
+var array<float> qmF = array.new<float>()
+float qmG = ta.pivothigh(high, qhT, qhT)
+float qmH = ta.pivotlow(low, qhT, qhT)
+float qmI = ta.pivothigh(high, qhV, qhV)
+float qmJ = ta.pivotlow(low, qhV, qhV)
+string qmK = qhI == "Standard (recommended)" ? "1234567" : qhZ
+string qmL = qhI == "Standard (recommended)" ? "0000-0900" : qh0
+string qmM = qhI == "Standard (recommended)" ? "Asia/Tokyo" : qh1
+string qmN = qhI == "Standard (recommended)" ? "0800-1700" : qh2
+string qmO = qhI == "Standard (recommended)" ? "Europe/London" : qh3
+string qmP = qhI == "Standard (recommended)" ? "0800-1700" : qh4
+string qmQ = qhI == "Standard (recommended)" ? "America/New_York" : qh5
+var array<line> qmR = array.new<line>()
+var array<line> qmS = array.new<line>()
+var array<line> qmT = array.new<line>()
+var array<line> qmU = array.new<line>()
+var array<line> qmV = array.new<line>()
+var array<int> qmW = array.new<int>()
+var array<float> qmX = array.new<float>()
+var array<int> qmY = array.new<int>() 
+var array<string> qmZ = array.new<string>()
+var array<string> qm0 = array.new<string>()
+var array<int> qm1 = array.new<int>() 
+var array<int> qm2 = array.new<int>()
+var int qm3 = 1
+var int qm4 = na
+var int qm5 = na
+var int qm6 = na
+var int qm7 = na
+var int qm8 = na
+var int qm9 = na
+var int qna = na
+var int qnb = na
+var int qnc = na
+var int qnd = na
+var int qne = na
+var int qnf = na
+var int qng = na
+var int qnh = na
+var int qni = na
+var int qnj = na
+var int qnk = na
+var int qnl = na
+var int qnm = na
+var int qnn = na
+var int qno = na
+var int qnp = na
+var int qnq = na
+var int qnr = na
+var int qns = na
+var int qnt = na
+var int qnu = na
+var int qnv = na
+var int qnw = na
+var int qnx = na
+var int qny = na
+var int qnz = na
+var int qnA = na
+var int qnB = na
+var int qnC = na
+var int qnD = na
+var int qnE = na
+var int qnF = na
+var int qnG = na
+var int qnH = na
+var int qnI = 1
+var array<box> qnJ = array.new<box>()
+var array<int> qnK = array.new<int>()
+var array<int> qnL = array.new<int>()
+var array<int> qnM = array.new<int>()
+var array<float> qnN = array.new<float>()
+var array<float> qnO = array.new<float>()
+var array<float> qnP = array.new<float>()
+var array<int> qnQ = array.new<int>()
+var array<int> qnR = array.new<int>()
+bool qnS = false
+string qnT = ""
+var array<box> qnU = array.new<box>()
+var array<int> qnV = array.new<int>()
+var array<int> qnW = array.new<int>()
+var array<string> qnX = array.new<string>()
+var array<int> qnY = array.new<int>()
+var array<float> qnZ = array.new<float>()
+var array<float> qn0 = array.new<float>()
+var array<int> qn1 = array.new<int>()
+var array<int> qn2 = array.new<int>() 
+var array<bool> qn3 = array.new<bool>()
+var int qn4 = 1
+bool qn5 = false
+bool qn6 = false
+bool qn7 = false
+bool qn8 = false
+bool qn9 = false
+bool qoa = false
+bool qob = false
+bool qoc = false
+bool qod = false
+bool qoe = false
+bool qof = false
+bool qog = timeframe.in_seconds(timeframe.period) <= timeframe.in_seconds("D")
+bool qoh = timeframe.in_seconds(timeframe.period) <= timeframe.in_seconds("W")
+bool qoi = timeframe.in_seconds(timeframe.period) <= timeframe.in_seconds("M")
+float qoj = request.security(syminfo.tickerid, "D", high[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float qok = request.security(syminfo.tickerid, "D", low[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float qol = request.security(syminfo.tickerid, "W", high[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float qom = request.security(syminfo.tickerid, "W", low[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float qon = request.security(syminfo.tickerid, "M", high[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float qoo = request.security(syminfo.tickerid, "M", low[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float qop = request.security(syminfo.tickerid, "W", ta.highest(high[1], 52), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float qoq = request.security(syminfo.tickerid, "W", ta.lowest(low[1], 52), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+bool qor = not na(timeframe.in_seconds(qiW)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(qiW) > timeframe.in_seconds(timeframe.period)
+bool qos = not na(timeframe.in_seconds(qiY)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(qiY) > timeframe.in_seconds(timeframe.period)
+bool qot = not na(timeframe.in_seconds(qi0)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(qi0) > timeframe.in_seconds(timeframe.period)
+bool qou = false
+bool qov = qiX and ((qiV and qor and timeframe.in_seconds(qiY) == timeframe.in_seconds(qiW)))
+bool qow = qiZ and ((qiV and qor and timeframe.in_seconds(qi0) == timeframe.in_seconds(qiW)) or (qiX and qos and timeframe.in_seconds(qi0) == timeframe.in_seconds(qiY)))
+bool qox = (not qiV or qor) and (not qiX or (qos and not qov)) and (not qiZ or (qot and not qow)) and (qiV or qiX or qiZ)
+qoy(qAZ qoz, bool qoA, string qoB, int qoC, array<int> qoD, array<float> qoE, array<float> qoF, array<float> qoG, array<float> qoH, array<float> qoI) =>
+    if barstate.isconfirmed and qoA and array.size(qoD) > 0
+        if qoz.qaQ != 0
+            bool qoJ = false
+            bool qoK = false
+            if array.size(qxc) > 0
+                for qoL = 0 to array.size(qxc) - 1
+                    if array.get(qxc, qoL) == qoz.qBV
+                        qoJ := true
+                        int qoM = array.get(qxr, qoL)
+                        qoK := qoM == 2 or qoM == 3
+            if not qoJ or qoK
+                qoz.qaQ := 0
+                qoz.quA := na
+                qoz.qba := na
+                qoz.qBV := na
+        for qoN = 0 to array.size(qoD) - 1
+            int qoO = array.get(qoD, qoN)
+            if na(qoz.qBn) or qoO > qoz.qBn
+                float qoP = array.get(qoE, qoN)
+                float qoQ = array.get(qoF, qoN)
+                float qoR = array.get(qoG, qoN)
+                float qoS = array.get(qoH, qoN)
+                float qoT = array.get(qoI, qoN)
+                qoz.qBn := qoO
+                if qoz.qaQ == 0 and array.size(qxc) > 0
+                    for qoL = array.size(qxc) - 1 to 0 by -1
+                        if qoz.qaQ == 0
+                            int qoM = array.get(qxr, qoL)
+                            int qoU = array.get(qxq, qoL)
+                            int qoV = array.get(qxp, qoL)
+                            bool qoW = qoM == 1 and qoU == bar_index and qoV < bar_index
+                            float qoX = array.get(qxn, qoL)
+                            float qoY = array.get(qxo, qoL)
+                            bool qoZ = qoR <= qoX and qoQ >= qoY
+                            int qo0 = array.get(qxc, qoL)
+                            if qoW and qoZ and qo0 != qoz.qBL
+                                qoz.qaQ := array.get(qxm, qoL)
+                                qoz.quA := array.get(qxe, qoL)
+                                qoz.qba := array.get(qxd, qoL)
+                                qoz.qBV := qo0
+                                qoz.qBW := array.get(qxf, qoL)
+                                qoz.qBX := array.get(qxg, qoL)
+                                qoz.qBS := qoX
+                                qoz.qBT := qoY
+                                float qo1 = array.get(qxh, qoL)
+                                qoz.qBU := not na(qo1) ? qo1 : (qoz.qaQ == 1 ? qoY : qoX)
+                                qoz.qBY := 0
+                                qoz.qBl := false
+                                qoz.qBs := false
+                                qoz.qBt := false
+                                array.clear(qoz.qBu)
+                                array.clear(qoz.qBv)
+                                array.clear(qoz.qBM)
+                                array.clear(qoz.qBN)
+                                array.clear(qoz.qBO)
+                                array.clear(qoz.qBP)
+                                array.clear(qoz.qBQ)
+                                array.clear(qoz.qBR)
+                                qoz.qBo := na
+                                qoz.qBp := na
+                                qoz.qBq := false
+                                qoz.qBr := false
+                                qoz.qBw := 0
+                                qoz.qBm := 0
+                                array.clear(qoz.qBx)
+                                array.clear(qoz.qBy)
+                                array.clear(qoz.qBz)
+                                array.clear(qoz.qBA)
+                                array.clear(qoz.qBB)
+                                array.clear(qoz.qBC)
+                                array.clear(qoz.qBD)
+                                array.clear(qoz.qBE)
+                                array.clear(qoz.qBF)
+                                array.clear(qoz.qBG)
+                                array.clear(qoz.qBH)
+                                array.clear(qoz.qBI)
+                                array.clear(qoz.qBJ)
+                                array.clear(qoz.qBK)
+                                if qiM
+                                    qaB(bar_index, qoz.qaQ == 1 ? qoR : qoQ, "LTF scan armed · parent setup #" + str.tostring(qoz.qba) + " · parent OB #" + str.tostring(qoz.qBV) + " · sweep #" + str.tostring(qoz.quA), qoz.qaQ == 1, false)
+                if qoz.qaQ != 0 and not qoz.qBl
+                    qoz.qBm += 1
+                    qoz.qBY += 1
+                    array.push(qoz.qBx, qoQ)
+                    array.push(qoz.qBy, qoR)
+                    array.push(qoz.qBz, qoP)
+                    array.push(qoz.qBA, qoS)
+                    array.push(qoz.qBB, qoT)
+                    array.push(qoz.qBC, qoz.qBm)
+                    array.push(qoz.qBD, qoO)
+                    int qo2 = qiJ * 2 + 1
+                    while array.size(qoz.qBx) > qo2
+                        array.shift(qoz.qBx)
+                        array.shift(qoz.qBy)
+                        array.shift(qoz.qBz)
+                        array.shift(qoz.qBA)
+                        array.shift(qoz.qBB)
+                        array.shift(qoz.qBC)
+                        array.shift(qoz.qBD)
+                    bool qo3 = false
+                    bool qo4 = qoz.qaQ == 1 and not na(qoz.qBp) and not qoz.qBr and not qoz.qBt and qoR < qoz.qBp and qoS > qoz.qBp
+                    bool qo5 = qoz.qaQ == -1 and not na(qoz.qBo) and not qoz.qBq and not qoz.qBs and qoQ > qoz.qBo and qoS < qoz.qBo
+                    if qo4
+                        qoz.qBt := true
+                        array.push(qoz.qBu, qoz.qBm)
+                        while array.size(qoz.qBu) > 200
+                            array.shift(qoz.qBu)
+                    if qo5
+                        qoz.qBs := true
+                        array.push(qoz.qBv, qoz.qBm)
+                        while array.size(qoz.qBv) > 200
+                            array.shift(qoz.qBv)
+                    if array.size(qoz.qBM) > 0
+                        for qo6 = array.size(qoz.qBM) - 1 to 0 by -1
+                            int qo7 = array.get(qoz.qBM, qo6)
+                            float qo8 = array.get(qoz.qBN, qo6)
+                            bool qo9 = qoz.qBm > qo7 and qoR <= qo8
+                            if qo9
+                                array.remove(qoz.qBM, qo6)
+                                array.remove(qoz.qBN, qo6)
+                                array.remove(qoz.qBO, qo6)
+                    if array.size(qoz.qBP) > 0
+                        for qpa = array.size(qoz.qBP) - 1 to 0 by -1
+                            int qpb = array.get(qoz.qBP, qpa)
+                            float qpc = array.get(qoz.qBR, qpa)
+                            bool qpd = qoz.qBm > qpb and qoQ >= qpc
+                            if qpd
+                                array.remove(qoz.qBP, qpa)
+                                array.remove(qoz.qBQ, qpa)
+                                array.remove(qoz.qBR, qpa)
+                    float qpe = math.abs(qoS - qoP)
+                    float qpf = math.max(qoQ - qoR, syminfo.mintick)
+                    bool qpg = qoz.qaQ == 1 and qoS > qoP and not na(qoT) and qpe >= qoT * qiN and qpe / qpf >= qiO
+                    bool qph = qoz.qaQ == -1 and qoS < qoP and not na(qoT) and qoS < qoP and qpe >= qoT * qiN and qpe / qpf >= qiO
+                    bool qpi = false
+                    bool qpj = false
+                    float qpk = na
+                    float qpl = na
+                    if array.size(qoz.qBx) >= 3
+                        int qpm = array.size(qoz.qBx) - 3
+                        qpk := array.get(qoz.qBx, qpm)
+                        qpl := array.get(qoz.qBy, qpm)
+                        qpi := qoR > qpk
+                        qpj := qpl > qoQ
+                    if qoz.qaQ == 1 and (qpg or qpi)
+                        array.push(qoz.qBJ, qoz.qBm)
+                        while array.size(qoz.qBJ) > 50
+                            array.shift(qoz.qBJ)
+                        if qpi
+                            array.push(qoz.qBM, qoz.qBm)
+                            array.push(qoz.qBN, qoR)
+                            array.push(qoz.qBO, qpk)
+                            while array.size(qoz.qBM) > 200
+                                array.shift(qoz.qBM)
+                                array.shift(qoz.qBN)
+                                array.shift(qoz.qBO)
+                    if qoz.qaQ == -1 and (qph or qpj)
+                        array.push(qoz.qBK, qoz.qBm)
+                        while array.size(qoz.qBK) > 50
+                            array.shift(qoz.qBK)
+                        if qpj
+                            array.push(qoz.qBP, qoz.qBm)
+                            array.push(qoz.qBQ, qpl)
+                            array.push(qoz.qBR, qoQ)
+                            while array.size(qoz.qBP) > 200
+                                array.shift(qoz.qBP)
+                                array.shift(qoz.qBQ)
+                                array.shift(qoz.qBR)
+                    bool qpn = not na(qoz.qBo) and not qoz.qBq and qoS > qoz.qBo
+                    bool qpo = not na(qoz.qBp) and not qoz.qBr and qoS < qoz.qBp
+                    if qpn
+                        if qoz.qBw != -1
+                            array.push(qoz.qBH, qoz.qBm)
+                            while array.size(qoz.qBH) > 50
+                                array.shift(qoz.qBH)
+                        qoz.qBw := 1
+                        qoz.qBq := true
+                    if qpo
+                        if qoz.qBw != 1
+                            array.push(qoz.qBI, qoz.qBm)
+                            while array.size(qoz.qBI) > 50
+                                array.shift(qoz.qBI)
+                        qoz.qBw := -1
+                        qoz.qBr := true
+                    if array.size(qoz.qBx) == qo2
+                        int qpp = qiJ
+                        float qpq = array.get(qoz.qBx, qpp)
+                        float qpr = array.get(qoz.qBy, qpp)
+                        int qps = array.get(qoz.qBC, qpp)
+                        bool qpt = true
+                        bool qpu = true
+                        for qpv = 0 to qo2 - 1
+                            if qpv != qpp
+                                if qpq <= array.get(qoz.qBx, qpv)
+                                    qpt := false
+                                if qpr >= array.get(qoz.qBy, qpv)
+                                    qpu := false
+                        if qpt and not qpu
+                            array.push(qoz.qBE, 1)
+                            array.push(qoz.qBF, qpq)
+                            array.push(qoz.qBG, qps)
+                            while array.size(qoz.qBE) > 12
+                                array.shift(qoz.qBE)
+                                array.shift(qoz.qBF)
+                                array.shift(qoz.qBG)
+                            qoz.qBo := qpq
+                            qoz.qBq := false
+                            qoz.qBs := false
+                            qo3 := true
+                        else if qpu and not qpt
+                            array.push(qoz.qBE, -1)
+                            array.push(qoz.qBF, qpr)
+                            array.push(qoz.qBG, qps)
+                            while array.size(qoz.qBE) > 12
+                                array.shift(qoz.qBE)
+                                array.shift(qoz.qBF)
+                                array.shift(qoz.qBG)
+                            qoz.qBp := qpr
+                            qoz.qBr := false
+                            qoz.qBt := false
+                            qo3 := true
+                    if qo3 and array.size(qoz.qBE) >= 4
+                        int qpw = array.size(qoz.qBE)
+                        int qpx = array.get(qoz.qBE, qpw - 4)
+                        int qpy = array.get(qoz.qBE, qpw - 3)
+                        int qpz = array.get(qoz.qBE, qpw - 2)
+                        int qpA = array.get(qoz.qBE, qpw - 1)
+                        float qpB = array.get(qoz.qBF, qpw - 4)
+                        float qpC = array.get(qoz.qBF, qpw - 3)
+                        float qpD = array.get(qoz.qBF, qpw - 2)
+                        float qpE = array.get(qoz.qBF, qpw - 1)
+                        int qpF = array.get(qoz.qBG, qpw - 4)
+                        int qpG = array.get(qoz.qBG, qpw - 3)
+                        int qpH = array.get(qoz.qBG, qpw - 2)
+                        int qpI = array.get(qoz.qBG, qpw - 1)
+                        bool qpJ = qpx == -1 and qpy == 1 and qpz == -1 and qpA == 1 and qpD > qpB and qpD < qpC and qpE > qpC
+                        bool qpK = qpx == 1 and qpy == -1 and qpz == 1 and qpA == -1 and qpD < qpB and qpD > qpC and qpE < qpC
+                        bool qpL = false
+                        bool qpM = false
+                        bool qpN = false
+                        bool qpO = false
+                        if array.size(qoz.qBH) > 0
+                            for qpP = 0 to array.size(qoz.qBH) - 1
+                                int qpQ = array.get(qoz.qBH, qpP)
+                                if (qpQ >= qpF and qpQ <= qpG) or (qpQ >= qpH and qpQ <= qpI)
+                                    qpL := true
+                        if array.size(qoz.qBI) > 0
+                            for qpP = 0 to array.size(qoz.qBI) - 1
+                                int qpQ = array.get(qoz.qBI, qpP)
+                                if (qpQ >= qpF and qpQ <= qpG) or (qpQ >= qpH and qpQ <= qpI)
+                                    qpM := true
+                        if array.size(qoz.qBJ) > 0
+                            for qpP = 0 to array.size(qoz.qBJ) - 1
+                                int qpQ = array.get(qoz.qBJ, qpP)
+                                if qpQ >= qpF and qpQ <= qpG
+                                    qpN := true
+                        if array.size(qoz.qBK) > 0
+                            for qpP = 0 to array.size(qoz.qBK) - 1
+                                int qpQ = array.get(qoz.qBK, qpP)
+                                if qpQ >= qpF and qpQ <= qpG
+                                    qpO := true
+                        int qpR = na
+                        int qpS = na
+                        if array.size(qoz.qBu) > 0
+                            for qpT = 0 to array.size(qoz.qBu) - 1
+                                int qpU = array.get(qoz.qBu, qpT)
+                                bool qpV = qpU <= qpF
+                                bool qpW = qoz.qBm >= qpU and qoz.qBm - qpU <= qiK
+                                if qpV and qpW and (na(qpR) or qpU > qpR)
+                                    qpR := qpU
+                        if array.size(qoz.qBv) > 0
+                            for qpT = 0 to array.size(qoz.qBv) - 1
+                                int qpU = array.get(qoz.qBv, qpT)
+                                bool qpX = qpU <= qpF
+                                bool qpY = qoz.qBm >= qpU and qoz.qBm - qpU <= qiK
+                                if qpX and qpY and (na(qpS) or qpU > qpS)
+                                    qpS := qpU
+                        bool qpZ = not na(qpR)
+                        bool qp0 = not na(qpS)
+                        bool qp1 = qoz.qaQ == 1 and qpJ and qpZ and qpN and qpL
+                        bool qp2 = qoz.qaQ == -1 and qpK and qp0 and qpO and qpM
+                        if qp1 or qp2
+                            int qp3 = qp1 ? 1 : -1
+                            int qp4 = na
+                            float qp5 = na
+                            if qp3 == 1 and array.size(qoz.qBM) > 0
+                                for qp6 = 0 to array.size(qoz.qBM) - 1
+                                    int qpU = array.get(qoz.qBM, qp6)
+                                    if qpU >= qpF and qpU <= qpG and (na(qp4) or qpU > qp4)
+                                        qp4 := qpU
+                                        qp5 := array.get(qoz.qBN, qp6)
+                            else if qp3 == -1 and array.size(qoz.qBP) > 0
+                                for qp6 = 0 to array.size(qoz.qBP) - 1
+                                    int qpU = array.get(qoz.qBP, qp6)
+                                    if qpU >= qpF and qpU <= qpG and (na(qp4) or qpU > qp4)
+                                        qp4 := qpU
+                                        qp5 := array.get(qoz.qBR, qp6)
+                            bool qp7 = not na(qp4)
+                            float qp8 = qp3 == 1 ? qoz.qBS : qoz.qBT
+                            float qp9 = qi7 * qau()
+                            float qqa = qp3 == 1 ? qpD - qp9 : qpD + qp9
+                            float qqb = qp3 == 1 ? math.floor(qqa / syminfo.mintick) * syminfo.mintick : math.ceil(qqa / syminfo.mintick) * syminfo.mintick
+                            float qqc = qoz.qBX ? qqb : qoz.qBU
+                            float qqd = qiQ * qau()
+                            float qqe = not na(qoT) ? math.min(qoT * qiP, qqd) : na
+                            float qqf = qp3 == 1 ? qp5 - qqc : qqc - qp5
+                            float qqg = qp3 == 1 ? qp8 - qqc : qqc - qp8
+                            bool qqh = qp7 and not na(qqe) and qqf > 0 and qqf <= qqe
+                            bool qqi = not na(qqe) and qqg > 0 and qqg <= qqe
+                            float qqj = qqh ? qp5 : qqi ? qp8 : na
+                            float qqk = na(qqj) ? na : qp3 == 1 ? qqj - qqc : qqc - qqj
+                            bool qql = not na(qqk) and qqk > 0 and qqk <= qqd and qqk <= qqe and not na(qqc)
+                            float qqm = qql ? (qp3 == 1 ? qqj + qqk * 3.0 : qqj - qqk * 3.0) : na
+                            bool qqn = qi9 >= qi8 and qi8 >= 1.0
+                            float qqo = na
+                            int qqp = na
+                            string qqq = ""
+                            float qqr = na
+                            float qqs = na
+                            if qql and not na(qqm) and (qoz.qBX or qqn) and array.size(qmW) > 0
+                                for qqt = 0 to array.size(qmW) - 1
+                                    bool qqu = array.get(qm1, qqt) == 0
+                                    bool qqv = array.get(qmY, qqt) == qp3
+                                    if qqu and qqv
+                                        float qqw = array.get(qmX, qqt)
+                                        bool qqx = qp3 == 1 ? qqw > qqm : qqw < qqm
+                                        bool qqy = qp3 == 1 ? qqw > qoS : qqw < qoS
+                                        float qqz = math.abs(qqw - qqj)
+                                        float qqA = qqz / qqk
+                                        bool qqB = qoz.qBX or (qqA >= qi8 and qqA <= qi9)
+                                        if qqx and qqy and qqB
+                                            if na(qqs) or qqz < qqs
+                                                qqo := qqw
+                                                qqp := array.get(qmW, qqt)
+                                                qqq := array.get(qmZ, qqt)
+                                                qqr := qqA
+                                                qqs := qqz
+                            bool qqC = qoz.qBX or qqn
+                            bool qqD = qql and not na(qqm) and not na(qqo) and qqC
+                            float qqE = qqD ? qqj : na
+                            qoz.qBl := true
+                            qoz.qBL := qoz.qBV
+                            if qiR and qqD
+                                qaL(qmS, qmT, qmU, qmV, qp3, qqE, qqc, qqm, qqo, qiS)
+                            if qiM
+                                if qqD
+                                    string qqF = (qoz.qBX ? "COUNTERTREND SCALP-ONLY" : "HTF-ALIGNED / NEUTRAL ENTRY") + " · SL " + str.tostring(qqc, format.mintick) + " · TP1 3R " + str.tostring(qqm, format.mintick) + " · final liquidity " + qqq + " #" + str.tostring(qqp) + " @ " + str.tostring(qqo, format.mintick) + " (" + str.tostring(qqr, "#.0") + "R)"
+                                    qaB(bar_index, qqE, (qp3 == 1 ? "Bull " : "Bear ") + qqF + " · entry " + str.tostring(qqE, format.mintick), qp3 == 1, false)
+                                else if not qql
+                                    qaB(bar_index, close, "LTF sequence confirmed but selected entry exceeds the " + str.tostring(qiQ, "#.0") + " pip/tick maximum stop-loss cap or has invalid stop placement · no entry", qp3 == 1, false)
+                                else if not qqC
+                                    qaB(bar_index, close, "LTF sequence confirmed but minimum final R must be less than or equal to maximum final R · no entry", qp3 == 1, false)
+                                else if qoz.qBX
+                                    qaB(bar_index, close, "Countertrend LTF sequence confirmed · no active opposing liquidity level beyond TP1 · no scalp entry", qp3 == 1, false)
+                                else
+                                    qaB(bar_index, close, "LTF sequence confirmed · no active opposing liquidity target in the " + str.tostring(qi8, "#.0") + "R–" + str.tostring(qi9, "#.0") + "R exit range · no entry", qp3 == 1, false)
+                            string qqG = not qql ? "No entry: selected stop is invalid or exceeds the hard maximum of " + str.tostring(qiQ, "#.0") + " pips/ticks (also subject to the LTF ATR limit)." : not qqC ? "No entry: continuation final-exit R range is invalid; maximum must be greater than or equal to minimum." : na(qqo) and qoz.qBX ? "No scalp entry: no active, unconsumed opposing liquidity level exists beyond TP1." : na(qqo) ? "No entry: no active, unconsumed opposing liquidity target exists in the configured " + str.tostring(qi8, "#.0") + "R–" + str.tostring(qi9, "#.0") + "R range." : "Entry " + str.tostring(qqE, format.mintick) + " | stop " + str.tostring(qqc, format.mintick) + " | initial risk " + str.tostring(qqk, format.mintick) + " (" + str.tostring(qqk / qau(), "#.0") + " pips/ticks) | TP1 3R " + str.tostring(qqm, format.mintick) + " | final liquidity " + qqq + " #" + str.tostring(qqp) + " @ " + str.tostring(qqo, format.mintick) + " (" + str.tostring(qqr, "#.0") + "R)."
+                            string qqH = (qp3 == 1 ? "Bullish" : "Bearish") + " lower-timeframe structure confirmation | " + syminfo.ticker + " | chart timeframe " + timeframe.period + " | entry scanner slot " + str.tostring(qoC) + " timeframe " + qoB + " | parent setup #" + str.tostring(qoz.qba) + " | " + (qoz.qBW == 2 ? "Option B second-leg entry OB #" : "Option A first-leg entry OB #") + str.tostring(qoz.qBV) + (qoz.qBX ? " | COUNTERTREND SCALP-ONLY" : " | CONTINUATION / NEUTRAL") + " | parent sweep #" + str.tostring(qoz.quA) + " | " + qqG + " Analytical confirmation only; no trade was executed."
+                            alert(qqH, alert.freq_all)
+                            qoz.qaQ := 0
+                            qoz.quA := na
+                            qoz.qba := na
+                            qoz.qBV := na
+                    if qoz.qaQ != 0 and qoz.qBY > qiL
+                        qoz.qaQ := 0
+                        qoz.quA := na
+                        qoz.qba := na
+                        qoz.qBV := na
+    qoz.qBm
+qAX qqI = na
+qAX qqJ = na
+qAX qqK = na
+qAX qqL = na
+qAX qqM = na
+if qiU and qiV and qor
+    qqI := request.security(syminfo.tickerid, qiW, qcb(qi1, qi3, qi4, qi2), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+if qiU and qiX and qos and not qov
+    qqJ := request.security(syminfo.tickerid, qiY, qcb(qi1, qi3, qi4, qi2), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+if qiU and qiZ and qot and not qow
+    qqK := request.security(syminfo.tickerid, qi0, qcb(qi1, qi3, qi4, qi2), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+array<int> qqN = array.new<int>()
+bool qqO = false
+bool qqP = false
+if qiV and qor and not na(qqI)
+    array.push(qqN, qqI.qA0)
+    qqO := qqO or qqI.qcO
+    qqP := qqP or qqI.qcP
+if qiX and qos and not qov and not na(qqJ)
+    array.push(qqN, qqJ.qA0)
+    qqO := qqO or qqJ.qcO
+    qqP := qqP or qqJ.qcP
+if qiZ and qot and not qow and not na(qqK)
+    array.push(qqN, qqK.qA0)
+    qqO := qqO or qqK.qcO
+    qqP := qqP or qqK.qcP
+int qqQ = 0
+bool qqR = false
+bool qqS = false
+bool qqT = false
+if array.size(qqN) > 0
+    for qqU = 0 to array.size(qqN) - 1
+        int qqV = array.get(qqN, qqU)
+        if na(qqV) or qqV == 0
+            qqT := true
+        else if not qqR
+            qqQ := qqV
+            qqR := true
+        else if qqV != qqQ
+            qqS := true
+int qqW = qiU ? (qiV ? 1 : 0) + (qiX ? 1 : 0) + (qiZ ? 1 : 0) : 0
+bool qqX = array.size(qqN) == qqW
+int qqY = qox and qqX and array.size(qqN) > 0 and qqR and not qqS and not qqT ? qqQ : 0
+bool qqZ = qox
+string qq0 = (qiV ? "slot 1 " + qiW : "") + (qiX ? (qiV ? ", " : "") + "slot 2 " + qiY : "") + (qiZ ? ((qiV or qiX) ? ", " : "") + "slot 3 " + qi0 : "")
+bool qq1 = not na(timeframe.in_seconds(qjd)) and timeframe.in_seconds(qjd) > timeframe.in_seconds(timeframe.period)
+bool qq2 = not na(timeframe.in_seconds(qjh)) and timeframe.in_seconds(qjh) > timeframe.in_seconds(timeframe.period)
+bool qq3 = not na(timeframe.in_seconds(qjl)) and timeframe.in_seconds(qjl) > timeframe.in_seconds(timeframe.period)
+bool qq4 = qjc or qjr or qjI
+string qq5 = qq4 and qq1 ? qjd : timeframe.period
+bool qq6 = qjg or qju or qjK
+string qq7 = qq6 and qq2 ? qjh : timeframe.period
+bool qq8 = qjk or qjx or qjM
+string qq9 = qq8 and qq3 ? qjl : timeframe.period
+qAY qra = request.security(syminfo.tickerid, qq5, qbn(qjb), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+qAY qrb = request.security(syminfo.tickerid, qq7, qbn(qjb), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+qAY qrc = request.security(syminfo.tickerid, qq9, qbn(qjb), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+float qrd = qra.qA1
+float qre = qra.qA2
+int qrf = qra.qA3
+int qrg = qra.qA4
+float qrh = qra.qA5
+float qri = qra.qA6
+float qrj = qra.qA7
+float qrk = qra.qA8
+int qrl = qra.qA9
+int qrm = qra.qBa
+float qrn = qra.qBb
+float qro = qra.qBc
+int qrp = qra.qbR
+int qrq = qra.qb3
+int qrr = qra.qBd
+float qrs = qra.qBe
+float qrt = qra.qBf
+float qru = qra.qBg
+float qrv = qra.qBh
+int qrw = qra.qBi
+int qrx = qra.qBj
+int qry = qra.qBk
+float qrz = qrb.qA1
+float qrA = qrb.qA2
+int qrB = qrb.qA3
+int qrC = qrb.qA4
+float qrD = qrb.qA5
+float qrE = qrb.qA6
+float qrF = qrb.qA7
+float qrG = qrb.qA8
+int qrH = qrb.qA9
+int qrI = qrb.qBa
+float qrJ = qrb.qBb
+float qrK = qrb.qBc
+int qrL = qrb.qbR
+int qrM = qrb.qb3
+int qrN = qrb.qBd
+float qrO = qrb.qBe
+float qrP = qrb.qBf
+float qrQ = qrb.qBg
+float qrR = qrb.qBh
+int qrS = qrb.qBi
+int qrT = qrb.qBj
+int qrU = qrb.qBk
+float qrV = qrc.qA1
+float qrW = qrc.qA2
+int qrX = qrc.qA3
+int qrY = qrc.qA4
+float qrZ = qrc.qA5
+float qr0 = qrc.qA6
+float qr1 = qrc.qA7
+float qr2 = qrc.qA8
+int qr3 = qrc.qA9
+int qr4 = qrc.qBa
+float qr5 = qrc.qBb
+float qr6 = qrc.qBc
+int qr7 = qrc.qbR
+int qr8 = qrc.qb3
+int qr9 = qrc.qBd
+float qsa = qrc.qBe
+float qsb = qrc.qBf
+float qsc = qrc.qBg
+float qsd = qrc.qBh
+int qse = qrc.qBi
+int qsf = qrc.qBj
+int qsg = qrc.qBk
+bool qsh = barstate.isfirst or timeframe.change("D")
+bool qsi = barstate.isfirst or timeframe.change("W")
+bool qsj = barstate.isfirst or timeframe.change("M")
+bool qsk = timeframe.isintraday
+bool qsl = qsk and not na(time(timeframe.period, qmL + ":" + qmK, qmM))
+bool qsm = qsk and not na(time(timeframe.period, qmN + ":" + qmK, qmO))
+bool qsn = qsk and not na(time(timeframe.period, qmP + ":" + qmK, qmQ))
+bool qso = qsm and qsn
+bool qsp = qsl and (barstate.isfirst or not qsl[1])
+bool qsq = qsk and not qsl and qsl[1]
+bool qsr = qsm and (barstate.isfirst or not qsm[1])
+bool qss = qsk and not qsm and qsm[1]
+bool qst = qsn and (barstate.isfirst or not qsn[1])
+bool qsu = qsk and not qsn and qsn[1]
+bool qsv = qso and (barstate.isfirst or not qso[1])
+bool qsw = qsk and not qso and qso[1]
+var float qsx = na
+var float qsy = na
+var float qsz = na
+var int qsA = na
+var float qsB = na
+var float qsC = na
+var float qsD = na
+var int qsE = na
+var float qsF = na
+var float qsG = na
+var float qsH = na
+var int qsI = na
+var float qsJ = na
+var float qsK = na
+var float qsL = na
+var int qsM = na
+bool qsN = false
+bool qsO = false
+bool qsP = false
+bool qsQ = false
+bool qsR = false
+bool qsS = false
+bool qsT = false
+bool qsU = false
+bool qsV = false
+bool qsW = false
+if barstate.isconfirmed and not na(qf3)
+    qgY := bar_index - qad
+    qg1 := false
+if barstate.isconfirmed and not na(qf4)
+    qgZ := bar_index - qad
+    qg0 := false
+bool qsX = barstate.isconfirmed and ((not na(qf3) and na(qf4)) or (not na(qf4) and na(qf3)))
+if qsX
+    int qsY = not na(qf3) ? 1 : -1
+    array.push(qhf, qsY)
+    array.push(qhg, bar_index - qad)
+    array.push(qhh, high[qad])
+    array.push(qhi, low[qad])
+    while array.size(qhf) > qgV
+        array.shift(qhf)
+        array.shift(qhg)
+        array.shift(qhh)
+        array.shift(qhi)
+    float qsZ = qh9 == "ATR fraction" ? qao[qad] * qia : syminfo.mintick * qib
+    int qs0 = bar_index - qad
+    float qs1 = qsY == 1 ? qf3 : qf4
+    int qs2 = -1
+    if qh7 and array.size(qhf) > 1 and not na(qsZ)
+        for qs3 = array.size(qhf) - 2 to 0 by -1
+            if qs2 == -1
+                int qs4 = array.get(qhf, qs3)
+                int qs5 = array.get(qhg, qs3)
+                float qs6 = qs4 == 1 ? array.get(qhh, qs3) : array.get(qhi, qs3)
+                bool qs7 = qs0 > qs5 and qs0 - qs5 <= qic
+                bool qs8 = qs4 == qsY
+                bool qs9 = math.abs(qs1 - qs6) <= qsZ
+                if qs8 and qs7 and qs9
+                    qs2 := qs3
+    if qs2 >= 0
+        float qta = qsY == 1 ? array.get(qhh, qs2) : array.get(qhi, qs2)
+        float qtb = (qs1 + qta) / 2.0
+        string qtc = qh8 == "Context only" ? "" : qh8 + " "
+        string qtd = qtc + (qsY == 1 ? "Equal High" : "Equal Low")
+        bool qte = false
+        if array.size(qmW) > 0
+            for qtf = 0 to array.size(qmW) - 1
+                string qtg = array.get(qmZ, qtf)
+                bool qth = qtg == qtd
+                bool qti = array.get(qm1, qtf) == 0
+                bool qtj = math.abs(array.get(qmX, qtf) - qtb) <= qsZ
+                if qth and qti and qtj
+                    qte := true
+        if not qte
+            color qtk = qsY == 1 ? qal : qak
+            qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index - qad, qtb, qsY, qtd, qtk, qhJ, qhM, qh6)
+            qm3 += 1
+            qof := true
+if barstate.isconfirmed and qjc and qq1
+    string qtl = qjf == "Context only" ? "" : qjf + " "
+    if not na(qrf) and (na(qm4) or qrf != qm4)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qrd, 1, qtl + "HTF 1 High · " + qjd, qal, qhJ and qje, qhM and qje, qh6)
+        qm3 += 1
+        qm4 := qrf
+        qnS := true
+    if not na(qrg) and (na(qm5) or qrg != qm5)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qre, -1, qtl + "HTF 1 Low · " + qjd, qak, qhJ and qje, qhM and qje, qh6)
+        qm3 += 1
+        qm5 := qrg
+        qnS := true
+if barstate.isconfirmed and qjg and qq2
+    string qtm = qjj == "Context only" ? "" : qjj + " "
+    if not na(qrB) and (na(qm6) or qrB != qm6)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qrz, 1, qtm + "HTF 2 High · " + qjh, qal, qhJ and qji, qhM and qji, qh6)
+        qm3 += 1
+        qm6 := qrB
+        qnS := true
+    if not na(qrC) and (na(qm7) or qrC != qm7)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qrA, -1, qtm + "HTF 2 Low · " + qjh, qak, qhJ and qji, qhM and qji, qh6)
+        qm3 += 1
+        qm7 := qrC
+        qnS := true
+if barstate.isconfirmed and qjk and qq3
+    string qtn = qjn == "Context only" ? "" : qjn + " "
+    if not na(qrX) and (na(qm8) or qrX != qm8)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qrV, 1, qtn + "HTF 3 High · " + qjl, qal, qhJ and qjm, qhM and qjm, qh6)
+        qm3 += 1
+        qm8 := qrX
+        qnS := true
+    if not na(qrY) and (na(qm9) or qrY != qm9)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qrW, -1, qtn + "HTF 3 Low · " + qjl, qak, qhJ and qjm, qhM and qjm, qh6)
+        qm3 += 1
+        qm9 := qrY
+        qnS := true
+if barstate.isconfirmed and qjr and qq1
+    if not na(qrf) and (na(qne) or qrf != qne)
+        if qjs
+            string qto = na(qrh) ? "SH" : qrd > qrh ? "HH" : "LH"
+            qaB(bar_index, qrd, "HTF 1 · " + qjd + " " + qto, false, true)
+        qne := qrf
+    if not na(qrg) and (na(qnf) or qrg != qnf)
+        if qjs
+            string qtp = na(qri) ? "SL" : qre > qri ? "HL" : "LL"
+            qaB(bar_index, qre, "HTF 1 · " + qjd + " " + qtp, true, true)
+        qnf := qrg
+    if not na(qrl) and (na(qng) or qrl != qng)
+        if qjs
+            string qtq = na(qrn) ? "iSH" : qrj > qrn ? "iHH" : "iLH"
+            qaB(bar_index, qrj, "HTF 1 · " + qjd + " " + qtq, false, true)
+        qng := qrl
+    if not na(qrm) and (na(qnh) or qrm != qnh)
+        if qjs
+            string qtr = na(qro) ? "iSL" : qrk > qro ? "iHL" : "iLL"
+            qaB(bar_index, qrk, "HTF 1 · " + qjd + " " + qtr, true, true)
+        qnh := qrm
+    int qts = nz(qrp, 0)
+    int qtt = nz(qrq, 0)
+    bool qtu = (qts != 0 or qtt != 0) and not na(qrr) and (na(qni) or qrr != qni)
+    if qtu
+        string qtv = qcQ(qts, qrs, qrt, "HTF 1", qjd, qjt, false)
+        string qtw = qcQ(qtt, qrs, qrt, "HTF 1", qjd, qjt, true)
+        if qjG
+            qnT += "HTF 1 " + qjd + " source-time " + str.format_time(qrr, "yyyy-MM-dd HH:mm", syminfo.timezone) + ": "
+            qnT += qtv + qtw
+        qni := qrr
+if barstate.isconfirmed and qju and qq2
+    if not na(qrB) and (na(qnj) or qrB != qnj)
+        if qjv
+            string qtx = na(qrD) ? "SH" : qrz > qrD ? "HH" : "LH"
+            qaB(bar_index, qrz, "HTF 2 · " + qjh + " " + qtx, false, true)
+        qnj := qrB
+    if not na(qrC) and (na(qnk) or qrC != qnk)
+        if qjv
+            string qty = na(qrE) ? "SL" : qrA > qrE ? "HL" : "LL"
+            qaB(bar_index, qrA, "HTF 2 · " + qjh + " " + qty, true, true)
+        qnk := qrC
+    if not na(qrH) and (na(qnl) or qrH != qnl)
+        if qjv
+            string qtz = na(qrJ) ? "iSH" : qrF > qrJ ? "iHH" : "iLH"
+            qaB(bar_index, qrF, "HTF 2 · " + qjh + " " + qtz, false, true)
+        qnl := qrH
+    if not na(qrI) and (na(qnm) or qrI != qnm)
+        if qjv
+            string qtA = na(qrK) ? "iSL" : qrG > qrK ? "iHL" : "iLL"
+            qaB(bar_index, qrG, "HTF 2 · " + qjh + " " + qtA, true, true)
+        qnm := qrI
+    int qtB = nz(qrL, 0)
+    int qtC = nz(qrM, 0)
+    bool qtD = (qtB != 0 or qtC != 0) and not na(qrN) and (na(qnn) or qrN != qnn)
+    if qtD
+        string qtE = qcQ(qtB, qrO, qrP, "HTF 2", qjh, qjw, false)
+        string qtF = qcQ(qtC, qrO, qrP, "HTF 2", qjh, qjw, true)
+        if qjG
+            qnT += "HTF 2 " + qjh + " source-time " + str.format_time(qrN, "yyyy-MM-dd HH:mm", syminfo.timezone) + ": "
+            qnT += qtE + qtF
+        qnn := qrN
+if barstate.isconfirmed and qjx and qq3
+    if not na(qrX) and (na(qno) or qrX != qno)
+        if qjy
+            string qtG = na(qrZ) ? "SH" : qrV > qrZ ? "HH" : "LH"
+            qaB(bar_index, qrV, "HTF 3 · " + qjl + " " + qtG, false, true)
+        qno := qrX
+    if not na(qrY) and (na(qnp) or qrY != qnp)
+        if qjy
+            string qtH = na(qr0) ? "SL" : qrW > qr0 ? "HL" : "LL"
+            qaB(bar_index, qrW, "HTF 3 · " + qjl + " " + qtH, true, true)
+        qnp := qrY
+    if not na(qr3) and (na(qnq) or qr3 != qnq)
+        if qjy
+            string qtI = na(qr5) ? "iSH" : qr1 > qr5 ? "iHH" : "iLH"
+            qaB(bar_index, qr1, "HTF 3 · " + qjl + " " + qtI, false, true)
+        qnq := qr3
+    if not na(qr4) and (na(qnr) or qr4 != qnr)
+        if qjy
+            string qtJ = na(qr6) ? "iSL" : qr2 > qr6 ? "iHL" : "iLL"
+            qaB(bar_index, qr2, "HTF 3 · " + qjl + " " + qtJ, true, true)
+        qnr := qr4
+    int qtK = nz(qr7, 0)
+    int qtL = nz(qr8, 0)
+    bool qtM = (qtK != 0 or qtL != 0) and not na(qr9) and (na(qns) or qr9 != qns)
+    if qtM
+        string qtN = qcQ(qtK, qsa, qsb, "HTF 3", qjl, qjz, false)
+        string qtO = qcQ(qtL, qsa, qsb, "HTF 3", qjl, qjz, true)
+        if qjG
+            qnT += "HTF 3 " + qjl + " source-time " + str.format_time(qr9, "yyyy-MM-dd HH:mm", syminfo.timezone) + ": "
+            qnT += qtN + qtO
+        qns := qr9
+if barstate.isconfirmed and qq1 and not na(qry) and (na(qnD) or qry != qnD)
+    if qjI and not na(qru) and not na(qrv) and (qrw == 1 or qrw == -1)
+        int qtP = qnI
+        qnI += 1
+        qet(qnJ, qnK, qnL, qnM, qnN, qnO, qnP, qnQ, qnR, qtP, 1, qrw, qru, qrv, qrx, qry, time, qjJ, qjU)
+        if qjS
+            qaB(bar_index, (qru + qrv) / 2.0, "HTF 1 · " + qjd + " " + (qrw == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(qtP), qrw == 1, false)
+        if qjT
+            qnT += "HTF 1 " + qjd + " " + (qrw == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(qtP) + " created; bounds " + str.tostring(qrv, format.mintick) + "–" + str.tostring(qru, format.mintick) + "; source close " + str.format_time(qry, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
+    qnD := qry
+if barstate.isconfirmed and qq2 and not na(qrU) and (na(qnE) or qrU != qnE)
+    if qjK and not na(qrQ) and not na(qrR) and (qrS == 1 or qrS == -1)
+        int qtQ = qnI
+        qnI += 1
+        qet(qnJ, qnK, qnL, qnM, qnN, qnO, qnP, qnQ, qnR, qtQ, 2, qrS, qrQ, qrR, qrT, qrU, time, qjL, qjU)
+        if qjS
+            qaB(bar_index, (qrQ + qrR) / 2.0, "HTF 2 · " + qjh + " " + (qrS == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(qtQ), qrS == 1, false)
+        if qjT
+            qnT += "HTF 2 " + qjh + " " + (qrS == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(qtQ) + " created; bounds " + str.tostring(qrR, format.mintick) + "–" + str.tostring(qrQ, format.mintick) + "; source close " + str.format_time(qrU, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
+    qnE := qrU
+if barstate.isconfirmed and qq3 and not na(qsg) and (na(qnF) or qsg != qnF)
+    if qjM and not na(qsc) and not na(qsd) and (qse == 1 or qse == -1)
+        int qtR = qnI
+        qnI += 1
+        qet(qnJ, qnK, qnL, qnM, qnN, qnO, qnP, qnQ, qnR, qtR, 3, qse, qsc, qsd, qsf, qsg, time, qjN, qjU)
+        if qjS
+            qaB(bar_index, (qsc + qsd) / 2.0, "HTF 3 · " + qjl + " " + (qse == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(qtR), qse == 1, false)
+        if qjT
+            qnT += "HTF 3 " + qjl + " " + (qse == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(qtR) + " created; bounds " + str.tostring(qsd, format.mintick) + "–" + str.tostring(qsc, format.mintick) + "; source close " + str.format_time(qsg, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
+    qnF := qsg
+if barstate.isconfirmed and array.size(qnJ) > 0
+    for qtS = array.size(qnJ) - 1 to 0 by -1
+        int qeD = array.get(qnK, qtS)
+        int qdT = array.get(qnL, qtS)
+        int qaQ = array.get(qnM, qtS)
+        float qep = array.get(qnP, qtS)
+        int qtT = array.get(qnQ, qtS)
+        int qeH = array.get(qnR, qtS)
+        bool qtU = bar_index > qtT or (bar_index == qtT and time >= qeH)
+        if qtU
+            bool qdR = qaQ == 1 ? low <= qep : high >= qep
+            if qdR
+                if qjS
+                    qaB(bar_index, qep, "HTF " + str.tostring(qdT) + " FVG #" + str.tostring(qeD) + " · 50% mitigated", qaQ == 1, false)
+                if qjT
+                    qnT += "HTF " + str.tostring(qdT) + " FVG #" + str.tostring(qeD) + " reached 50% mitigation at " + str.tostring(qep, format.mintick) + ". "
+                box.delete(array.get(qnJ, qtS))
+                array.remove(qnJ, qtS)
+                array.remove(qnK, qtS)
+                array.remove(qnL, qtS)
+                array.remove(qnM, qtS)
+                array.remove(qnN, qtS)
+                array.remove(qnO, qtS)
+                array.remove(qnP, qtS)
+                array.remove(qnQ, qtS)
+                array.remove(qnR, qtS)
+if barstate.isconfirmed and str.qbo(qnT) > 0
+    alert("Confirmed HTF context | " + syminfo.tickerid + " | " + qnT, alert.freq_all)
+if barstate.isfirst
+    if (qjc or qjr or qjI) and not qq1
+        qaB(bar_index, close, "HTF 1 timeframe must be higher than the chart timeframe", false, false)
+    if (qjg or qju or qjK) and not qq2
+        qaB(bar_index, close, "HTF 2 timeframe must be higher than the chart timeframe", false, false)
+    if (qjk or qjx or qjM) and not qq3
+        qaB(bar_index, close, "HTF 3 timeframe must be higher than the chart timeframe", false, false)
+if barstate.isfirst
+    if qid
+        int qtV = qif == "High" ? 1 : qif == "Low" ? -1 : 0
+        string qtW = qig == "Context only" ? "" : qig + " "
+        string qtX = qtW + "Custom " + qif + " · " + qih
+        color qtY = qtV == 1 ? qal : qtV == -1 ? qak : qam
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qie, qtV, qtX, qtY, qhJ, qhM, qh6)
+        qm3 += 1
+    if qii
+        int qtZ = qik == "High" ? 1 : qik == "Low" ? -1 : 0
+        string qt0 = qil == "Context only" ? "" : qil + " "
+        string qt1 = qt0 + "Custom " + qik + " · " + qim
+        color qt2 = qtZ == 1 ? qal : qtZ == -1 ? qak : qam
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qij, qtZ, qt1, qt2, qhJ, qhM, qh6)
+        qm3 += 1
+    if qin
+        int qt3 = qip == "High" ? 1 : qip == "Low" ? -1 : 0
+        string qt4 = qiq == "Context only" ? "" : qiq + " "
+        string qt5 = qt4 + "Custom " + qip + " · " + qir
+        color qt6 = qt3 == 1 ? qal : qt3 == -1 ? qak : qam
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qio, qt3, qt5, qt6, qhJ, qhM, qh6)
+        qm3 += 1
+    if qis
+        int qt7 = qiu == "High" ? 1 : qiu == "Low" ? -1 : 0
+        string qt8 = qiv == "Context only" ? "" : qiv + " "
+        string qt9 = qt8 + "Custom " + qiu + " · " + qiw
+        color qua = qt7 == 1 ? qal : qt7 == -1 ? qak : qam
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qit, qt7, qt9, qua, qhJ, qhM, qh6)
+        qm3 += 1
+if barstate.isconfirmed and qhS
+    if not na(qmG)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index - qhT, qmG, 1, "Intermediate High", qal, qhJ, qhM, qh6)
+        qm3 += 1
+    if not na(qmH)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index - qhT, qmH, -1, "Intermediate Low", qak, qhJ, qhM, qh6)
+        qm3 += 1
+if barstate.isconfirmed and qhU
+    if not na(qmI)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index - qhV, qmI, 1, "Long-term High", qal, qhJ, qhM, qh6)
+        qm3 += 1
+    if not na(qmJ)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index - qhV, qmJ, -1, "Long-term Low", qak, qhJ, qhM, qh6)
+        qm3 += 1
+if barstate.isconfirmed and qog and qhO and qsh
+    if not na(qoj)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qoj, 1, "PDH", qal, qhJ, qhM, qh6)
+        qm3 += 1
+    if not na(qok)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qok, -1, "PDL", qak, qhJ, qhM, qh6)
+        qm3 += 1
+if barstate.isconfirmed and qoh and qhP and qsi
+    if not na(qol)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qol, 1, "PWH", qal, qhJ, qhM, qh6)
+        qm3 += 1
+    if not na(qom)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qom, -1, "PWL", qak, qhJ, qhM, qh6)
+        qm3 += 1
+if barstate.isconfirmed and qoi and qhQ and qsj
+    if not na(qon)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qon, 1, "PMH", qal, qhJ, qhM, qh6)
+        qm3 += 1
+    if not na(qoo)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qoo, -1, "PML", qak, qhJ, qhM, qh6)
+        qm3 += 1
+if barstate.isconfirmed and qoh and qhR and qsi
+    if not na(qop)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qop, 1, "52WH", qal, qhJ, qhM, qh6)
+        qm3 += 1
+    if not na(qoq)
+        qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qoq, -1, "52WL", qak, qhJ, qhM, qh6)
+        qm3 += 1
+if barstate.isconfirmed
+    if qsp
+        qsx := high
+        qsy := low
+        qsz := open
+        qsA := bar_index
+        if qhW
+            qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qsz, 0, "Asia Open", qam, qhJ, qhM, qh6)
+            qm3 += 1
+    else if qsl
+        qsx := math.max(nz(qsx, high), high)
+        qsy := math.min(nz(qsy, low), low)
+    if qsq
+        if qhX and not na(qsx) and not na(qsy)
+            qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, nz(qsA, bar_index), qsx, 1, "Asia High", qal, qhJ, qhM, qh6)
+            qm3 += 1
+            qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, nz(qsA, bar_index), qsy, -1, "Asia Low", qak, qhJ, qhM, qh6)
+            qm3 += 1
+        qsx := na
+        qsy := na
+        qsz := na
+        qsA := na
+    if qsr
+        qsB := high
+        qsC := low
+        qsD := open
+        qsE := bar_index
+        if qhW
+            qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qsD, 0, "London Open", qam, qhJ, qhM, qh6)
+            qm3 += 1
+    else if qsm
+        qsB := math.max(nz(qsB, high), high)
+        qsC := math.min(nz(qsC, low), low)
+    if qss
+        if qhX and not na(qsB) and not na(qsC)
+            qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, nz(qsE, bar_index), qsB, 1, "London High", qal, qhJ, qhM, qh6)
+            qm3 += 1
+            qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, nz(qsE, bar_index), qsC, -1, "London Low", qak, qhJ, qhM, qh6)
+            qm3 += 1
+        qsB := na
+        qsC := na
+        qsD := na
+        qsE := na
+    if qst
+        qsF := high
+        qsG := low
+        qsH := open
+        qsI := bar_index
+        if qhW
+            qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qsH, 0, "New York Open", qam, qhJ, qhM, qh6)
+            qm3 += 1
+    else if qsn
+        qsF := math.max(nz(qsF, high), high)
+        qsG := math.min(nz(qsG, low), low)
+    if qsu
+        if qhX and not na(qsF) and not na(qsG)
+            qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, nz(qsI, bar_index), qsF, 1, "New York High", qal, qhJ, qhM, qh6)
+            qm3 += 1
+            qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, nz(qsI, bar_index), qsG, -1, "New York Low", qak, qhJ, qhM, qh6)
+            qm3 += 1
+        qsF := na
+        qsG := na
+        qsH := na
+        qsI := na
+    if qhY
+        if qsv
+            qsJ := high
+            qsK := low
+            qsL := open
+            qsM := bar_index
+            if qhW
+                qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, bar_index, qsL, 0, "London / NY Overlap Open", qam, qhJ, qhM, qh6)
+                qm3 += 1
+        else if qso
+            qsJ := math.max(nz(qsJ, high), high)
+            qsK := math.min(nz(qsK, low), low)
+        if qsw
+            if qhX and not na(qsJ) and not na(qsK)
+                qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, nz(qsM, bar_index), qsJ, 1, "London / NY Overlap High", qal, qhJ, qhM, qh6)
+                qm3 += 1
+                qeM(qmR, qmW, qmX, qmY, qmZ, qm0, qm1, qm2, qm3, nz(qsM, bar_index), qsK, -1, "London / NY Overlap Low", qak, qhJ, qhM, qh6)
+                qm3 += 1
+            qsJ := na
+            qsK := na
+            qsL := na
+            qsM := na
+float qub = ta.qcw(14)
+float quc = math.abs(close - open)
+float qud = math.max(high - low, syminfo.mintick)
+bool que = (qgh or qgd) and qgg != -1 or (qgB or qgx) and qgA != -1
+bool quf = (qgi or qgf) and qgg != 1 or (qgC or qgz) and qgA != 1
+if barstate.isconfirmed and array.size(qmW) > 0
+    for qug = array.size(qmW) - 1 to 0 by -1
+        if array.get(qm1, qug) == 0
+            int qeS = array.get(qmW, qug)
+            float quh = array.get(qmX, qug)
+            int qui = array.get(qmY, qug)
+            string quj = array.get(qmZ, qug)
+            string quk = array.get(qm0, qug)
+            bool qul = qui != -1
+            bool qum = qui != 1
+            bool qun = qui == 0 and high > quh and low < quh
+            bool quo = qul and high > quh and close < quh
+            bool qup = qum and low < quh and close > quh
+            bool quq = qul and close > quh and (na(close[1]) or close[1] <= quh)
+            bool qur = qum and close < quh and (na(close[1]) or close[1] >= quh)
+            bool qus = qul and high > quh and close >= quh and not quq
+            bool qut = qum and low < quh and close <= quh and not qur
+            bool quu = quo or qup
+            bool quv = quq or qur
+            bool quw = qus or qut
+            if qun
+                array.set(qm1, qug, 4)
+                qn8 := true
+                if qhM
+                    qaB(bar_index, quh, quj + " · two-sided wick ambiguous", false, false)
+            else if quu
+                array.set(qm1, qug, 1)
+                qn5 := true
+                int qux = quo ? -1 : 1
+                float quy = quo ? high : quh
+                float quz = quo ? quh : low
+                int quA = qn4
+                qn4 += 1
+                box quB = na
+                if qhK
+                    color quC = qux == 1 ? qak : qal
+                    quB := box.new(left=bar_index, qeE=quy, right=bar_index, qeF=quz, xloc=xloc.bar_index, extend=extend.right, bgcolor=color.new(quC, 86), border_color=color.new(quC, 28))
+                array.push(qnU, quB)
+                array.push(qnV, quA)
+                array.push(qnW, qeS)
+                array.push(qnX, quj)
+                array.push(qnY, qux)
+                array.push(qnZ, quy)
+                array.push(qn0, quz)
+                array.push(qn1, bar_index)
+                array.push(qn2, 0)
+                array.push(qn3, false)
+                while array.size(qnU) > qix
+                    box quD = array.shift(qnU)
+                    if not na(quD)
+                        box.delete(quD)
+                    array.shift(qnV)
+                    array.shift(qnW)
+                    array.shift(qnX)
+                    array.shift(qnY)
+                    array.shift(qnZ)
+                    array.shift(qn0)
+                    array.shift(qn1)
+                    array.shift(qn2)
+                    array.shift(qn3)
+                    qod := true
+                if qhM
+                    qaB(bar_index, quo ? high : low, quj + " · wick sweep/reclaim · zone #" + str.tostring(quA), qux == 1, false)
+            else if quv
+                array.set(qm1, qug, 3)
+                qn7 := true
+                if qhM
+                    qaB(bar_index, close, quj + " · close breakout", close < quh, false)
+            else if quw
+                array.set(qm1, qug, 2)
+                qn6 := true
+                if qhM
+                    qaB(bar_index, close, quj + " · wick break/hold", close < quh, false)
+            if array.get(qm1, qug) != 0
+                line quE = array.get(qmR, qug)
+                if not na(quE)
+                    if qhN
+                        line.delete(quE)
+                        array.set(qmR, qug, na)
+                    else
+                        line.set_color(quE, color.new(color.gray, 65))
+if barstate.isconfirmed and array.size(qnU) > 0
+    for qpT = array.size(qnU) - 1 to 0 by -1
+        int quA = array.get(qnV, qpT)
+        int quF = array.get(qnW, qpT)
+        string quG = array.get(qnX, qpT)
+        int qux = array.get(qnY, qpT)
+        float quy = array.get(qnZ, qpT)
+        float quz = array.get(qn0, qpT)
+        int quH = array.get(qn1, qpT)
+        int quI = array.get(qn2, qpT)
+        if quI == 0 and bar_index > quH
+            int quJ = bar_index - quH
+            bool quK = qux == 1 ? low < quz : high > quy
+            bool quL = quJ > qiy
+            float quM = quy - quz
+            float quN = qux == 1 ? quy - quM * qhL : quz + quM * qhL
+            bool quO = qux == 1 ? low <= quN : high >= quN
+            bool quP = quc >= qub * qiA and quc / qud >= qiB and (qux == 1 ? close > open : close < open)
+            bool quQ = qux == 1 ? que : quf
+            if not array.get(qn3, qpT)
+                if quJ <= qiz and (quP or quQ)
+                    array.set(qn3, qpT, true)
+                    qn9 := true
+                else if quJ > qiz
+                    array.set(qn3, qpT, true)
+            if quK
+                array.set(qn2, qpT, 2)
+                box quR = array.get(qnU, qpT)
+                if not na(quR)
+                    box.set_extend(quR, extend.none)
+                    box.set_right(quR, bar_index)
+                qob := true
+                if qhM
+                    qaB(bar_index, qux == 1 ? quz : quy, "Sweep zone #" + str.tostring(quA) + " · invalidated · source " + quG + " #" + str.tostring(quF), qux == 1, false)
+            else if quL
+                array.set(qn2, qpT, 3)
+                box quR = array.get(qnU, qpT)
+                if not na(quR)
+                    box.set_extend(quR, extend.none)
+                    box.set_right(quR, bar_index)
+                qoc := true
+                if qhM
+                    qaB(bar_index, qux == 1 ? quz : quy, "Sweep zone #" + str.tostring(quA) + " · expired · source " + quG + " #" + str.tostring(quF), qux == 1, false)
+            else if quO
+                array.set(qn2, qpT, 1)
+                box quR = array.get(qnU, qpT)
+                if not na(quR)
+                    box.set_extend(quR, extend.none)
+                    box.set_right(quR, bar_index)
+                qoa := true
+                bool quS = qa1(qhj, qhk, qhl, qhm, qhn, qho, quA, "Sweep", na, quH, bar_index, -qux, qgU)
+                qhG := qhG or quS
+                if qhM
+                    qaB(bar_index, quN, "Sweep zone #" + str.tostring(quA) + " · mitigated · source " + quG + " #" + str.tostring(quF), qux == 1, false)
+bool quT = barstate.isconfirmed and (qgh or qgd or qgB or qgx) and not qg0 and not na(qgZ) and qgZ < bar_index
+if quT and bar_index - qgZ > 4997
+    qsW := true
+    qg0 := true
+    if qgQ
+        qaB(bar_index, low, "Breaker origin unavailable · outside history buffer", true, false)
+if quT and bar_index - qgZ <= 4997
+    int quU = bar_index - qgZ
+    float quV = high[quU]
+    float quW = low[quU]
+    float quX = quV - quW
+    float quY = qgH == "Ticks" ? quX / syminfo.mintick : quX / math.max(math.abs(close[quU]), syminfo.mintick) * 100.0
+    int quZ = math.min(math.max(quU - 1, 0), qgJ)
+    int qu0 = na
+    if quZ >= 1
+        for qu1 = 1 to quZ
+            if na(qu0) and close[qu1] < open[qu1]
+                qu0 := qu1
+    bool qu2 = qgG == "Full range only" or qgG == "Both" or (qgG == "Automatic (recommended)" and quY <= qgI)
+    bool qu3 = qgG == "Last opposing candle only" or qgG == "Both" or (qgG == "Automatic (recommended)" and quY > qgI and not na(qu0))
+    if qu2
+        int qu4 = qg4
+        qg4 += 1
+        qeZ(qg2, qg3, qg5, qg6, qg7, qg8, qg9, qha, qhb, qhc, qhd, qhe, qgZ, quV, quW, 1, false, qgF, qgK, qu4)
+        if qgQ
+            qaB(qgZ, quW, "Bull breaker #" + str.tostring(qu4) + " · full swing range", true, false)
+        qsN := true
+    if qu3 and not na(qu0) and (qgG != "Both" or qu0 != quU)
+        int qu5 = qg4
+        qg4 += 1
+        qeZ(qg2, qg3, qg5, qg6, qg7, qg8, qg9, qha, qhb, qhc, qhd, qhe, bar_index - qu0, high[qu0], low[qu0], 1, true, qgF, qgK, qu5)
+        if qgQ
+            qaB(bar_index - qu0, low[qu0], "Bull breaker #" + str.tostring(qu5) + " · last opposing candle", true, false)
+        qsN := true
+    if qgG == "Last opposing candle only" and na(qu0)
+        qsT := true
+    if qgG == "Automatic (recommended)" and quY > qgI and na(qu0)
+        qsT := true
+    qg0 := true
+bool qu6 = barstate.isconfirmed and (qgi or qgf or qgC or qgz) and not qg1 and not na(qgY) and qgY < bar_index
+if qu6 and bar_index - qgY > 4997
+    qsW := true
+    qg1 := true
+    if qgQ
+        qaB(bar_index, high, "Breaker origin unavailable · outside history buffer", false, false)
+if qu6 and bar_index - qgY <= 4997
+    int quU = bar_index - qgY
+    float quV = high[quU]
+    float quW = low[quU]
+    float quX = quV - quW
+    float quY = qgH == "Ticks" ? quX / syminfo.mintick : quX / math.max(math.abs(close[quU]), syminfo.mintick) * 100.0
+    int quZ = math.min(math.max(quU - 1, 0), qgJ)
+    int qu0 = na
+    if quZ >= 1
+        for qu1 = 1 to quZ
+            if na(qu0) and close[qu1] > open[qu1]
+                qu0 := qu1
+    bool qu2 = qgG == "Full range only" or qgG == "Both" or (qgG == "Automatic (recommended)" and quY <= qgI)
+    bool qu3 = qgG == "Last opposing candle only" or qgG == "Both" or (qgG == "Automatic (recommended)" and quY > qgI and not na(qu0))
+    if qu2
+        int qu7 = qg4
+        qg4 += 1
+        qeZ(qg2, qg3, qg5, qg6, qg7, qg8, qg9, qha, qhb, qhc, qhd, qhe, qgY, quV, quW, -1, false, qgF, qgK, qu7)
+        if qgQ
+            qaB(qgY, quV, "Bear breaker #" + str.tostring(qu7) + " · full swing range", false, false)
+        qsO := true
+    if qu3 and not na(qu0) and (qgG != "Both" or qu0 != quU)
+        int qu8 = qg4
+        qg4 += 1
+        qeZ(qg2, qg3, qg5, qg6, qg7, qg8, qg9, qha, qhb, qhc, qhd, qhe, bar_index - qu0, high[qu0], low[qu0], -1, true, qgF, qgK, qu8)
+        if qgQ
+            qaB(bar_index - qu0, high[qu0], "Bear breaker #" + str.tostring(qu8) + " · last opposing candle", false, false)
+        qsO := true
+    if qgG == "Last opposing candle only" and na(qu0)
+        qsT := true
+    if qgG == "Automatic (recommended)" and quY > qgI and na(qu0)
+        qsT := true
+    qg1 := true
+if barstate.isconfirmed and array.size(qg2) > 0
+    for qu9 = 0 to array.size(qg2) - 1
+        int qe7 = array.get(qg3, qu9)
+        int qva = array.get(qg8, qu9)
+        int qvb = array.get(qg7, qu9)
+        int qvc = array.get(qg9, qu9)
+        float qvd = array.get(qg5, qu9)
+        float qve = array.get(qg6, qu9)
+        int qvf = array.get(qha, qu9)
+        if bar_index > qvc and qva <= 2
+            bool qvg = qva == 0 and bar_index - qvc > qgL
+            bool qvh = qva == 1 and bar_index - qvf > qgM
+            bool qvi = qva == 2 and bar_index - qvf > qgN
+            if qvg or qvh or qvi
+                array.set(qg8, qu9, 6)
+                array.set(qha, qu9, bar_index)
+                box.set_extend(array.get(qg2, qu9), extend.none)
+                box.set_right(array.get(qg2, qu9), bar_index)
+                qsV := true
+                if qgQ
+                    qaB(bar_index, qvb == 1 ? qve : qvd, "Breaker #" + str.tostring(qe7) + " · " + (qva == 0 ? "origin expired" : qva == 1 ? "retest window expired" : "post-retest setup expired"), qvb == 1, false)
+            else if qva == 0
+                bool qvj = qvb == 1 ? (qgP == "Wick" ? low < qve : close < qve) : (qgP == "Wick" ? high > qvd : close > qvd)
+                if qvj
+                    array.set(qg8, qu9, 1)
+                    array.set(qha, qu9, bar_index)
+                    array.set(qhb, qu9, bar_index)
+                    array.set(qhc, qu9, high)
+                    array.set(qhd, qu9, low)
+                    qsP := true
+                    if qgQ
+                        qaB(bar_index, qvb == 1 ? low : high, "Breaker #" + str.tostring(qe7) + " · boundary broken · direction flipped", qvb == -1, false)
+            else if qva == 1
+                float qvk = math.max(array.get(qhc, qu9), high)
+                float qvl = math.min(array.get(qhd, qu9), low)
+                array.set(qhc, qu9, qvk)
+                array.set(qhd, qu9, qvl)
+                bool qvm = qvb == 1 ? (qgP == "Wick" ? high > qvd : close > qvd) : (qgP == "Wick" ? low < qve : close < qve)
+                bool qvn = qvb == 1 ? high >= qve : low <= qvd
+                if qgO and qvm
+                    array.set(qg8, qu9, 5)
+                    array.set(qha, qu9, bar_index)
+                    box.set_extend(array.get(qg2, qu9), extend.none)
+                    box.set_right(array.get(qg2, qu9), bar_index)
+                    qsU := true
+                    if qgQ
+                        qaB(bar_index, qvb == 1 ? high : low, "Breaker #" + str.tostring(qe7) + " · invalidated · full boundary reclaimed", qvb == -1, false)
+                else if qvn
+                    array.set(qg8, qu9, 2)
+                    array.set(qha, qu9, bar_index)
+                    qsQ := true
+                    bool qvo = qa1(qhj, qhk, qhl, qhm, qhn, qho, qe7, "Breaker", na, array.get(qhb, qu9), bar_index, qvb, qgU)
+                    qhG := qhG or qvo
+                    if qgQ
+                        qaB(bar_index, qvb == 1 ? qve : qvd, "Breaker #" + str.tostring(qe7) + " · retest · awaiting structure", qvb == -1, false)
+            else if qva == 2
+                float qvp = array.get(qhc, qu9)
+                float qvq = array.get(qhd, qu9)
+                int qvr = -qvb
+                bool qvs = qvr == 1 ? ((qgh or qgd) and qgg != -1) : ((qgi or qgf) and qgg != 1)
+                bool qvt = qvr == 1 ? ((qgB or qgx) and qgA != -1) : ((qgC or qgz) and qgA != 1)
+                bool qvu = qvs or qvt
+                bool qvv = qvr == 1 ? (qgP == "Wick" ? low < qvq : close < qvq) : (qgP == "Wick" ? high > qvp : close > qvp)
+                bool qvm = qvb == 1 ? (qgP == "Wick" ? high > qvd : close > qvd) : (qgP == "Wick" ? low < qve : close < qve)
+                float qvk = math.max(qvp, high)
+                float qvl = math.min(qvq, low)
+                array.set(qhc, qu9, qvk)
+                array.set(qhd, qu9, qvl)
+                if qgO and qvm
+                    array.set(qg8, qu9, 5)
+                    array.set(qha, qu9, bar_index)
+                    box.set_extend(array.get(qg2, qu9), extend.none)
+                    box.set_right(array.get(qg2, qu9), bar_index)
+                    qsU := true
+                    if qgQ
+                        qaB(bar_index, qvb == 1 ? high : low, "Breaker #" + str.tostring(qe7) + " · invalidated · full boundary reclaimed", qvb == -1, false)
+                else if qvu
+                    array.set(qg8, qu9, 3)
+                    array.set(qha, qu9, bar_index)
+                    box.set_extend(array.get(qg2, qu9), extend.none)
+                    box.set_right(array.get(qg2, qu9), bar_index)
+                    qsR := true
+                    if qgQ
+                        qaB(bar_index, qvr == 1 ? high : low, "Breaker #" + str.tostring(qe7) + " · retest continuation BOS", qvr == 1, false)
+                else if qvv
+                    array.set(qg8, qu9, 4)
+                    array.set(qha, qu9, bar_index)
+                    box.set_extend(array.get(qg2, qu9), extend.none)
+                    box.set_right(array.get(qg2, qu9), bar_index)
+                    qsS := true
+                    if qgQ
+                        qaB(bar_index, qvr == 1 ? low : high, "Breaker #" + str.tostring(qe7) + " · failed retest · original direction resumes", qvb == 1, false)
+if barstate.isconfirmed and array.size(qhj) > 0
+    for qvw = array.size(qhj) - 1 to 0 by -1
+        int qa8 = array.get(qhj, qvw)
+        string qa9 = array.get(qhk, qvw)
+        int qvx = array.get(qhl, qvw)
+        int qvy = array.get(qhm, qvw)
+        int qvz = array.get(qhn, qvw)
+        int qbd = array.get(qho, qvw)
+        if bar_index >= qvz + qad
+            int qvA = qbd == 1 ? -1 : 1
+            int qvB = bar_index - qvz
+            int qvC = -1
+            int qvD = na
+            if array.size(qhf) > 0
+                for qvE = array.size(qhf) - 1 to 0 by -1
+                    if qvC == -1
+                        int qvF = array.get(qhf, qvE)
+                        int qf0 = array.get(qhg, qvE)
+                        bool qvG = qf0 > qvy and qf0 < qvz
+                        int qf1 = bar_index - qf0
+                        int qvH = qvz - qf0
+                        bool qvI = qf1 <= 4997 and qf1 > qvB
+                        bool qvJ = qvH <= qgW
+                        float qdC = array.get(qhh, qvE)
+                        float qdD = array.get(qhi, qvE)
+                        bool qvK = false
+                        bool qvL = false
+                        if qvF == qvA and qvG and qvI and qvJ
+                            for qft = qf1 - 1 to qvB by -1
+                                bool qvM = qbd == 1 ? high[qft] > qdC : low[qft] < qdD
+                                bool qvN = qbd == 1 ? low[qft] <= qdC : high[qft] >= qdD
+                                if not qvK and qvM and qvN
+                                    qvL := true
+                                else if not qvK and qvM
+                                    qvK := true
+                                else if qvK and qvN
+                                    qvL := true
+                        if qvF == qvA and qvG and qvI and qvJ and qvK and not qvL
+                            qvC := qvE
+                            qvD := qf0
+            if qvC >= 0
+                float qvO = array.get(qhh, qvC)
+                float qvP = array.get(qhi, qvC)
+                int qvQ = qhA
+                qhA += 1
+                color qvR = qbd == 1 ? qak : qal
+                box qvS = box.new(left=qvD, qeE=qvO, right=bar_index, qeF=qvP, xloc=xloc.bar_index, extend=extend.right, bgcolor=qgS ? color.new(qvR, 88) : color.new(qvR, 100), border_color=qgS ? color.new(qvR, 30) : color.new(qvR, 100))
+                int qvT = 0
+                int qvU = na
+                if qvB > 0
+                    for qvV = qvB - 1 to 0 by -1
+                        if qvT == 0
+                            bool qvW = qbd == 1 ? low[qvV] < qvP : high[qvV] > qvO
+                            bool qvX = qbd == 1 ? low[qvV] <= qvO : high[qvV] >= qvP
+                            if qvW
+                                qvT := 2
+                                qvU := bar_index - qvV
+                            else if qvX
+                                qvT := 1
+                                qvU := bar_index - qvV
+                if qvT != 0
+                    box.set_extend(qvS, extend.none)
+                    box.set_right(qvS, qvU)
+                array.push(qhp, qvS)
+                array.push(qhq, qvQ)
+                array.push(qhr, qa8)
+                array.push(qhs, qa9)
+                array.push(qht, qvx)
+                array.push(qhu, qbd)
+                array.push(qhv, qvO)
+                array.push(qhw, qvP)
+                array.push(qhx, qvD)
+                array.push(qhy, bar_index)
+                array.push(qhz, qvT)
+                while array.size(qhp) > qgT
+                    box.delete(array.shift(qhp))
+                    array.shift(qhq)
+                    array.shift(qhr)
+                    array.shift(qhs)
+                    array.shift(qht)
+                    array.shift(qhu)
+                    array.shift(qhv)
+                    array.shift(qhw)
+                    array.shift(qhx)
+                    array.shift(qhy)
+                    array.shift(qhz)
+                qhB := true
+                qhD := qhD or qvT == 2
+                qhC := qhC or qvT == 1
+                if qgQ
+                    string qvY = not na(qvx) ? " · parent setup #" + str.tostring(qvx) : ""
+                    qaB(qvD, qbd == 1 ? qvP : qvO, "Mitigation #" + str.tostring(qvQ) + " · source for " + qa9 + " #" + str.tostring(qa8) + qvY, qbd == 1, false)
+                    if qvT == 2
+                        qaB(qvU, qbd == 1 ? qvP : qvO, "Mitigation #" + str.tostring(qvQ) + " · already invalidated after target mitigation", qbd == 1, false)
+                    if qvT == 1
+                        qaB(qvU, qbd == 1 ? qvO : qvP, "Mitigation #" + str.tostring(qvQ) + " · already mitigated after target mitigation", qbd == 1, false)
+            else
+                qhF := true
+                if qgQ
+                    qaB(bar_index, close, "Target " + qa9 + " #" + str.tostring(qa8) + " mitigated · no confirmed departed source pivot in the bounded causal interval", qbd == 1, false)
+            array.remove(qhj, qvw)
+            array.remove(qhk, qvw)
+            array.remove(qhl, qvw)
+            array.remove(qhm, qvw)
+            array.remove(qhn, qvw)
+            array.remove(qho, qvw)
+if barstate.isconfirmed and array.size(qhp) > 0
+    for qvZ = array.size(qhp) - 1 to 0 by -1
+        int qvQ = array.get(qhq, qvZ)
+        int qv0 = array.get(qhr, qvZ)
+        string qv1 = array.get(qhs, qvZ)
+        int qvx = array.get(qht, qvZ)
+        string qv2 = not na(qvx) ? " · parent setup #" + str.tostring(qvx) : ""
+        int qv3 = array.get(qhu, qvZ)
+        int qv4 = array.get(qhy, qvZ)
+        float qvO = array.get(qhv, qvZ)
+        float qvP = array.get(qhw, qvZ)
+        int qv5 = array.get(qhz, qvZ)
+        if qv5 == 0 and bar_index > qv4
+            bool qv6 = bar_index - qv4 > qgX
+            bool qv7 = qv3 == 1 ? (qgP == "Wick" ? low < qvP : close < qvP) : (qgP == "Wick" ? high > qvO : close > qvO)
+            bool qv8 = qv3 == 1 ? low <= qvO : high >= qvP
+            if qv6
+                array.set(qhz, qvZ, 3)
+                box.set_extend(array.get(qhp, qvZ), extend.none)
+                box.set_right(array.get(qhp, qvZ), bar_index)
+                qhE := true
+                if qgQ
+                    qaB(bar_index, qv3 == 1 ? qvP : qvO, "Mitigation #" + str.tostring(qvQ) + " · expired · target " + qv1 + " #" + str.tostring(qv0) + qv2, qv3 == 1, false)
+            else if qv7
+                array.set(qhz, qvZ, 2)
+                box.set_extend(array.get(qhp, qvZ), extend.none)
+                box.set_right(array.get(qhp, qvZ), bar_index)
+                qhD := true
+                if qgQ
+                    qaB(bar_index, qv3 == 1 ? qvP : qvO, "Mitigation #" + str.tostring(qvQ) + " · invalidated · target " + qv1 + " #" + str.tostring(qv0) + qv2, qv3 == 1, false)
+            else if qv8
+                array.set(qhz, qvZ, 1)
+                box.set_extend(array.get(qhp, qvZ), extend.none)
+                box.set_right(array.get(qhp, qvZ), bar_index)
+                qhC := true
+                if qgQ
+                    qaB(bar_index, qv3 == 1 ? qvO : qvP, "Mitigation #" + str.tostring(qvQ) + " · mitigated · target " + qv1 + " #" + str.tostring(qv0) + qv2, qv3 == 1, false)
+alertcondition(qof, "Equal high/low liquidity pool created", "A configured equal-high or equal-low liquidity pool was confirmed: {{ticker}} {{interval}}")
+alertcondition(qnS, "Confirmed higher-timeframe liquidity level created", "A confirmed HTF swing liquidity level was added to the active reference map: {{ticker}} {{interval}}")
+alertcondition(qn5, "Liquidity wick sweep/reclaim", "A tracked liquidity reference was wicked and reclaimed: {{ticker}} {{interval}}")
+alertcondition(qn6, "Liquidity wick break/hold", "Price wicked through a liquidity reference and held beyond it: {{ticker}} {{interval}}")
+alertcondition(qn7, "Liquidity close breakout", "A tracked liquidity reference was broken by candle close: {{ticker}} {{interval}}")
+alertcondition(qn8, "Liquidity two-sided wick ambiguity", "An open reference was wicked on both sides within one candle; directional order is ambiguous: {{ticker}} {{interval}}")
+alertcondition(qn9, "Liquidity sweep follow-through", "A sweep zone received directional displacement or a matching BOS within the follow-through window: {{ticker}} {{interval}}")
+alertcondition(qoa, "Actionable sweep zone mitigated", "Price returned to the configured mitigation depth of an actionable sweep zone: {{ticker}} {{interval}}")
+alertcondition(qob, "Actionable sweep zone invalidated", "Price broke beyond the far boundary of an actionable sweep zone: {{ticker}} {{interval}}")
+alertcondition(qoc, "Actionable sweep zone expired", "An actionable sweep zone expired before mitigation: {{ticker}} {{interval}}")
+alertcondition(qod, "Actionable sweep zone limit reached", "The oldest actionable sweep zone was removed to maintain the configured object limit: {{ticker}} {{interval}}")
+alertcondition(qhB, "Causal mitigation block created", "A swing-origin source block was linked to the target zone it drove price into: {{ticker}} {{interval}}")
+alertcondition(qhC, "Causal mitigation block mitigated", "Price returned to a causal mitigation source block: {{ticker}} {{interval}}")
+alertcondition(qhD, "Causal mitigation block invalidated", "Price broke the far boundary of a causal mitigation source block: {{ticker}} {{interval}}")
+alertcondition(qhE, "Causal mitigation block expired", "A causal mitigation source block expired without mitigation: {{ticker}} {{interval}}")
+alertcondition(qhF, "Mitigation source unavailable", "A target order block or zone was mitigated but no confirmed eligible swing pivot was available in the causal interval: {{ticker}} {{interval}}")
+alertcondition(qhG, "Mitigation pending queue overflow", "The bounded pending order-block/zone mitigation queue reached its limit; the oldest unresolved target was dropped: {{ticker}} {{interval}}")
+alertcondition(qsN, "Bullish breaker origin created", "Bullish structure-breaking origin block created: {{ticker}} {{interval}}")
+alertcondition(qsO, "Bearish breaker origin created", "Bearish structure-breaking origin block created: {{ticker}} {{interval}}")
+alertcondition(qsU, "Breaker invalidated", "Price reclaimed the far boundary and invalidated the breaker setup: {{ticker}} {{interval}}")
+alertcondition(qsV, "Breaker expired", "Breaker setup expired before a qualifying resolution: {{ticker}} {{interval}}")
+alertcondition(qsT, "Breaker origin rejected", "No eligible opposing-candle origin was found within the scan limit, or automatic mode rejected an oversized full-range origin: {{ticker}} {{interval}}")
+alertcondition(qsW, "Breaker origin unavailable", "The confirmed swing-origin candle is outside the script history buffer and was not indexed: {{ticker}} {{interval}}")
+alertcondition(qsP, "Breaker boundary broken", "Breaker origin boundary broken: {{ticker}} {{interval}}")
+alertcondition(qsQ, "Breaker retest", "Price returned to mitigate the flipped breaker block: {{ticker}} {{interval}}")
+alertcondition(qsR, "Breaker continuation BOS", "Structure broke in the flipped direction after breaker retest: {{ticker}} {{interval}}")
+alertcondition(qsS, "Failed breaker reversal", "Retest failed and price broke the post-break extreme in the original direction: {{ticker}} {{interval}}")
+string qv9 = "04 · Double-Leg Moves"
+bool qwa = input.bool(true, "Show confirmed double-leg patterns", group=qv9)
+bool qwb = input.bool(true, "Show first-leg retracement", group=qv9)
+bool qwc = input.bool(true, "Show first-leg fair value gaps", group=qv9)
+int qwd = input.int(40, "Maximum active FVGs per leg", minval=5, maxval=60, group=qv9, tooltip="Applied separately to first-leg zones and Option B second-leg zones. The 60-per-leg cap keeps the combined drawing budget within TradingView limits.")
+int qwe = input.int(80, "Maximum first-leg bars to scan", minval=10, maxval=200, group=qv9)
+int qwf = input.int(200, "Maximum FVG age to validate", minval=20, maxval=500, group=qv9)
+float qwg = input.float(0.50, "First-leg retracement ratio", minval=0.10, maxval=0.90, step=0.05, group=qv9)
+int qwh = input.int(12, "Stored confirmed pivots", minval=4, maxval=40, group=qv9)
+int qwi = input.int(200, "Maximum first-leg momentum scan bars", minval=20, maxval=500, group=qv9)
+float qwj = input.float(1.0, "First-leg displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=qv9)
+float qwk = input.float(0.65, "First-leg minimum body / range", minval=0.1, maxval=1.0, step=0.05, group=qv9)
+int qwl = input.int(500, "Maximum liquidity-sweep age before first leg", minval=20, maxval=5000, group=qv9)
+bool qwm = input.bool(true, "Show first-leg entry order blocks", group=qv9)
+int qwn = input.int(20, "Maximum tracked first-leg entry blocks", minval=5, maxval=30, group=qv9)
+int qwo = input.int(300, "Expire entry order blocks after bars", minval=20, maxval=5000, group=qv9)
+string qwp = input.string("Option A + Option B", "Setup qualification path", options=["Option A + Option B", "Option A only", "Option B only"], group=qv9, tooltip="Both options require an intermediate/long-term liquidity sweep and the same confirmed two-leg structure. Option A: first-leg momentum is mandatory; BOS may be in leg one OR leg two (either is sufficient). Entry OB comes from leg one. Option B: leg one has neither momentum nor BOS; leg two must have momentum AND BOS, and its higher-low/lower-high must remain protected. Entry OB comes from leg two.") 
+int qwq = input.int(500, "Maximum second-leg protection scan bars", minval=20, maxval=2000, group=qv9)
+bool qwr = input.bool(true, "Track liquidity below / above Option B second leg", group=qv9)
+var array<int> qws = array.new<int>()
+var array<float> qwt = array.new<float>()
+var array<int> qwu = array.new<int>()
+var int qwv = na
+var int qww = na
+var int qwx = na
+var int qwy = na
+bool qwz = false
+bool qwA = false
+bool qwB = false
+bool qwC = false
+bool qwD = false
+bool qwE = false
+bool qwF = false
+bool qwG = false
+var int qwH = 1
+var array<int> qwI = array.new<int>(1, 1)
+var array<box> qwJ = array.new<box>()
+var array<int> qwK = array.new<int>()
+var array<int> qwL = array.new<int>()
+var array<string> qwM = array.new<string>()
+var array<int> qwN = array.new<int>()
+var array<float> qwO = array.new<float>()
+var array<float> qwP = array.new<float>()
+var array<float> qwQ = array.new<float>()
+var array<int> qwR = array.new<int>()
+var array<int> qwS = array.new<int>()
+var array<int> qwT = array.new<int>()
+var array<int> qwU = array.new<int>()
+var array<int> qwV = array.new<int>(1, 1)
+var array<box> qwW = array.new<box>()
+var array<int> qwX = array.new<int>()
+var array<int> qwY = array.new<int>()
+var array<int> qwZ = array.new<int>()
+var array<float> qw0 = array.new<float>()
+var array<int> qw1 = array.new<int>()
+var array<box> qw2 = array.new<box>()
+var array<int> qw3 = array.new<int>()
+var array<int> qw4 = array.new<int>()
+var array<int> qw5 = array.new<int>()
+var array<float> qw6 = array.new<float>()
+var array<int> qw7 = array.new<int>()
+bool qw8 = false
+bool qw9 = false
+bool qxa = false
+var array<box> qxb = array.new<box>()
+var array<int> qxc = array.new<int>()
+var array<int> qxd = array.new<int>()
+var array<int> qxe = array.new<int>()
+var array<int> qxf = array.new<int>() 
+var array<bool> qxg = array.new<bool>()
+var array<float> qxh = array.new<float>() 
+var array<int> qxi = array.new<int>()
+var array<bool> qxj = array.new<bool>()
+var array<string> qxk = array.new<string>()
+var array<float> qxl = array.new<float>()
+var array<int> qxm = array.new<int>()
+var array<float> qxn = array.new<float>()
+var array<float> qxo = array.new<float>()
+var array<int> qxp = array.new<int>()
+var array<int> qxq = array.new<int>()
+var array<int> qxr = array.new<int>() 
+var int qxs = 1
+bool qxt = false
+bool qxu = false
+bool qxv = false
+bool qxw = false
+bool qxx = false
+bool qxy = false
+bool qxz = false
+bool qxA = false
+if barstate.isconfirmed and qjW and qkB
+    qc3(qkH, qkI, qkK, qkL, qk2, qk3, qk4, qk5, qk6, qk7, qk8, qk9, qla, qlb, qlc, qld, qj5)
+if barstate.isconfirmed and qjZ and qkD
+    qc3(qkO, qkP, qkR, qkS, qle, qlf, qlg, qlh, qli, qlj, qlk, qll, qlm, qln, qlo, qlp, qj5)
+if barstate.isconfirmed and qj2 and qkF
+    qc3(qkV, qkW, qkY, qkZ, qlq, qlr, qls, qlt, qlu, qlv, qlw, qlx, qly, qlz, qlA, qlB, qj5)
+bool qxB = barstate.isconfirmed and ((not na(qf3) and na(qf4)) or (not na(qf4) and na(qf3)))
+if qxB
+    int qxC = not na(qf3) ? 1 : -1
+    float qxD = not na(qf3) ? qf3 : qf4
+    int qxE = bar_index - qad
+    array.push(qws, qxC)
+    array.push(qwt, qxD)
+    array.push(qwu, qxE)
+    while array.size(qws) > qwh
+        array.shift(qws)
+        array.shift(qwt)
+        array.shift(qwu)
+    int qxF = array.size(qws)
+    if qxF >= 4
+        int qxG = array.get(qws, qxF - 4)
+        int qxH = array.get(qws, qxF - 3)
+        int qxI = array.get(qws, qxF - 2)
+        int qxJ = array.get(qws, qxF - 1)
+        float qxK = array.get(qwt, qxF - 4)
+        float qxL = array.get(qwt, qxF - 3)
+        float qxM = array.get(qwt, qxF - 2)
+        float qxN = array.get(qwt, qxF - 1)
+        int qxO = array.get(qwu, qxF - 4)
+        int qxP = array.get(qwu, qxF - 3)
+        int qxQ = array.get(qwu, qxF - 2)
+        int qxR = array.get(qwu, qxF - 1)
+        bool qxS = qxG == -1 and qxH == 1 and qxI == -1 and qxJ == 1 and qxM > qxK and qxM < qxL and qxN > qxL
+        bool qxT = qxG == 1 and qxH == -1 and qxI == 1 and qxJ == -1 and qxM < qxK and qxM > qxL and qxN < qxL
+        int qxU = na
+        int qxV = na
+        if array.size(qnV) > 0
+            for qpT = array.size(qnV) - 1 to 0 by -1
+                int qxW = array.get(qnV, qpT)
+                string qxX = array.get(qnX, qpT)
+                int qxY = array.get(qnY, qpT)
+                int qxZ = array.get(qn1, qpT)
+                int qx0 = array.get(qn2, qpT)
+                bool qx1 = qxO >= qxZ and qxO - qxZ <= qwl and qx0 != 2 and qx0 != 3
+                bool qx2 = qxX == "PDL" or (str.contains(qxX, "Intermediate") and str.contains(qxX, "Low"))
+                bool qx3 = qxX == "PDH" or (str.contains(qxX, "Intermediate") and str.contains(qxX, "High"))
+                bool qx4 = qxX == "PWL" or qxX == "PML" or qxX == "52WL" or (str.contains(qxX, "Long-term") and str.contains(qxX, "Low"))
+                bool qx5 = qxX == "PWH" or qxX == "PMH" or qxX == "52WH" or (str.contains(qxX, "Long-term") and str.contains(qxX, "High"))
+                bool qx6 = qx2 or qx4
+                bool qx7 = qx3 or qx5
+                if na(qxU) and qx6 and qxY == 1 and qx1
+                    qxU := qxW
+                if na(qxV) and qx7 and qxY == -1 and qx1
+                    qxV := qxW
+        [qx8, qx9] = qfC(qxO, qxP, 1, qwi, qwj, qwk)
+        [qya, qyb] = qfC(qxO, qxP, -1, qwi, qwj, qwk)
+        bool qyc = qx8 or qx9
+        bool qyd = qya or qyb
+        [qye, qyf, qyg] = qfT(qxO, qxP, 1, qwi, qwj, qwk)
+        [qyh, qyi, qyj] = qfT(qxO, qxP, -1, qwi, qwj, qwk)
+        [qyk, qyl] = qfC(qxQ, qxR, 1, qwi, qwj, qwk)
+        [qym, qyn] = qfC(qxQ, qxR, -1, qwi, qwj, qwk)
+        bool qyo = qyk or qyl
+        bool qyp = qym or qyn
+        [qyq, qyr, qys] = qfT(qxQ, qxR, 1, qwi, qwj, qwk)
+        [qyt, qyu, qyv] = qfT(qxQ, qxR, -1, qwi, qwj, qwk)
+        bool qyw = false
+        bool qyx = false
+        bool qyy = false
+        bool qyz = false
+        if array.size(qf7) > 0
+            for qyA = 0 to array.size(qf7) - 1
+                int qyB = array.get(qf7, qyA)
+                if qyB >= qxO and qyB <= qxP
+                    qyw := true
+                if qyB >= qxQ and qyB <= qxR
+                    qyx := true
+        if array.size(qf8) > 0
+            for qyA = 0 to array.size(qf8) - 1
+                int qyB = array.get(qf8, qyA)
+                if qyB >= qxO and qyB <= qxP
+                    qyy := true
+                if qyB >= qxQ and qyB <= qxR
+                    qyz := true
+        if array.size(qf9) > 0
+            for qyA = 0 to array.size(qf9) - 1
+                int qyB = array.get(qf9, qyA)
+                if qyB >= qxO and qyB <= qxP
+                    qyw := true
+                if qyB >= qxQ and qyB <= qxR
+                    qyx := true
+        if array.size(qga) > 0
+            for qyA = 0 to array.size(qga) - 1
+                int qyB = array.get(qga, qyA)
+                if qyB >= qxO and qyB <= qxP
+                    qyy := true
+                if qyB >= qxQ and qyB <= qxR
+                    qyz := true
+        bool qyC = qyw or qyx
+        bool qyD = qyy or qyz
+        int qyE = bar_index - qxQ
+        int qyF = bar_index - qxQ
+        bool qyG = qyE <= qwq and qyE <= 4997
+        bool qyH = qyF <= qwq and qyF <= 4997
+        if qyG
+            for qyI = 0 to qyE
+                if low[qyI] < qxM
+                    qyG := false
+        if qyH
+            for qyI = 0 to qyF
+                if high[qyI] > qxM
+                    qyH := false
+        bool qyJ = qwp != "Option B only"
+        bool qyK = qwp != "Option A only"
+        bool qyL = qyJ and qxS and not na(qxU) and qyc and not na(qye) and qyC
+        bool qyM = qyJ and qxT and not na(qxV) and qyd and not na(qyh) and qyD
+        bool qyN = qyK and qxS and not na(qxU) and not qyc and not qyw and qyx and qyo and not na(qyq) and qyG
+        bool qyO = qyK and qxT and not na(qxV) and not qyd and not qyy and qyz and qyp and not na(qyt) and qyH
+        bool qyP = qyL or qyN
+        bool qyQ = qyM or qyO
+        bool qox = not qiU or qqZ
+        bool qyR = qiU and qi5 and qqY == -1 and qqO
+        bool qyS = qiU and qi5 and qqY == 1 and qqP
+        bool qyT = not qiU or (qqZ and (qqY == 0 or qqY == 1 or qyR))
+        bool qyU = not qiU or (qqZ and (qqY == 0 or qqY == -1 or qyS))
+        bool qyV = qyP and qox and qyT
+        bool qyW = qyQ and qox and qyU
+        if qiU and qi6 and qyP and not qyT
+            string qyX = not qqZ ? "invalid HTF bias slot configuration" : not qi5 ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
+            qaB(qxR, qxN, "BULLISH OPTION " + (qyN ? "B" : "A") + " REJECTED · " + qyX + " · strong HTF bias " + (qqY == -1 ? "bearish" : "unavailable/invalid"), true, false)
+        if qiU and qi6 and qyQ and not qyU
+            string qyY = not qqZ ? "invalid HTF bias slot configuration" : not qi5 ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
+            qaB(qxR, qxN, "BEARISH OPTION " + (qyO ? "B" : "A") + " REJECTED · " + qyY + " · strong HTF bias " + (qqY == 1 ? "bullish" : "unavailable/invalid"), false, false)
+        if qyV and (na(qwv) or qxR != qwv)
+            int qyZ = qwH
+            int qy0 = qyN ? qxQ : qxO
+            int qy1 = qyN ? qxR : qxP
+            int qy2 = bar_index - qy0
+            int qy3 = bar_index - qy1
+            int qy4 = qy2 >= 0 and qy2 <= 4999 ? time[qy2] : na
+            int qy5 = qy3 >= 0 and qy3 <= 4999 ? time_close[qy3] : na
+            qwH += 1
+            bool qy6 = qyN
+            int qy7 = qy6 ? qyq : qye
+            float qy8 = qy6 ? qyr : qyf
+            float qy9 = qy6 ? qys : qyg
+            int qza = qy6 ? 2 : 1
+            float qzb = qy6 ? qxM : na
+            [qzc, qzd, qze] = qfI(qmW, qmX, qmZ, qm1, 1, qxM)
+            int qzf = qy6 and qwr ? qzc : na
+            float qzg = qy6 and qwr ? qzd : na
+            string qzh = qy6 and qwr ? qze : ""
+            qwv := qxR
+            if qyR
+                alert("Bullish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + qq0 + " | parent setup #" + str.tostring(qyZ) + " | Option " + (qyN ? "B" : "A") + " | parent sweep #" + str.tostring(qxU) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
+            qwx := qxU
+            qwz := true
+            qwB := not qy6
+            qwD := qy6 and qyo
+            qwF := qy6
+            int qzi = bar_index - qy7
+            int qzj = 0
+            int qzk = na
+            if qzi > 0
+                int qzl = math.min(qzi - 1, qwo)
+                for qzm = qzl to 0 by -1
+                    if qzj == 0
+                        bool qzn = qgP == "Wick" ? low[qzm] < qy9 : close[qzm] < qy9
+                        bool qzo = low[qzm] <= qy8 and high[qzm] >= qy9
+                        if qzn
+                            qzj := 2
+                            qzk := bar_index - qzm
+                        else if qzo
+                            qzj := 1
+                            qzk := bar_index - qzm
+            if qzi > qwo
+                qzj := 3
+                qzk := bar_index
+            int qzp = qxs
+            qxs += 1
+            box qzq = box.new(left=qy7, qeE=qy8, right=bar_index, qeF=qy9, xloc=xloc.bar_index, extend=qzj == 0 ? extend.right : extend.none, bgcolor=qwm ? color.new(qak, 87) : color.new(qak, 100), border_color=qwm ? color.new(qak, 25) : color.new(qak, 100))
+            if qzj != 0
+                box.set_right(qzq, qzk)
+            array.push(qxb, qzq)
+            array.push(qxc, qzp)
+            array.push(qxd, qyZ)
+            array.push(qxe, qxU)
+            array.push(qxf, qza)
+            array.push(qxg, qyR)
+            array.push(qxh, qzb)
+            array.push(qxi, qzf)
+            array.push(qxj, false)
+            array.push(qxk, qzh)
+            array.push(qxl, qzg)
+            array.push(qxm, 1)
+            array.push(qxn, qy8)
+            array.push(qxo, qy9)
+            array.push(qxp, bar_index)
+            array.push(qxq, qzk)
+            array.push(qxr, qzj)
+            while array.size(qxb) > qwn
+                box.delete(array.shift(qxb))
+                array.shift(qxc)
+                array.shift(qxd)
+                array.shift(qxe)
+                array.shift(qxf)
+                array.shift(qxg)
+                array.shift(qxh)
+                array.shift(qxi)
+                array.shift(qxj)
+                array.shift(qxk)
+                array.shift(qxl)
+                array.shift(qxm)
+                array.shift(qxn)
+                array.shift(qxo)
+                array.shift(qxp)
+                array.shift(qxq)
+                array.shift(qxr)
+            qxt := true
+            if qwa
+                string qzr = qy6 ? "Bull Option B · second-leg OB #" : "Bull Option A · first-leg OB #"
+                qaB(qy7, qy9, qzr + str.tostring(qzp) + " · setup #" + str.tostring(qyZ) + " · sweep #" + str.tostring(qxU), true, false)
+                if qy6 and not na(qzf)
+                    qaB(qy7, qxM, "Protected HL · " + qzh + " #" + str.tostring(qzf) + " at " + str.tostring(qzg, format.mintick), true, true)
+            if qzj == 1 and qwa
+                qaB(qzk, qy8, (qy6 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qzp) + " · setup #" + str.tostring(qyZ) + " · already retested", true, false)
+            if qzj == 2 and qwa
+                qaB(qzk, qy9, (qy6 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qzp) + " · setup #" + str.tostring(qyZ) + " · already invalidated", true, false)
+            float qzs = qxL - qxK
+            float qzt = qzs > 0 ? (qxL - qxM) / qzs : na
+            float qzu = qxL - qzs * qwg
+            if qwa or qi6
+                string qzv = qyR ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : qiU ? (qqY == 1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
+                qaB(qxR, qxN, (qi6 ? qzv : "") + (qy6 ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg"), true, false)
+            int qzw = qy6 ? 2 : 1
+            if qjW and qkB
+                qdS(qk7, qk8, qk9, qla, qlb, qlc, qld, 1, qjX, 1, qyZ, qzw, qy4, qy5, qjY, qwJ, qwK, qwL, qwM, qwN, qwO, qwP, qwQ, qwR, qwS, qwT, qwU, qwI, qj6, qj7)
+            if qjZ and qkD
+                qdS(qlj, qlk, qll, qlm, qln, qlo, qlp, 2, qj0, 1, qyZ, qzw, qy4, qy5, qj1, qwJ, qwK, qwL, qwM, qwN, qwO, qwP, qwQ, qwR, qwS, qwT, qwU, qwI, qj6, qj7)
+            if qj2 and qkF
+                qdS(qlv, qlw, qlx, qly, qlz, qlA, qlB, 3, qj3, 1, qyZ, qzw, qy4, qy5, qj4, qwJ, qwK, qwL, qwM, qwN, qwO, qwP, qwQ, qwR, qwS, qwT, qwU, qwI, qj6, qj7)
+            int qzx = qe9(qxO, qxP, 1, qyZ, qwW, qwX, qwY, qwV, qwZ, qw0, qw1, qwd, qwe, qwf, qwc)
+            qxz := qzx > 0
+            if qy6
+                int qzy = qe9(qxQ, qxR, 1, qyZ, qw2, qw3, qw4, qwV, qw5, qw6, qw7, qwd, qwe, qwf, qwc)
+                qw8 := qzy > 0
+            if qwb and not na(qzt)
+                qaB(array.get(qwu, qxF - 2), qzu, "First-leg " + str.tostring(qwg * 100, "#") + "% · HL retrace " + str.tostring(qzt * 100, "#.0") + "%", true, true)
+        if qyW and (na(qww) or qxR != qww)
+            int qzz = qwH
+            int qzA = qyO ? qxQ : qxO
+            int qzB = qyO ? qxR : qxP
+            int qzC = bar_index - qzA
+            int qzD = bar_index - qzB
+            int qzE = qzC >= 0 and qzC <= 4999 ? time[qzC] : na
+            int qzF = qzD >= 0 and qzD <= 4999 ? time_close[qzD] : na
+            qwH += 1
+            bool qzG = qyO
+            int qzH = qzG ? qyt : qyh
+            float qzI = qzG ? qyu : qyi
+            float qzJ = qzG ? qyv : qyj
+            int qzK = qzG ? 2 : 1
+            float qzL = qzG ? qxM : na
+            [qzM, qzN, qzO] = qfI(qmW, qmX, qmZ, qm1, -1, qxM)
+            int qzP = qzG and qwr ? qzM : na
+            float qzQ = qzG and qwr ? qzN : na
+            string qzR = qzG and qwr ? qzO : ""
+            qww := qxR
+            if qyS
+                alert("Bearish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + qq0 + " | parent setup #" + str.tostring(qzz) + " | Option " + (qyO ? "B" : "A") + " | parent sweep #" + str.tostring(qxV) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
+            qwy := qxV
+            qwA := true
+            qwC := not qzG
+            qwE := qzG and qyp
+            qwG := qzG
+            int qzS = bar_index - qzH
+            int qzT = 0
+            int qzU = na
+            if qzS > 0
+                int qzV = math.min(qzS - 1, qwo)
+                for qzm = qzV to 0 by -1
+                    if qzT == 0
+                        bool qzW = qgP == "Wick" ? high[qzm] > qzI : close[qzm] > qzI
+                        bool qzX = high[qzm] >= qzJ and low[qzm] <= qzI
+                        if qzW
+                            qzT := 2
+                            qzU := bar_index - qzm
+                        else if qzX
+                            qzT := 1
+                            qzU := bar_index - qzm
+            if qzS > qwo
+                qzT := 3
+                qzU := bar_index
+            int qzY = qxs
+            qxs += 1
+            box qzZ = box.new(left=qzH, qeE=qzI, right=bar_index, qeF=qzJ, xloc=xloc.bar_index, extend=qzT == 0 ? extend.right : extend.none, bgcolor=qwm ? color.new(qal, 87) : color.new(qal, 100), border_color=qwm ? color.new(qal, 25) : color.new(qal, 100))
+            if qzT != 0
+                box.set_right(qzZ, qzU)
+            array.push(qxb, qzZ)
+            array.push(qxc, qzY)
+            array.push(qxd, qzz)
+            array.push(qxe, qxV)
+            array.push(qxf, qzK)
+            array.push(qxg, qyS)
+            array.push(qxh, qzL)
+            array.push(qxi, qzP)
+            array.push(qxj, false)
+            array.push(qxk, qzR)
+            array.push(qxl, qzQ)
+            array.push(qxm, -1)
+            array.push(qxn, qzI)
+            array.push(qxo, qzJ)
+            array.push(qxp, bar_index)
+            array.push(qxq, qzU)
+            array.push(qxr, qzT)
+            while array.size(qxb) > qwn
+                box.delete(array.shift(qxb))
+                array.shift(qxc)
+                array.shift(qxd)
+                array.shift(qxe)
+                array.shift(qxf)
+                array.shift(qxg)
+                array.shift(qxh)
+                array.shift(qxi)
+                array.shift(qxj)
+                array.shift(qxk)
+                array.shift(qxl)
+                array.shift(qxm)
+                array.shift(qxn)
+                array.shift(qxo)
+                array.shift(qxp)
+                array.shift(qxq)
+                array.shift(qxr)
+            qxt := true
+            if qwa
+                string qz0 = qzG ? "Bear Option B · second-leg OB #" : "Bear Option A · first-leg OB #"
+                qaB(qzH, qzI, qz0 + str.tostring(qzY) + " · setup #" + str.tostring(qzz) + " · sweep #" + str.tostring(qxV), false, false)
+                if qzG and not na(qzP)
+                    qaB(qzH, qxM, "Protected LH · " + qzR + " #" + str.tostring(qzP) + " at " + str.tostring(qzQ, format.mintick), false, true)
+            if qzT == 1 and qwa
+                qaB(qzU, qzJ, (qzG ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qzY) + " · setup #" + str.tostring(qzz) + " · already retested", false, false)
+            if qzT == 2 and qwa
+                qaB(qzU, qzI, (qzG ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qzY) + " · setup #" + str.tostring(qzz) + " · already invalidated", false, false)
+            float qzs = qxK - qxL
+            float qzt = qzs > 0 ? (qxM - qxL) / qzs : na
+            float qzu = qxL + qzs * qwg
+            if qwa or qi6
+                string qz1 = qyS ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : qiU ? (qqY == -1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
+                qaB(qxR, qxN, (qi6 ? qz1 : "") + (qzG ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg"), false, false)
+            int qz2 = qzG ? 2 : 1
+            if qjW and qkB
+                qdS(qk7, qk8, qk9, qla, qlb, qlc, qld, 1, qjX, -1, qzz, qz2, qzE, qzF, qjY, qwJ, qwK, qwL, qwM, qwN, qwO, qwP, qwQ, qwR, qwS, qwT, qwU, qwI, qj6, qj7)
+            if qjZ and qkD
+                qdS(qlj, qlk, qll, qlm, qln, qlo, qlp, 2, qj0, -1, qzz, qz2, qzE, qzF, qj1, qwJ, qwK, qwL, qwM, qwN, qwO, qwP, qwQ, qwR, qwS, qwT, qwU, qwI, qj6, qj7)
+            if qj2 and qkF
+                qdS(qlv, qlw, qlx, qly, qlz, qlA, qlB, 3, qj3, -1, qzz, qz2, qzE, qzF, qj4, qwJ, qwK, qwL, qwM, qwN, qwO, qwP, qwQ, qwR, qwS, qwT, qwU, qwI, qj6, qj7)
+            int qz3 = qe9(qxO, qxP, -1, qzz, qwW, qwX, qwY, qwV, qwZ, qw0, qw1, qwd, qwe, qwf, qwc)
+            qxA := qz3 > 0
+            if qzG
+                int qz4 = qe9(qxQ, qxR, -1, qzz, qw2, qw3, qw4, qwV, qw5, qw6, qw7, qwd, qwe, qwf, qwc)
+                qw9 := qz4 > 0
+            if qwb and not na(qzt)
+                qaB(array.get(qwu, qxF - 2), qzu, "First-leg " + str.tostring(qwg * 100, "#") + "% · LH retrace " + str.tostring(qzt * 100, "#.0") + "%", false, true)
+if barstate.isconfirmed and array.size(qxb) > 0
+    for qz5 = array.size(qxb) - 1 to 0 by -1
+        int qz6 = array.get(qxr, qz5)
+        int qz7 = array.get(qxc, qz5)
+        int qz8 = array.get(qxf, qz5)
+        float qz9 = array.get(qxh, qz5)
+        int qAa = array.get(qxi, qz5)
+        bool qAb = array.get(qxj, qz5)
+        string qAc = array.get(qxk, qz5)
+        float qAd = array.get(qxl, qz5)
+        int qAe = array.get(qxe, qz5)
+        int qAf = array.get(qxd, qz5)
+        int qAg = array.get(qxm, qz5)
+        int qAh = array.get(qxp, qz5)
+        int qAi = array.get(qxq, qz5)
+        float qAj = array.get(qxn, qz5)
+        float qAk = array.get(qxo, qz5)
+        if qz6 == 0 and bar_index > qAh
+            bool qAl = false
+            if qz8 == 2 and not qAb and not na(qAa) and array.size(qmW) > 0
+                for qAm = 0 to array.size(qmW) - 1
+                    if array.get(qmW, qAm) == qAa and array.get(qm1, qAm) != 0
+                        qAl := true
+            if qAl
+                array.set(qxj, qz5, true)
+                qxy := true
+                if qwa
+                    qaB(bar_index, qAd, "Option B watched liquidity taken · " + qAc + " #" + str.tostring(qAa) + " · setup #" + str.tostring(qAf), qAg == 1, false)
+            bool qAn = bar_index - qAh > qwo
+            bool qAo = qz8 == 2 and not na(qz9) and (qAg == 1 ? low < qz9 : high > qz9)
+            bool qAp = qAg == 1 ? (qgP == "Wick" ? low < qAk : close < qAk) : (qgP == "Wick" ? high > qAj : close > qAj)
+            bool qAq = low <= qAj and high >= qAk
+            if qAo
+                array.set(qxr, qz5, 2)
+                array.set(qxq, qz5, bar_index)
+                box.set_extend(array.get(qxb, qz5), extend.none)
+                box.set_right(array.get(qxb, qz5), bar_index)
+                qxv := true
+                qxx := true
+                if qwa
+                    string qAr = qAg == 1 ? "protected higher low" : "protected lower high"
+                    string qAs = not na(qAa) ? " · watched " + qAc + " #" + str.tostring(qAa) + " at " + str.tostring(qAd, format.mintick) : " · no nearby open/overlap reference"
+                    qaB(bar_index, qz9, "Option B invalidated · " + qAr + " broken · OB #" + str.tostring(qz7) + " · setup #" + str.tostring(qAf) + qAs, qAg == 1, false)
+            else if qAp
+                array.set(qxr, qz5, 2)
+                array.set(qxq, qz5, bar_index)
+                box.set_extend(array.get(qxb, qz5), extend.none)
+                box.set_right(array.get(qxb, qz5), bar_index)
+                qxv := true
+                if qwa
+                    qaB(bar_index, qAg == 1 ? qAk : qAj, (qz8 == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qz7) + " · setup #" + str.tostring(qAf) + " · invalidated · sweep #" + str.tostring(qAe), qAg == 1, false)
+            else if qAq
+                array.set(qxr, qz5, 1)
+                array.set(qxq, qz5, bar_index)
+                box.set_extend(array.get(qxb, qz5), extend.none)
+                box.set_right(array.get(qxb, qz5), bar_index)
+                qxu := true
+                bool qAt = qa1(qhj, qhk, qhl, qhm, qhn, qho, qz7, "Entry OB", qAf, qAh, bar_index, -qAg, qgU)
+                qhG := qhG or qAt
+                if qwa
+                    qaB(bar_index, qAg == 1 ? qAj : qAk, (qz8 == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qz7) + " · setup #" + str.tostring(qAf) + " · entry zone reached · sweep #" + str.tostring(qAe), qAg == 1, false)
+            else if qAn
+                array.set(qxr, qz5, 3)
+                array.set(qxq, qz5, bar_index)
+                box.set_extend(array.get(qxb, qz5), extend.none)
+                box.set_right(array.get(qxb, qz5), bar_index)
+                qxw := true
+                if qwa
+                    qaB(bar_index, qAg == 1 ? qAk : qAj, (qz8 == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qz7) + " · setup #" + str.tostring(qAf) + " · expired · sweep #" + str.tostring(qAe), qAg == 1, false)
+qoy(qax, qj9, qiE, 1, qkj, qkk, qkl, qkm, qkn, qko)
+qoy(qay, qke, qiG, 2, qkp, qkq, qkr, qks, qkt, qku)
+qoy(qaz, qkf, qiI, 3, qkv, qkw, qkx, qky, qkz, qkA)
+if barstate.isfirst and qiU and not qqZ
+    qaB(bar_index, close, "Invalid HTF bias configuration · enable at least one slot; every enabled timeframe must be unique and strictly higher than the chart timeframe", false, false)
+if barstate.isfirst and qiD and not qj9 and qiM
+    qaB(bar_index, close, "Invalid LTF entry slot 1 · choose a unique timeframe strictly lower than the chart timeframe", false, false)
+if barstate.isfirst and qiF and not qke and qiM
+    qaB(bar_index, close, qkc ? "Duplicate LTF entry timeframe in slot 2 · choose a different timeframe" : "Invalid LTF entry slot 2 · choose a timeframe strictly lower than the chart timeframe", false, false)
+if barstate.isfirst and qiH and not qkf and qiM
+    qaB(bar_index, close, qkd ? "Duplicate LTF entry timeframe in slot 3 · choose a different timeframe" : "Invalid LTF entry slot 3 · choose a timeframe strictly lower than the chart timeframe", false, false)
+if barstate.isfirst
+    if qjW and not qkB
+        qaB(bar_index, close, "LTF projection slot 1 must be strictly lower than chart timeframe", false, false)
+    if qjZ and not qkD
+        qaB(bar_index, close, "LTF projection slot 2 must be strictly lower than chart timeframe", false, false)
+    if qj2 and not qkF
+        qaB(bar_index, close, "LTF projection slot 3 must be strictly lower than chart timeframe", false, false)
+bool qAu = false
+if barstate.isconfirmed and array.size(qwJ) > 0
+    for qAv = array.size(qwJ) - 1 to 0 by -1
+        int qAw = array.get(qwU, qAv)
+        int qAx = array.get(qwN, qAv)
+        float qAy = array.get(qwQ, qAv)
+        bool qAz = bar_index > qAw and (qAx == 1 ? low <= qAy : high >= qAy)
+        if qAz
+            int qem = array.get(qwK, qAv)
+            int qAA = array.get(qwL, qAv)
+            string qAB = array.get(qwM, qAv)
+            float qAC = array.get(qwO, qAv)
+            float qAD = array.get(qwP, qAv)
+            int qAE = array.get(qwR, qAv)
+            int qAF = array.get(qwS, qAv)
+            int qAG = array.get(qwT, qAv)
+            box.delete(array.get(qwJ, qAv))
+            array.remove(qwJ, qAv)
+            array.remove(qwK, qAv)
+            array.remove(qwL, qAv)
+            array.remove(qwM, qAv)
+            array.remove(qwN, qAv)
+            array.remove(qwO, qAv)
+            array.remove(qwP, qAv)
+            array.remove(qwQ, qAv)
+            array.remove(qwR, qAv)
+            array.remove(qwS, qAv)
+            array.remove(qwT, qAv)
+            array.remove(qwU, qAv)
+            qAu := true
+            if qj7
+                string qAH = (qAx == 1 ? "Bullish" : "Bearish") + " projected LTF FVG midpoint mitigated | " + syminfo.ticker + " | slot " + str.tostring(qAA) + " | source timeframe " + qAB + " | zone #" + str.tostring(qem) + " | bounds " + str.tostring(qAD, format.mintick) + "–" + str.tostring(qAC, format.mintick) + " | parent setup #" + str.tostring(qAE) + " | source " + str.format_time(qAF, "yyyy-MM-dd HH:mm", syminfo.timezone) + " to " + str.format_time(qAG, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | host mitigation " + str.format_time(time_close, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | analytical annotation only."
+                alert(qAH, alert.freq_all)
+bool qAI = false
+if barstate.isconfirmed and array.size(qwW) > 0
+    for qAJ = array.size(qwW) - 1 to 0 by -1
+        float qfr = array.get(qw0, qAJ)
+        int qaQ = array.get(qw1, qAJ)
+        int qAK = array.get(qwX, qAJ)
+        int qAL = array.get(qwZ, qAJ)
+        int qAM = array.get(qwY, qAJ)
+        bool qAN = qaQ == 1 ? low <= qfr : high >= qfr
+        if qAN
+            qAI := true
+            if bar_index > qAL
+                bool qAO = qa1(qhj, qhk, qhl, qhm, qhn, qho, qAK, "FVG", qAM, qAL, bar_index, -qaQ, qgU)
+                qhG := qhG or qAO
+            box.delete(array.get(qwW, qAJ))
+            array.remove(qwW, qAJ)
+            array.remove(qwX, qAJ)
+            array.remove(qwY, qAJ)
+            array.remove(qwZ, qAJ)
+            array.remove(qw0, qAJ)
+            array.remove(qw1, qAJ)
+if barstate.isconfirmed and array.size(qw2) > 0
+    for qAP = array.size(qw2) - 1 to 0 by -1
+        float qAQ = array.get(qw6, qAP)
+        int qAR = array.get(qw7, qAP)
+        int qAS = array.get(qw3, qAP)
+        int qAT = array.get(qw5, qAP)
+        int qAU = array.get(qw4, qAP)
+        bool qAV = qAR == 1 ? low <= qAQ : high >= qAQ
+        if qAV and bar_index > qAT
+            qxa := true
+            bool qAW = qa1(qhj, qhk, qhl, qhm, qhn, qho, qAS, "Second-leg FVG", qAU, qAT, bar_index, -qAR, qgU)
+            qhG := qhG or qAW
+            box.delete(array.get(qw2, qAP))
+            array.remove(qw2, qAP)
+            array.remove(qw3, qAP)
+            array.remove(qw4, qAP)
+            array.remove(qw5, qAP)
+            array.remove(qw6, qAP)
+            array.remove(qw7, qAP)
+alertcondition(qiU and not qqZ, "Invalid HTF bias slot configuration", "At least one HTF bias slot is disabled, duplicated or not strictly higher than the chart timeframe: {{ticker}} {{interval}}")
+alertcondition(qxz, "Bullish first-leg FVG created", "Bullish first-leg FVG detected: {{ticker}} {{interval}}")
+alertcondition(qxA, "Bearish first-leg FVG created", "Bearish first-leg FVG detected: {{ticker}} {{interval}}")
+alertcondition(qw8, "Bullish Option B second-leg FVG created", "Bullish Option B second-leg FVG detected in the BOS leg: {{ticker}} {{interval}}")
+alertcondition(qw9, "Bearish Option B second-leg FVG created", "Bearish Option B second-leg FVG detected in the BOS leg: {{ticker}} {{interval}}")
+alertcondition(qxa, "Option B second-leg FVG mitigated", "Price reached the midpoint of an Option B second-leg FVG: {{ticker}} {{interval}}")
+alertcondition(qxt, "Qualified entry order block created", "A liquidity-anchored two-leg setup created its selected entry order block: {{ticker}} {{interval}}")
+alertcondition(qxx, "Option B protected second-leg extreme broken", "Option B invalidated because price broke its protected second-leg higher low / lower high: {{ticker}} {{interval}}")
+alertcondition(qxy, "Option B watched liquidity reference taken", "The tracked liquidity reference on the protected side of an Option B second leg was consumed or broken: {{ticker}} {{interval}}")
+alertcondition(qxu, "Qualified entry order block reached", "Price returned to the selected Option A first-leg or Option B second-leg entry order block: {{ticker}} {{interval}}")
+alertcondition(qxv, "Qualified entry order block invalidated", "Price broke the far boundary of the selected Option A or Option B entry order block: {{ticker}} {{interval}}")
+alertcondition(qxw, "Qualified entry order block expired", "The selected Option A or Option B entry order block expired without a retest: {{ticker}} {{interval}}")
+alertcondition(qwF, "Bullish Option B parent setup confirmed", "Bullish Option B confirmed: first leg had no BOS/momentum; second leg supplied BOS and momentum with protected higher low: {{ticker}} {{interval}}")
+alertcondition(qwG, "Bearish Option B parent setup confirmed", "Bearish Option B confirmed: first leg had no BOS/momentum; second leg supplied BOS and momentum with protected lower high: {{ticker}} {{interval}}")
+alertcondition(qAI, "First-leg FVG 50% mitigated", "A first-leg FVG reached 50% mitigation: {{ticker}} {{interval}}")
+alertcondition(not na(qwv) and bar_index == qwv + qad, "Bullish double-leg confirmed", "Bullish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
+alertcondition(not na(qww) and bar_index == qww + qad, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
+alertcondition(qwz, "Bullish liquidity-anchored two-leg setup", "Bullish liquidity-anchored Option A or Option B setup confirmed; see setup label for qualification path and entry leg: {{ticker}} {{interval}}")
+alertcondition(qwA, "Bearish liquidity-anchored two-leg setup", "Bearish liquidity-anchored Option A or Option B setup confirmed; see setup label for qualification path and entry leg: {{ticker}} {{interval}}")
+alertcondition(qgh and qgg != -1, "Swing bullish wick BOS", "Swing bullish wick BOS: {{ticker}} {{interval}}")
+alertcondition(qgd and qgg != -1, "Swing bullish close BOS", "Swing bullish close BOS: {{ticker}} {{interval}}")
+alertcondition(qgi and qgg != 1, "Swing bearish wick BOS", "Swing bearish wick BOS: {{ticker}} {{interval}}")
+alertcondition(qgf and qgg != 1, "Swing bearish close BOS", "Swing bearish close BOS: {{ticker}} {{interval}}")
+alertcondition(qgB and qgA != -1, "Internal bullish wick BOS", "Internal bullish wick BOS: {{ticker}} {{interval}}")
+alertcondition(qgx and qgA != -1, "Internal bullish close BOS", "Internal bullish close BOS: {{ticker}} {{interval}}")
+alertcondition(qgC and qgA != 1, "Internal bearish wick BOS", "Internal bearish wick BOS: {{ticker}} {{interval}}")
+alertcondition(qgz and qgA != 1, "Internal bearish close BOS", "Internal bearish close BOS: {{ticker}} {{interval}}")
+alertcondition(qgh and qgg == -1, "Swing bullish wick CHoCH", "Swing bullish wick CHoCH: {{ticker}} {{interval}}")
+alertcondition(qgd and qgg == -1, "Swing bullish close CHoCH", "Swing bullish close CHoCH: {{ticker}} {{interval}}")
+alertcondition(qgi and qgg == 1, "Swing bearish wick CHoCH", "Swing bearish wick CHoCH: {{ticker}} {{interval}}")
+alertcondition(qgf and qgg == 1, "Swing bearish close CHoCH", "Swing bearish close CHoCH: {{ticker}} {{interval}}")
+alertcondition(qgB and qgA == -1, "Internal bullish wick CHoCH", "Internal bullish wick CHoCH: {{ticker}} {{interval}}")
+alertcondition(qgx and qgA == -1, "Internal bullish close CHoCH", "Internal bullish close CHoCH: {{ticker}} {{interval}}")
+alertcondition(qgC and qgA == 1, "Internal bearish wick CHoCH", "Internal bearish wick CHoCH: {{ticker}} {{interval}}")
+alertcondition(qgz and qgA == 1, "Internal bearish close CHoCH", "Internal bearish close CHoCH: {{ticker}} {{interval}}")
+alertcondition(qbQ, "Swing two-sided wick break ambiguous", "Both swing reference extremes were wicked in one candle; direction is ambiguous: {{ticker}} {{interval}}")
+alertcondition(qb2, "Internal two-sided wick break ambiguous", "Both internal reference extremes were wicked in one candle; direction is ambiguous: {{ticker}} {{interval}}")
