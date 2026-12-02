@@ -96,8 +96,8 @@ def build_mapping(source: str) -> dict[str, str]:
     return mapping
 
 
-def minify(source: str) -> str:
-    mapping = build_mapping(source)
+def rewrite_identifiers(source: str, mapping: dict[str, str], strip_comments: bool) -> str:
+    """Rewrite code identifiers without touching strings or compiler directives."""
     output: list[str] = []
     state = "code"
     escaped = False
@@ -131,8 +131,12 @@ def minify(source: str) -> str:
 
             end = source.find("\n", index)
             if end == -1:
+                if not strip_comments:
+                    output.append(source[index:])
                 index = len(source)
             else:
+                if not strip_comments:
+                    output.append(source[index:end])
                 output.append("\n")
                 index = end + 1
             continue
@@ -155,7 +159,13 @@ def minify(source: str) -> str:
         output.append(char)
         index += 1
 
-    compact = "\n".join(line for line in "".join(output).splitlines() if line.strip())
+    return "".join(output)
+
+
+def minify(source: str) -> str:
+    mapping = build_mapping(source)
+    rewritten = rewrite_identifiers(source, mapping, strip_comments=True)
+    compact = "\n".join(line for line in rewritten.splitlines() if line.strip())
     compact = compact.rstrip() + "\n"
 
     if not compact.startswith("//@version=6\n"):
@@ -164,6 +174,14 @@ def minify(source: str) -> str:
         raise ValueError(
             f"Compact export is {len(compact):,} characters; Vela limit is {MAX_CHARS:,}."
         )
+
+    reverse_mapping = {alias: name for name, alias in mapping.items()}
+    expanded = rewrite_identifiers(compact, reverse_mapping, strip_comments=False)
+    expected = rewrite_identifiers(source, {}, strip_comments=True)
+    expected = "\n".join(line for line in expected.splitlines() if line.strip())
+    expected = expected.rstrip() + "\n"
+    if expanded != expected:
+        raise ValueError("Identifier minification failed its source round-trip check.")
     return compact
 
 
