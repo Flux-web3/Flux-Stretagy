@@ -54,7 +54,7 @@ These checks do not parse, compile or execute Pine. Python tests exercise indepe
 | Additional prior-period scalar requests | 8 |
 | HTF bias/context UDT requests | 6 |
 | `alertcondition()` calls | 64 |
-| Dynamic `alert()` call sites | 7 |
+| Dynamic `alert()` call sites | 6 |
 | Worst-case planned boxes | 390 / 400 |
 | Worst-case planned lines | 260 / 300 |
 
