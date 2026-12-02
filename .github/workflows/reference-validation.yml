@@ -4,7 +4,7 @@ name: Reference validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, audit/multi-timeframe-slots]
   pull_request:
     branches: [main]
   workflow_dispatch:
