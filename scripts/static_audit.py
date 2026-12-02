@@ -149,10 +149,10 @@ def main() -> int:
     entry_scanner_states = count_calls(masked, r"\bvar\s+LtfEntryScanner\s+entryScanner[1-3]\s*=",)
     entry_scanner_calls = count_calls(masked, r"\bf_process_entry_scanner\s*\(\s*entryScanner[1-3]\b")
     legacy_slot_four_or_five = re.search(
-        r"\b(?:entryLowerTimeframe[45]|enableEntryLtf[45]|entryScanner[45]|"
-        r"enableHtfBias[45]|htfBiasTimeframe[45]|htf[45]Data|"
-        r"trackHtf[45](?:Liquidity|Structure|Fvgs)|"
-        r"trackLtf[45]Projection|ltf[45]ProjectionTimeframe)\b",
+        r"\b(?:htf[45]\w*|htfBias[45]\w*|"
+        r"entryLowerTimeframe[45]|enableEntryLtf[45]|entrySlot[45]\w*|"
+        r"entryTimeframeValid[45]|entryLtf[45]\w*|armedEntry[45]\w*|"
+        r"entryScanner[45]\w*|trackLtf[45]\w*|showLtf[45]\w*|ltf[45]\w*)\b",
         masked,
     )
     plot_calls = count_calls(masked, PLOT_CALL_PATTERN)
