@@ -48,13 +48,13 @@ These checks do not parse, compile or execute Pine. Python tests exercise indepe
 
 | Resource | Current source branch |
 |---|---:|
-| `request.security()` call sites | 18 |
-| `request.security_lower_tf()` call sites | 10 |
-| Tuple elements in LTF requests | 65 |
+| `request.security()` call sites | 14 |
+| `request.security_lower_tf()` call sites | 6 |
+| Tuple elements in LTF requests | 39 |
 | Additional prior-period scalar requests | 8 |
-| HTF bias/context UDT requests | 10 |
+| HTF bias/context UDT requests | 6 |
 | `alertcondition()` calls | 64 |
-| Dynamic `alert()` call sites | 10 |
+| Dynamic `alert()` call sites | 7 |
 | Worst-case planned boxes | 390 / 400 |
 | Worst-case planned lines | 260 / 300 |
 
