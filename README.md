@@ -60,6 +60,8 @@ These checks do not parse, compile or execute Pine. Python tests exercise indepe
 
 The refactored source uses 14 `request.security()` and 6 `request.security_lower_tf()` call sites (20 total). Three HTF bias and three HTF context requests return UDT objects rather than large tuples. Three six-field entry streams plus three seven-field projection streams use 39 tuple fields. The plot-count proxy remains at 64 because all 64 `alertcondition()` calls remain and there are no other plot-producing calls. Actual execution-time, history and object behaviour still require TradingView chart testing.
 
+**Vela character-limit status:** The Pine source is currently 304,091 characters, down 174,215 characters (36.4%) from the five-slot baseline of 478,306. It is still about 104,091 characters above the 200,000-character Vela limit, so this branch is not yet ready to paste/save in Vela.
+
 ## Documentation
 
 - [Product specification](docs/PRODUCT_SPEC.md) — behaviour, requirements, defaults and status.
