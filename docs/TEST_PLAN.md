@@ -288,7 +288,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - A-12: Parent setup ID arrays for FVG zones and selected entry OBs remain aligned through insertion, FVG midpoint removal and bounded eviction. The pending queue and source-block records retain parent IDs in lockstep with target IDs/types.
 - A-13: The 390-box worst-case configured total remains below the 400-box declaration: 80 breaker + 60 first-leg FVG + 60 Option B second-leg FVG + 20 mitigation source + 50 actionable sweep + 30 entry OB + 60 combined HTF FVG + 30 projected LTF FVG.
 - A-14: The three-slot source has 14 request.security() and 6 request.security_lower_tf() call sites; the six HTF calls return UDT objects and are not large tuples; three six-field entry streams plus three seven-field projection streams use 39 tuple elements, with eight additional scalar prior-period requests.
-- A-15: The source remains at 64 alertcondition() plot counts and 7 dynamic alert() call sites; dynamic alert() calls do not add plot counts.
+- A-15: The source remains at 64 alertcondition() plot counts and 6 dynamic alert() call sites; dynamic alert() calls do not add plot counts.
 - A-16: All nine HTF FVG arrays (box handle plus ID, slot, direction, top, bottom, midpoint, host creation bar and source confirmation time) remain aligned during insertion, oldest-record eviction and midpoint removal.
 - A-17: `max_lines_count` remains 300 and must cover at least 260 planned lines: at most 200 active liquidity-reference lines plus four lines for each of 15 retained LTF entry plans; plan-line eviction removes all four handles together.
 
