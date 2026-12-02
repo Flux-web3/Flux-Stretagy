@@ -25,50 +25,50 @@ def collect_symbols(source: str) -> list[str]:
     seen: set[str] = set()
 
     def add(name: str) -> None:
-        if name and re.fullmatch(r"[A-Za-z_]\\w*", name) and name not in seen:
+        if name and re.fullmatch(r"[A-Za-z_]\w*", name) and name not in seen:
             seen.add(name)
             symbols.append(name)
 
     for line in source.splitlines():
         match = re.match(
-            r"\\s*(?:(?:var|varip|const)\\s+)?"
+            r"\s*(?:(?:var|varip|const)\s+)?"
             r"(?:(?:bool|int|float|string|color|line|label|box|linefill|table|"
-            r"array<[^>]+>|map<[^>]+>|matrix<[^>]+>|[A-Z]\\w*)\\s+)?"
-            r"([A-Za-z_]\\w*)\\s*(?::=|=(?!=))",
+            r"array<[^>]+>|map<[^>]+>|matrix<[^>]+>|[A-Z]\w*)\s+)?"
+            r"([A-Za-z_]\w*)\s*(?::=|=(?!=))",
             line,
         )
         if match:
             add(match.group(1))
 
-        match = re.match(r"\\s*([A-Za-z_]\\w*)\\s*\\((.*)\\)\\s*=>\\s*$", line)
+        match = re.match(r"\s*([A-Za-z_]\w*)\s*\((.*)\)\s*=>\s*$", line)
         if match:
             add(match.group(1))
-            for parameter in re.findall(r"[A-Za-z_]\\w*(?=\\s*(?:,|$))", match.group(2)):
+            for parameter in re.findall(r"[A-Za-z_]\w*(?=\s*(?:,|$))", match.group(2)):
                 add(parameter)
 
-        match = re.match(r"\\s*for\\s+([A-Za-z_]\\w*)\\s*=", line)
+        match = re.match(r"\s*for\s+([A-Za-z_]\w*)\s*=", line)
         if match:
             add(match.group(1))
 
-        match = re.match(r"\\s*\\[([^\\]]+)\\]\\s*=", line)
+        match = re.match(r"\s*\[([^\]]+)\]\s*=", line)
         if match:
             for name in match.group(1).split(","):
                 add(name.strip())
 
-    for match in re.finditer(r"^type\\s+([A-Za-z_]\\w*)", source, re.MULTILINE):
+    for match in re.finditer(r"^type\s+([A-Za-z_]\w*)", source, re.MULTILINE):
         add(match.group(1))
 
     in_type = False
     for line in source.splitlines():
-        if re.match(r"^type\\s+", line):
+        if re.match(r"^type\s+", line):
             in_type = True
             continue
         if in_type and line and not line[0].isspace():
             in_type = False
         if in_type:
             match = re.match(
-                r"\\s+(?:int|float|bool|string|color|line|label|box|array<[^>]+>)"
-                r"\\s+([A-Za-z_]\\w*)",
+                r"\s+(?:int|float|bool|string|color|line|label|box|array<[^>]+>)"
+                r"\s+([A-Za-z_]\w*)",
                 line,
             )
             if match:
@@ -79,7 +79,7 @@ def collect_symbols(source: str) -> list[str]:
 
 def build_mapping(source: str) -> dict[str, str]:
     symbols = collect_symbols(source)
-    existing_tokens = set(re.findall(r"\\b[A-Za-z_]\\w*\\b", source))
+    existing_tokens = set(re.findall(r"\b[A-Za-z_]\w*\b", source))
     mapping: dict[str, str] = {}
     index = 0
 
@@ -112,7 +112,7 @@ def minify(source: str) -> str:
             index += 1
             if escaped:
                 escaped = False
-            elif char == "\\\\":
+            elif char == "\\":
                 escaped = True
             elif char == '"':
                 state = "code"
@@ -120,7 +120,7 @@ def minify(source: str) -> str:
 
         if char == "/" and following == "/":
             if source.startswith("//@version=", index):
-                end = source.find("\\n", index)
+                end = source.find("\n", index)
                 if end == -1:
                     output.append(source[index:])
                     index = len(source)
@@ -129,11 +129,11 @@ def minify(source: str) -> str:
                     index = end + 1
                 continue
 
-            end = source.find("\\n", index)
+            end = source.find("\n", index)
             if end == -1:
                 index = len(source)
             else:
-                output.append("\\n")
+                output.append("\n")
                 index = end + 1
             continue
 
@@ -155,10 +155,10 @@ def minify(source: str) -> str:
         output.append(char)
         index += 1
 
-    compact = "\\n".join(line for line in "".join(output).splitlines() if line.strip())
-    compact = compact.rstrip() + "\\n"
+    compact = "\n".join(line for line in "".join(output).splitlines() if line.strip())
+    compact = compact.rstrip() + "\n"
 
-    if not compact.startswith("//@version=6\\n"):
+    if not compact.startswith("//@version=6\n"):
         raise ValueError("The compact export must begin with //@version=6.")
     if len(compact) > MAX_CHARS:
         raise ValueError(
