@@ -13,15 +13,17 @@ from pathlib import Path
 SOURCE = Path("pine/liquidity_structure_engine.pine")
 MAX_REQUEST_CALL_SITES = 40  # Conservative call-site guard; Pine limits unique request contexts.
 MAX_REQUEST_TUPLE_ELEMENTS = 127
-EXPECTED_SECURITY_CALL_SITES = 18  # 8 scalar + 5 HTF bias UDT + 5 HTF context UDT requests.
-EXPECTED_LOWER_TF_CALL_SITES = 10  # 5 independent entry scans + 5 LTF FVG projections.
-EXPECTED_LOWER_TF_TUPLE_ELEMENTS = 65  # 5 * 6 entry fields + 5 * 7 projection fields.
-EXPECTED_HTF_BIAS_REQUESTS = 5
-EXPECTED_HTF_CONTEXT_REQUESTS = 5
-EXPECTED_ENTRY_LTF_REQUESTS = 5
-EXPECTED_PROJECTION_LTF_REQUESTS = 5
+EXPECTED_SECURITY_CALL_SITES = 14  # 8 scalar + 3 HTF bias UDT + 3 HTF context UDT requests.
+EXPECTED_LOWER_TF_CALL_SITES = 6  # 3 independent entry scans + 3 LTF FVG projections.
+EXPECTED_LOWER_TF_TUPLE_ELEMENTS = 39  # 3 * 6 entry fields + 3 * 7 projection fields.
+EXPECTED_HTF_BIAS_REQUESTS = 3
+EXPECTED_HTF_CONTEXT_REQUESTS = 3
+EXPECTED_ENTRY_LTF_REQUESTS = 3
+EXPECTED_PROJECTION_LTF_REQUESTS = 3
+EXPECTED_ENTRY_SCANNER_STATES = 3
+EXPECTED_ENTRY_SCANNER_CALLS = 3  # One shared processor call per isolated state.
 EXPECTED_ALERTCONDITION_CALL_SITES = 64
-EXPECTED_DYNAMIC_ALERT_CALL_SITES = 10
+EXPECTED_DYNAMIC_ALERT_CALL_SITES = 7
 MAX_PLOT_CALL_SITES = 64
 MAX_DRAWING_OBJECTS = 500
 MIN_CONFIGURED_BOXES = 390  # Must cover the documented worst-case feature budget.
@@ -144,6 +146,15 @@ def main() -> int:
     projection_ltf_requests = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*ltf\dProjectionRequestTimeframe")
     alertconditions = count_calls(masked, r"\balertcondition\s*\(")
     dynamic_alerts = count_calls(masked, r"\balert\s*\(")
+    entry_scanner_states = count_calls(masked, r"^var\s+LtfEntryScanner\s+entryScanner[1-3]\s*=",)
+    entry_scanner_calls = count_calls(masked, r"\bf_process_entry_scanner\s*\(\s*entryScanner[1-3]\b")
+    legacy_slot_four_or_five = re.search(
+        r"\b(?:entryLowerTimeframe[45]|enableEntryLtf[45]|entryScanner[45]|"
+        r"enableHtfBias[45]|htfBiasTimeframe[45]|htf[45]Data|"
+        r"trackHtf[45](?:Liquidity|Structure|Fvgs)|"
+        r"trackLtf[45]Projection|ltf[45]ProjectionTimeframe)\b",
+        masked,
+    )
     plot_calls = count_calls(masked, PLOT_CALL_PATTERN)
     plot_call_sites = count_plot_call_sites(masked)
 
@@ -178,12 +189,16 @@ def main() -> int:
         "HTF context request slots": (htf_context_requests, EXPECTED_HTF_CONTEXT_REQUESTS),
         "LTF entry request slots": (entry_ltf_requests, EXPECTED_ENTRY_LTF_REQUESTS),
         "LTF projection request slots": (projection_ltf_requests, EXPECTED_PROJECTION_LTF_REQUESTS),
+        "isolated LTF scanner state objects": (entry_scanner_states, EXPECTED_ENTRY_SCANNER_STATES),
+        "shared LTF scanner processor calls": (entry_scanner_calls, EXPECTED_ENTRY_SCANNER_CALLS),
         "alertcondition": (alertconditions, EXPECTED_ALERTCONDITION_CALL_SITES),
         "dynamic alert": (dynamic_alerts, EXPECTED_DYNAMIC_ALERT_CALL_SITES),
     }
     for name, (actual, expected) in expected_counts.items():
         if actual != expected:
-            errors.append(f"{name} count is {actual}; expected {expected} for the five-slot configuration")
+            errors.append(f"{name} count is {actual}; expected {expected} for the three-slot configuration")
+    if legacy_slot_four_or_five:
+        errors.append(f"legacy four/five-slot identifier remains: {legacy_slot_four_or_five.group(0)}")
     if tuple_elements > MAX_REQUEST_TUPLE_ELEMENTS:
         errors.append(
             f"request tuple elements ({tuple_elements}) exceed {MAX_REQUEST_TUPLE_ELEMENTS}"
@@ -212,6 +227,7 @@ def main() -> int:
     print(f"  Lower-timeframe request tuple elements: {tuple_elements}/{MAX_REQUEST_TUPLE_ELEMENTS}")
     print(f"  HTF bias/context request slots: {htf_bias_requests}/{htf_context_requests}")
     print(f"  LTF entry/projection request slots: {entry_ltf_requests}/{projection_ltf_requests}")
+    print(f"  Shared LTF scanner states/calls: {entry_scanner_states}/{entry_scanner_calls}")
     print(f"  alertcondition call sites: {alertconditions}")
     print(f"  Dynamic alert call sites: {dynamic_alerts}")
     print(f"  Other plot-producing call sites: {plot_calls}")
