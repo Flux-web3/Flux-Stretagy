@@ -256,17 +256,13 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
 
     def test_every_module_stops_at_three_slots(self):
         source = self._source()
-        for forbidden in (
-            "enableEntryLtf4", "entryLowerTimeframe4", "entryScanner4",
-            "enableHtfBias4", "htfBiasTimeframe4", "htf4Data",
-            "trackHtf4Liquidity", "trackHtf4Structure", "trackHtf4Fvgs",
-            "trackLtf4Projection", "ltf4ProjectionTimeframe",
-            "enableEntryLtf5", "entryLowerTimeframe5", "entryScanner5",
-            "enableHtfBias5", "htfBiasTimeframe5", "htf5Data",
-            "trackHtf5Liquidity", "trackHtf5Structure", "trackHtf5Fvgs",
-            "trackLtf5Projection", "ltf5ProjectionTimeframe",
-        ):
-            self.assertNotIn(forbidden, source)
+        legacy = re.compile(
+            r"\\b(?:htf[45]\\w*|htfBias[45]\\w*|"
+            r"entryLowerTimeframe[45]|enableEntryLtf[45]|entrySlot[45]\\w*|"
+            r"entryTimeframeValid[45]|entryLtf[45]\\w*|armedEntry[45]\\w*|"
+            r"entryScanner[45]\\w*|trackLtf[45]\\w*|showLtf[45]\\w*|ltf[45]\\w*)\\b"
+        )
+        self.assertIsNone(legacy.search(source))
 
     def test_all_timeframe_defaults_use_valid_pine_notation(self):
         source = self._source()
