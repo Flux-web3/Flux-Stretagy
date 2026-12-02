@@ -7,15 +7,15 @@ from scripts.build_vela_compact import MAX_CHARS, OUTPUT, SOURCE, minify
 
 class VelaCompactBuildTests(unittest.TestCase):
     def test_version_directive_is_preserved_as_first_line(self):
-        compact = minify('//@version=6\\nint longName = 1\\n')
-        self.assertTrue(compact.startswith('//@version=6\\n'))
+        compact = minify('//@version=6\nint longName = 1\n')
+        self.assertTrue(compact.startswith('//@version=6\n'))
 
     def test_strings_are_preserved_and_comments_are_removed(self):
         source = (
-            '//@version=6\\n'
-            '// a removable comment\\n'
-            'makeLabel(x) => "text // stays literal " + str.tostring(x)\\n'
-            'int longValue = makeLabel(3)\\n'
+            '//@version=6\n'
+            '// a removable comment\n'
+            'makeLabel(x) => "text // stays literal " + str.tostring(x)\n'
+            'int longValue = makeLabel(3)\n'
         )
         compact = minify(source)
         self.assertIn('"text // stays literal "', compact)
