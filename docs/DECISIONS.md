@@ -213,7 +213,7 @@ Valid plans may draw four retained horizontal levels (entry, stop, TP1, final li
 **Status:** Implemented on `audit/multi-timeframe-slots`; automated reference/static validation pending. TradingView and Vela runtime validation remain outstanding.  
 **Supersedes:** ADR-038's five-slot maximum. ADR-038 is retained as the historical implementation decision.
 
-**Context:** Vela reports a 200,000-character maximum for one saved script. The five-slot source was 478,306 characters. Reducing only the number of enabled defaults would not reduce the source meaningfully; the fixed slot declarations and duplicated scanner bodies were present regardless of activation.
+**Context:** Vela reports a 200,000-character maximum for one saved script. The original five-slot source was 478,306 characters. The current three-slot/shared-scanner Pine source is 304,091 characters: a 174,215-character reduction (36.4%), but still about 104,091 characters above the Vela limit. Reducing only the number of enabled defaults would not reduce the source meaningfully; the fixed slot declarations and duplicated scanner bodies were present regardless of activation.
 
 **Decision:** Set the fixed maximum to three slots for all four configurable MTF modules:
 1. HTF directional bias.
