@@ -227,7 +227,7 @@ Refactor the three LTF entry scanners to use one shared `f_process_entry_scanner
 
 **Defaults:** HTF bias slot 1 remains enabled at 4h; slots 2–3 remain disabled at D/W. LTF entry slot 1 remains enabled at 1m; slots 2–3 remain disabled at 2m/3m. Existing default tracking choices for HTF context and LTF projection are retained for slots 1–3.
 
-**Resource budget after refactor:** 14 `request.security()` call sites; 6 `request.security_lower_tf()` call sites; 39 lower-timeframe tuple elements (3 × 6 entry fields + 3 × 7 projection fields); 3 HTF bias UDT requests; 3 HTF context UDT requests; 64 `alertcondition()` calls; 7 dynamic `alert()` call sites. The configured drawing budgets remain 390/400 boxes and 260/300 lines.
+**Resource budget after refactor:** 14 `request.security()` call sites; 6 `request.security_lower_tf()` call sites; 39 lower-timeframe tuple elements (3 × 6 entry fields + 3 × 7 projection fields); 3 HTF bias UDT requests; 3 HTF context UDT requests; 64 `alertcondition()` calls; 6 dynamic `alert()` call sites. The configured drawing budgets remain 390/400 boxes and 260/300 lines.
 
 **Compression and platform boundary:** The shared LTF processor is a structural code reduction, not a removal of LTF setup rules. The current compact source must still be measured against Vela's 200,000-character editor ceiling. The Pine source remains canonical; no feature is declared removed merely because Vela's single-script limit is lower than the remaining source size. Any further compression must preserve the documented source behaviour and be followed by a full audit restart.
 
