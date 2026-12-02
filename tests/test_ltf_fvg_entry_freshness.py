@@ -77,35 +77,36 @@ class LtfFvgEntryFreshnessTests(unittest.TestCase):
         retained = retire_touched_candidates([bullish, bearish], 11, 1.1050, 1.1000)
         self.assertEqual(retained, [bearish])
 
-    def test_pine_removes_all_parallel_fvg_fields_together(self):
+    def test_shared_pine_scanner_removes_all_parallel_fvg_fields_together(self):
         source_path = Path(__file__).resolve().parents[1] / "pine" / "liquidity_structure_engine.pine"
         source = source_path.read_text(encoding="utf-8")
-        scanner_start = source.index("// Lower-timeframe entry engine.")
-        scanner_end = source.index("// Projected LTF FVG zones are active", scanner_start)
+        scanner_start = source.index("f_process_entry_scanner(LtfEntryScanner scannerState")
+        scanner_end = source.index("HtfBiasResult htfBiasData1 = na", scanner_start)
         scanner = source[scanner_start:scanner_end]
 
         bullish_prune = scanner.index("// Retire stale entry-side FVG boundaries")
         new_fvg_detection = scanner.index("// First-leg LTF momentum can be a directional FVG or displacement")
         pattern_selection = scanner.index("if ltfBullReady or ltfBearReady")
-
         self.assertLess(bullish_prune, new_fvg_detection)
         self.assertLess(new_fvg_detection, pattern_selection)
+
         for array_name in (
-            "entryLtfBullFvgSequences",
-            "entryLtfBullFvgTops",
-            "entryLtfBullFvgBottoms",
-            "entryLtfBearFvgSequences",
-            "entryLtfBearFvgTops",
-            "entryLtfBearFvgBottoms",
+            "scannerState.fBullFvgSequences",
+            "scannerState.fBullFvgTops",
+            "scannerState.fBullFvgBottoms",
+            "scannerState.fBearFvgSequences",
+            "scannerState.fBearFvgTops",
+            "scannerState.fBearFvgBottoms",
         ):
             self.assertIn(f"array.remove({array_name},", scanner)
-        self.assertIn("entryLtfSequence > bullishCandidateSequence", scanner)
-        self.assertIn("entryLtfSequence > bearishCandidateSequence", scanner)
+        self.assertIn("scannerState.fSequence > bullishCandidateSequence", scanner)
+        self.assertIn("scannerState.fSequence > bearishCandidateSequence", scanner)
         self.assertIn("intrabarLow <= bullishCandidateEntryBoundary", scanner)
         self.assertIn("intrabarHigh >= bearishCandidateEntryBoundary", scanner)
         self.assertIn("float selectedEntryPrice = fvgBoundaryRiskAcceptable ? fvgBoundaryEntry : parentObRiskAcceptable ? parentObBoundaryEntry : na", scanner)
         self.assertIn("stopDistanceFromFvg > 0", scanner)
         self.assertIn("stopDistanceFromOb > 0", scanner)
+
 
 
 if __name__ == "__main__":
