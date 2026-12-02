@@ -112,8 +112,6 @@ f_price_base_unit() =>
 var LtfEntryScanner entryScanner1 = LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
 var LtfEntryScanner entryScanner2 = LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
 var LtfEntryScanner entryScanner3 = LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
-var LtfEntryScanner entryScanner4 = LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
-var LtfEntryScanner entryScanner5 = LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
 
 var array<label> managedLabels = array.new<label>()
 
@@ -1138,15 +1136,11 @@ float displacementBodyShare = input.float(0.65, "Minimum candle body / range", m
 
 string G8 = "08 · Lower-timeframe entry confirmation"
 bool enableEntryLtf1 = input.bool(true, "Enable LTF entry scanner 1", group=G8, inline="entry1")
-string entryLowerTimeframe1 = input.timeframe("1", "Timeframe 1", group=G8, inline="entry1", tooltip="Each enabled scanner independently evaluates its own lower-timeframe structure. The selected timeframe must be strictly lower than the chart timeframe. Slot 1 defaults to 1m; slots 2–5 default to 2m–5m and are disabled until enabled.")
+string entryLowerTimeframe1 = input.timeframe("1", "Timeframe 1", group=G8, inline="entry1", tooltip="Each enabled scanner independently evaluates its own lower-timeframe structure. The selected timeframe must be strictly lower than the chart timeframe. Slot 1 defaults to 1m; slots 2–3 default to 2m–3m and are disabled until enabled.")
 bool enableEntryLtf2 = input.bool(false, "Enable LTF entry scanner 2", group=G8, inline="entry2")
 string entryLowerTimeframe2 = input.timeframe("2", "Timeframe 2", group=G8, inline="entry2")
 bool enableEntryLtf3 = input.bool(false, "Enable LTF entry scanner 3", group=G8, inline="entry3")
 string entryLowerTimeframe3 = input.timeframe("3", "Timeframe 3", group=G8, inline="entry3")
-bool enableEntryLtf4 = input.bool(false, "Enable LTF entry scanner 4", group=G8, inline="entry4")
-string entryLowerTimeframe4 = input.timeframe("4", "Timeframe 4", group=G8, inline="entry4")
-bool enableEntryLtf5 = input.bool(false, "Enable LTF entry scanner 5", group=G8, inline="entry5")
-string entryLowerTimeframe5 = input.timeframe("5", "Timeframe 5", group=G8, inline="entry5")
 int entryTimeframePivotLength = input.int(2, "Short-term pivot length", minval=1, maxval=10, group=G8)
 int maxEntryTimeframeSweepAgeBars = input.int(200, "Maximum short-term liquidity sweep age", minval=10, maxval=2000, group=G8)
 int maxEntryTimeframePatternBars = input.int(1200, "Maximum lower-timeframe bars per parent setup", minval=100, maxval=5000, group=G8)
@@ -1166,10 +1160,6 @@ bool enableHtfBias2 = input.bool(false, "Enable HTF bias slot 2", group=G9B, inl
 string htfBiasTimeframe2 = input.timeframe("D", "Timeframe 2", group=G9B, inline="hb2")
 bool enableHtfBias3 = input.bool(false, "Enable HTF bias slot 3", group=G9B, inline="hb3")
 string htfBiasTimeframe3 = input.timeframe("W", "Timeframe 3", group=G9B, inline="hb3")
-bool enableHtfBias4 = input.bool(false, "Enable HTF bias slot 4", group=G9B, inline="hb4")
-string htfBiasTimeframe4 = input.timeframe("M", "Timeframe 4", group=G9B, inline="hb4")
-bool enableHtfBias5 = input.bool(false, "Enable HTF bias slot 5", group=G9B, inline="hb5")
-string htfBiasTimeframe5 = input.timeframe("720", "Timeframe 5", group=G9B, inline="hb5")
 int htfBiasPivotLength = input.int(3, "HTF bias swing pivot length", minval=1, maxval=20, group=G9B)
 int htfEvidenceLookback = input.int(12, "HTF evidence lookback (HTF bars)", minval=2, maxval=100, group=G9B)
 float htfMomentumAtrMultiple = input.float(1.0, "HTF displacement body ATR multiple", minval=0.25, maxval=5.0, step=0.25, group=G9B)
@@ -1194,14 +1184,8 @@ bool trackHtf3Liquidity = input.bool(false, "Track HTF 3", group=G9, inline="htf
 string htf3Timeframe = input.timeframe("W", "Timeframe 3", group=G9, inline="htf3")
 bool showHtf3Liquidity = input.bool(true, "Show HTF 3 lines", group=G9)
 string htf3LiquidityClass = input.string("Context only", "HTF 3 term class", options=["Context only", "Intermediate", "Long-term"], group=G9)
-bool trackHtf4Liquidity = input.bool(false, "Track HTF 4", group=G9, inline="htf4")
-string htf4Timeframe = input.timeframe("720", "Timeframe 4", group=G9, inline="htf4")
 bool showHtf4Liquidity = input.bool(true, "Show HTF 4 lines", group=G9)
-string htf4LiquidityClass = input.string("Context only", "HTF 4 term class", options=["Context only", "Intermediate", "Long-term"], group=G9)
-bool trackHtf5Liquidity = input.bool(false, "Track HTF 5", group=G9, inline="htf5")
-string htf5Timeframe = input.timeframe("M", "Timeframe 5", group=G9, inline="htf5")
 bool showHtf5Liquidity = input.bool(true, "Show HTF 5 lines", group=G9)
-string htf5LiquidityClass = input.string("Context only", "HTF 5 term class", options=["Context only", "Intermediate", "Long-term"], group=G9)
 
 string G10 = "10 · Higher-timeframe structure projection"
 bool trackHtf1Structure = input.bool(true, "Track HTF 1 structure", group=G10, inline="hs1")
@@ -1246,12 +1230,6 @@ bool showLtf2Projection = input.bool(true, "Show slot 2", group=G12)
 bool trackLtf3Projection = input.bool(false, "Track LTF projection slot 3", group=G12, inline="lp3")
 string ltf3ProjectionTimeframe = input.timeframe("5", "Timeframe 3", group=G12, inline="lp3")
 bool showLtf3Projection = input.bool(true, "Show slot 3", group=G12)
-bool trackLtf4Projection = input.bool(false, "Track LTF projection slot 4", group=G12, inline="lp4")
-string ltf4ProjectionTimeframe = input.timeframe("5", "Timeframe 4", group=G12, inline="lp4")
-bool showLtf4Projection = input.bool(true, "Show slot 4", group=G12)
-bool trackLtf5Projection = input.bool(false, "Track LTF projection slot 5", group=G12, inline="lp5")
-string ltf5ProjectionTimeframe = input.timeframe("15", "Timeframe 5", group=G12, inline="lp5")
-bool showLtf5Projection = input.bool(true, "Show slot 5", group=G12)
 int maxLtfFvgCandidatesPerSlot = input.int(100, "Maximum retained source FVG candidates per slot", minval=20, maxval=300, group=G12, tooltip="Bounded pre-association source ledger. Oldest candidates are evicted first. TradingView lower-timeframe intrabar availability is plan-limited; the 100,000-bar request setting is not a guarantee of complete history.")
 int maxActiveLtfProjectedFvgs = input.int(15, "Maximum active projected LTF FVG zones (all slots)", minval=5, maxval=30, group=G12, tooltip="One combined cap across all five projection slots. Oldest active projected zone is evicted first.")
 bool enableLtfProjectionAlerts = input.bool(true, "Enable projected LTF FVG alert() events", group=G12, tooltip="Uses Any alert() function call. Creation and midpoint mitigation are reported at confirmed host-chart bar close.")
@@ -1260,27 +1238,17 @@ bool entrySlot1Lower = not na(timeframe.in_seconds(entryLowerTimeframe1)) and no
 bool entryTimeframeValid1 = enableEntryLtf1 and entrySlot1Lower
 bool entrySlot2Lower = not na(timeframe.in_seconds(entryLowerTimeframe2)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe2) < timeframe.in_seconds(timeframe.period)
 bool entrySlot3Lower = not na(timeframe.in_seconds(entryLowerTimeframe3)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe3) < timeframe.in_seconds(timeframe.period)
-bool entrySlot4Lower = not na(timeframe.in_seconds(entryLowerTimeframe4)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe4) < timeframe.in_seconds(timeframe.period)
-bool entrySlot5Lower = not na(timeframe.in_seconds(entryLowerTimeframe5)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(entryLowerTimeframe5) < timeframe.in_seconds(timeframe.period)
 bool entrySlot2Duplicate = enableEntryLtf2 and enableEntryLtf1 and entrySlot1Lower and timeframe.in_seconds(entryLowerTimeframe2) == timeframe.in_seconds(entryLowerTimeframe1)
 bool entrySlot3Duplicate = enableEntryLtf3 and ((enableEntryLtf1 and entrySlot1Lower and timeframe.in_seconds(entryLowerTimeframe3) == timeframe.in_seconds(entryLowerTimeframe1)) or (enableEntryLtf2 and entrySlot2Lower and timeframe.in_seconds(entryLowerTimeframe3) == timeframe.in_seconds(entryLowerTimeframe2)))
-bool entrySlot4Duplicate = enableEntryLtf4 and ((enableEntryLtf1 and entrySlot1Lower and timeframe.in_seconds(entryLowerTimeframe4) == timeframe.in_seconds(entryLowerTimeframe1)) or (enableEntryLtf2 and entrySlot2Lower and timeframe.in_seconds(entryLowerTimeframe4) == timeframe.in_seconds(entryLowerTimeframe2)) or (enableEntryLtf3 and entrySlot3Lower and timeframe.in_seconds(entryLowerTimeframe4) == timeframe.in_seconds(entryLowerTimeframe3)))
-bool entrySlot5Duplicate = enableEntryLtf5 and ((enableEntryLtf1 and entrySlot1Lower and timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe1)) or (enableEntryLtf2 and entrySlot2Lower and timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe2)) or (enableEntryLtf3 and entrySlot3Lower and timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe3)) or (enableEntryLtf4 and entrySlot4Lower and timeframe.in_seconds(entryLowerTimeframe5) == timeframe.in_seconds(entryLowerTimeframe4)))
 bool entryTimeframeValid2 = enableEntryLtf2 and entrySlot2Lower and not entrySlot2Duplicate
 bool entryTimeframeValid3 = enableEntryLtf3 and entrySlot3Lower and not entrySlot3Duplicate
-bool entryTimeframeValid4 = enableEntryLtf4 and entrySlot4Lower and not entrySlot4Duplicate
-bool entryTimeframeValid5 = enableEntryLtf5 and entrySlot5Lower and not entrySlot5Duplicate
 
 string entrySlot1RequestTimeframe = entryTimeframeValid1 ? entryLowerTimeframe1 : timeframe.period
 string entrySlot2RequestTimeframe = entryTimeframeValid2 ? entryLowerTimeframe2 : timeframe.period
 string entrySlot3RequestTimeframe = entryTimeframeValid3 ? entryLowerTimeframe3 : timeframe.period
-string entrySlot4RequestTimeframe = entryTimeframeValid4 ? entryLowerTimeframe4 : timeframe.period
-string entrySlot5RequestTimeframe = entryTimeframeValid5 ? entryLowerTimeframe5 : timeframe.period
 [entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr] = request.security_lower_tf(syminfo.tickerid, entrySlot1RequestTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 [entryLtf2Times, entryLtf2Opens, entryLtf2Highs, entryLtf2Lows, entryLtf2Closes, entryLtf2Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot2RequestTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 [entryLtf3Times, entryLtf3Opens, entryLtf3Highs, entryLtf3Lows, entryLtf3Closes, entryLtf3Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot3RequestTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[entryLtf4Times, entryLtf4Opens, entryLtf4Highs, entryLtf4Lows, entryLtf4Closes, entryLtf4Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot4RequestTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[entryLtf5Times, entryLtf5Opens, entryLtf5Highs, entryLtf5Lows, entryLtf5Closes, entryLtf5Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot5RequestTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 
 bool ltf1ProjectionValid = not na(timeframe.in_seconds(ltf1ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf1ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
 string ltf1ProjectionRequestTimeframe = trackLtf1Projection and ltf1ProjectionValid ? ltf1ProjectionTimeframe : timeframe.period
@@ -1288,15 +1256,9 @@ bool ltf2ProjectionValid = not na(timeframe.in_seconds(ltf2ProjectionTimeframe))
 string ltf2ProjectionRequestTimeframe = trackLtf2Projection and ltf2ProjectionValid ? ltf2ProjectionTimeframe : timeframe.period
 bool ltf3ProjectionValid = not na(timeframe.in_seconds(ltf3ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf3ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
 string ltf3ProjectionRequestTimeframe = trackLtf3Projection and ltf3ProjectionValid ? ltf3ProjectionTimeframe : timeframe.period
-bool ltf4ProjectionValid = not na(timeframe.in_seconds(ltf4ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf4ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
-string ltf4ProjectionRequestTimeframe = trackLtf4Projection and ltf4ProjectionValid ? ltf4ProjectionTimeframe : timeframe.period
-bool ltf5ProjectionValid = not na(timeframe.in_seconds(ltf5ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf5ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
-string ltf5ProjectionRequestTimeframe = trackLtf5Projection and ltf5ProjectionValid ? ltf5ProjectionTimeframe : timeframe.period
 [ltf1ProjectionTimes, ltf1ProjectionCloseTimes, ltf1ProjectionOpens, ltf1ProjectionHighs, ltf1ProjectionLows, ltf1ProjectionCloses, ltf1ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf1ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 [ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionOpens, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionCloses, ltf2ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf2ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 [ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionOpens, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionCloses, ltf3ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf3ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[ltf4ProjectionTimes, ltf4ProjectionCloseTimes, ltf4ProjectionOpens, ltf4ProjectionHighs, ltf4ProjectionLows, ltf4ProjectionCloses, ltf4ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf4ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[ltf5ProjectionTimes, ltf5ProjectionCloseTimes, ltf5ProjectionOpens, ltf5ProjectionHighs, ltf5ProjectionLows, ltf5ProjectionCloses, ltf5ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf5ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 
 var array<int> ltf1ProjectionLastProcessed = array.new<int>(1, na)
 var array<int> ltf1ProjectionPriorTimes = array.new<int>()
@@ -1339,32 +1301,8 @@ var array<bool> ltf3CandidateMitigated = array.new<bool>()
 
 
 // Independent source ledger for LTF projection slot 4.
-var array<int> ltf4ProjectionLastProcessed = array.new<int>(1, na)
-var array<int> ltf4ProjectionPriorTimes = array.new<int>()
-var array<int> ltf4ProjectionPriorCloseTimes = array.new<int>()
-var array<float> ltf4ProjectionPriorHighs = array.new<float>()
-var array<float> ltf4ProjectionPriorLows = array.new<float>()
-var array<int> ltf4CandidateDirections = array.new<int>()
-var array<float> ltf4CandidateTops = array.new<float>()
-var array<float> ltf4CandidateBottoms = array.new<float>()
-var array<float> ltf4CandidateMidpoints = array.new<float>()
-var array<int> ltf4CandidateStartTimes = array.new<int>()
-var array<int> ltf4CandidateConfirmedTimes = array.new<int>()
-var array<bool> ltf4CandidateMitigated = array.new<bool>()
 
 // Independent source ledger for LTF projection slot 5.
-var array<int> ltf5ProjectionLastProcessed = array.new<int>(1, na)
-var array<int> ltf5ProjectionPriorTimes = array.new<int>()
-var array<int> ltf5ProjectionPriorCloseTimes = array.new<int>()
-var array<float> ltf5ProjectionPriorHighs = array.new<float>()
-var array<float> ltf5ProjectionPriorLows = array.new<float>()
-var array<int> ltf5CandidateDirections = array.new<int>()
-var array<float> ltf5CandidateTops = array.new<float>()
-var array<float> ltf5CandidateBottoms = array.new<float>()
-var array<float> ltf5CandidateMidpoints = array.new<float>()
-var array<int> ltf5CandidateStartTimes = array.new<int>()
-var array<int> ltf5CandidateConfirmedTimes = array.new<int>()
-var array<bool> ltf5CandidateMitigated = array.new<bool>()
 
 
 
@@ -1457,84 +1395,18 @@ var array<float> entryLtf3BearFvgBottoms = array.new<float>()
 
 // Isolated state for independently configurable LTF entry scanner slot 4.
 
-var bool entryLtf4PatternReady = false
 
-var int entryLtf4Sequence = 0
-var int entryLtf4LastProcessedTime = na
-var float entryLtf4LastPivotHigh = na
-var float entryLtf4LastPivotLow = na
-var bool entryLtf4LastPivotHighBroken = false
-var bool entryLtf4LastPivotLowBroken = false
-var bool entryLtf4LastPivotHighSwept = false
-var bool entryLtf4LastPivotLowSwept = false
-var array<int> entryLtf4BullSweepSequences = array.new<int>()
-var array<int> entryLtf4BearSweepSequences = array.new<int>()
-var int entryLtf4Bias = 0
 
-var array<float> entryLtf4RecentHighs = array.new<float>()
-var array<float> entryLtf4RecentLows = array.new<float>()
-var array<float> entryLtf4RecentOpens = array.new<float>()
-var array<float> entryLtf4RecentCloses = array.new<float>()
-var array<float> entryLtf4RecentAtrs = array.new<float>()
-var array<int> entryLtf4RecentSequences = array.new<int>()
-var array<int> entryLtf4RecentTimes = array.new<int>()
-var array<int> entryLtf4PivotTypes = array.new<int>()
-var array<float> entryLtf4PivotPrices = array.new<float>()
-var array<int> entryLtf4PivotSequences = array.new<int>()
-var array<int> entryLtf4BullBosSequences = array.new<int>()
-var array<int> entryLtf4BearBosSequences = array.new<int>()
-var array<int> entryLtf4BullMomentumSequences = array.new<int>()
-var array<int> entryLtf4BearMomentumSequences = array.new<int>()
 
-var int entryLtf4LastConfirmedParentObId = na
 
-var array<int> entryLtf4BullFvgSequences = array.new<int>()
-var array<float> entryLtf4BullFvgTops = array.new<float>()
-var array<float> entryLtf4BullFvgBottoms = array.new<float>()
-var array<int> entryLtf4BearFvgSequences = array.new<int>()
-var array<float> entryLtf4BearFvgTops = array.new<float>()
-var array<float> entryLtf4BearFvgBottoms = array.new<float>()
 
 
 // Isolated state for independently configurable LTF entry scanner slot 5.
 
-var bool entryLtf5PatternReady = false
 
-var int entryLtf5Sequence = 0
-var int entryLtf5LastProcessedTime = na
-var float entryLtf5LastPivotHigh = na
-var float entryLtf5LastPivotLow = na
-var bool entryLtf5LastPivotHighBroken = false
-var bool entryLtf5LastPivotLowBroken = false
-var bool entryLtf5LastPivotHighSwept = false
-var bool entryLtf5LastPivotLowSwept = false
-var array<int> entryLtf5BullSweepSequences = array.new<int>()
-var array<int> entryLtf5BearSweepSequences = array.new<int>()
-var int entryLtf5Bias = 0
 
-var array<float> entryLtf5RecentHighs = array.new<float>()
-var array<float> entryLtf5RecentLows = array.new<float>()
-var array<float> entryLtf5RecentOpens = array.new<float>()
-var array<float> entryLtf5RecentCloses = array.new<float>()
-var array<float> entryLtf5RecentAtrs = array.new<float>()
-var array<int> entryLtf5RecentSequences = array.new<int>()
-var array<int> entryLtf5RecentTimes = array.new<int>()
-var array<int> entryLtf5PivotTypes = array.new<int>()
-var array<float> entryLtf5PivotPrices = array.new<float>()
-var array<int> entryLtf5PivotSequences = array.new<int>()
-var array<int> entryLtf5BullBosSequences = array.new<int>()
-var array<int> entryLtf5BearBosSequences = array.new<int>()
-var array<int> entryLtf5BullMomentumSequences = array.new<int>()
-var array<int> entryLtf5BearMomentumSequences = array.new<int>()
 
-var int entryLtf5LastConfirmedParentObId = na
 
-var array<int> entryLtf5BullFvgSequences = array.new<int>()
-var array<float> entryLtf5BullFvgTops = array.new<float>()
-var array<float> entryLtf5BullFvgBottoms = array.new<float>()
-var array<int> entryLtf5BearFvgSequences = array.new<int>()
-var array<float> entryLtf5BearFvgTops = array.new<float>()
-var array<float> entryLtf5BearFvgBottoms = array.new<float>()
 
 float intermediateLiquidityHigh = ta.pivothigh(high, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
 float intermediateLiquidityLow = ta.pivotlow(low, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
@@ -1658,14 +1530,10 @@ float rolling52WeekLow = request.security(syminfo.tickerid, "W", ta.lowest(low[1
 bool htfBias1Higher = not na(timeframe.in_seconds(htfBiasTimeframe1)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe1) > timeframe.in_seconds(timeframe.period)
 bool htfBias2Higher = not na(timeframe.in_seconds(htfBiasTimeframe2)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe2) > timeframe.in_seconds(timeframe.period)
 bool htfBias3Higher = not na(timeframe.in_seconds(htfBiasTimeframe3)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe3) > timeframe.in_seconds(timeframe.period)
-bool htfBias4Higher = not na(timeframe.in_seconds(htfBiasTimeframe4)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe4) > timeframe.in_seconds(timeframe.period)
-bool htfBias5Higher = not na(timeframe.in_seconds(htfBiasTimeframe5)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe5) > timeframe.in_seconds(timeframe.period)
 bool htfBias1Duplicate = false
 bool htfBias2Duplicate = enableHtfBias2 and ((enableHtfBias1 and htfBias1Higher and timeframe.in_seconds(htfBiasTimeframe2) == timeframe.in_seconds(htfBiasTimeframe1)))
 bool htfBias3Duplicate = enableHtfBias3 and ((enableHtfBias1 and htfBias1Higher and timeframe.in_seconds(htfBiasTimeframe3) == timeframe.in_seconds(htfBiasTimeframe1)) or (enableHtfBias2 and htfBias2Higher and timeframe.in_seconds(htfBiasTimeframe3) == timeframe.in_seconds(htfBiasTimeframe2)))
-bool htfBias4Duplicate = enableHtfBias4 and ((enableHtfBias1 and htfBias1Higher and timeframe.in_seconds(htfBiasTimeframe4) == timeframe.in_seconds(htfBiasTimeframe1)) or (enableHtfBias2 and htfBias2Higher and timeframe.in_seconds(htfBiasTimeframe4) == timeframe.in_seconds(htfBiasTimeframe2)) or (enableHtfBias3 and htfBias3Higher and timeframe.in_seconds(htfBiasTimeframe4) == timeframe.in_seconds(htfBiasTimeframe3)))
-bool htfBias5Duplicate = enableHtfBias5 and ((enableHtfBias1 and htfBias1Higher and timeframe.in_seconds(htfBiasTimeframe5) == timeframe.in_seconds(htfBiasTimeframe1)) or (enableHtfBias2 and htfBias2Higher and timeframe.in_seconds(htfBiasTimeframe5) == timeframe.in_seconds(htfBiasTimeframe2)) or (enableHtfBias3 and htfBias3Higher and timeframe.in_seconds(htfBiasTimeframe5) == timeframe.in_seconds(htfBiasTimeframe3)) or (enableHtfBias4 and htfBias4Higher and timeframe.in_seconds(htfBiasTimeframe5) == timeframe.in_seconds(htfBiasTimeframe4)))
-bool htfBiasConfigurationValid = (not enableHtfBias1 or htfBias1Higher) and (not enableHtfBias2 or (htfBias2Higher and not htfBias2Duplicate)) and (not enableHtfBias3 or (htfBias3Higher and not htfBias3Duplicate)) and (not enableHtfBias4 or (htfBias4Higher and not htfBias4Duplicate)) and (not enableHtfBias5 or (htfBias5Higher and not htfBias5Duplicate)) and (enableHtfBias1 or enableHtfBias2 or enableHtfBias3 or enableHtfBias4 or enableHtfBias5)
+bool htfBiasConfigurationValid = (not enableHtfBias1 or htfBias1Higher) and (not enableHtfBias2 or (htfBias2Higher and not htfBias2Duplicate)) and (not enableHtfBias3 or (htfBias3Higher and not htfBias3Duplicate)) and (enableHtfBias1 or enableHtfBias2 or enableHtfBias3)
 
 f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string scannerTimeframe, int scannerSlot, array<int> scannerTimes, array<float> scannerOpens, array<float> scannerHighs, array<float> scannerLows, array<float> scannerCloses, array<float> scannerAtrs) =>
     if barstate.isconfirmed and scannerValid and array.size(scannerTimes) > 0
@@ -2097,11 +1965,6 @@ if enableHtfRegimeFilter and enableHtfBias2 and htfBias2Higher and not htfBias2D
     htfBiasData2 := request.security(syminfo.tickerid, htfBiasTimeframe2, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 if enableHtfRegimeFilter and enableHtfBias3 and htfBias3Higher and not htfBias3Duplicate
     htfBiasData3 := request.security(syminfo.tickerid, htfBiasTimeframe3, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-if enableHtfRegimeFilter and enableHtfBias4 and htfBias4Higher and not htfBias4Duplicate
-    htfBiasData4 := request.security(syminfo.tickerid, htfBiasTimeframe4, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-if enableHtfRegimeFilter and enableHtfBias5 and htfBias5Higher and not htfBias5Duplicate
-    htfBiasData5 := request.security(syminfo.tickerid, htfBiasTimeframe5, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-
 array<int> htfBiasDirections = array.new<int>()
 bool htfBullishReversalEvidence = false
 bool htfBearishReversalEvidence = false
@@ -2117,15 +1980,6 @@ if enableHtfBias3 and htfBias3Higher and not htfBias3Duplicate and not na(htfBia
     array.push(htfBiasDirections, htfBiasData3.strongDirection)
     htfBullishReversalEvidence := htfBullishReversalEvidence or htfBiasData3.bullishReversal
     htfBearishReversalEvidence := htfBearishReversalEvidence or htfBiasData3.bearishReversal
-if enableHtfBias4 and htfBias4Higher and not htfBias4Duplicate and not na(htfBiasData4)
-    array.push(htfBiasDirections, htfBiasData4.strongDirection)
-    htfBullishReversalEvidence := htfBullishReversalEvidence or htfBiasData4.bullishReversal
-    htfBearishReversalEvidence := htfBearishReversalEvidence or htfBiasData4.bearishReversal
-if enableHtfBias5 and htfBias5Higher and not htfBias5Duplicate and not na(htfBiasData5)
-    array.push(htfBiasDirections, htfBiasData5.strongDirection)
-    htfBullishReversalEvidence := htfBullishReversalEvidence or htfBiasData5.bullishReversal
-    htfBearishReversalEvidence := htfBearishReversalEvidence or htfBiasData5.bearishReversal
-
 int htfBiasConsensusDirection = 0
 bool htfBiasConsensusInitialized = false
 bool htfBiasConsensusConflict = false
@@ -2140,17 +1994,15 @@ if array.size(htfBiasDirections) > 0
             htfBiasConsensusInitialized := true
         else if slotDirection != htfBiasConsensusDirection
             htfBiasConsensusConflict := true
-int htfBiasExpectedSlotCount = enableHtfRegimeFilter ? (enableHtfBias1 ? 1 : 0) + (enableHtfBias2 ? 1 : 0) + (enableHtfBias3 ? 1 : 0) + (enableHtfBias4 ? 1 : 0) + (enableHtfBias5 ? 1 : 0) : 0
+int htfBiasExpectedSlotCount = enableHtfRegimeFilter ? (enableHtfBias1 ? 1 : 0) + (enableHtfBias2 ? 1 : 0) + (enableHtfBias3 ? 1 : 0) : 0
 bool htfBiasAllEnabledDataAvailable = array.size(htfBiasDirections) == htfBiasExpectedSlotCount
 int htfStrongDirection = htfBiasConfigurationValid and htfBiasAllEnabledDataAvailable and array.size(htfBiasDirections) > 0 and htfBiasConsensusInitialized and not htfBiasConsensusConflict and not htfBiasHasNeutralSlot ? htfBiasConsensusDirection : 0
 bool htfBiasIsHigher = htfBiasConfigurationValid
-string htfBiasTimeframesLabel = (enableHtfBias1 ? "slot 1 " + htfBiasTimeframe1 : "") + (enableHtfBias2 ? (enableHtfBias1 ? ", " : "") + "slot 2 " + htfBiasTimeframe2 : "") + (enableHtfBias3 ? ((enableHtfBias1 or enableHtfBias2) ? ", " : "") + "slot 3 " + htfBiasTimeframe3 : "") + (enableHtfBias4 ? ((enableHtfBias1 or enableHtfBias2 or enableHtfBias3) ? ", " : "") + "slot 4 " + htfBiasTimeframe4 : "") + (enableHtfBias5 ? ((enableHtfBias1 or enableHtfBias2 or enableHtfBias3 or enableHtfBias4) ? ", " : "") + "slot 5 " + htfBiasTimeframe5 : "")
+string htfBiasTimeframesLabel = (enableHtfBias1 ? "slot 1 " + htfBiasTimeframe1 : "") + (enableHtfBias2 ? (enableHtfBias1 ? ", " : "") + "slot 2 " + htfBiasTimeframe2 : "") + (enableHtfBias3 ? ((enableHtfBias1 or enableHtfBias2) ? ", " : "") + "slot 3 " + htfBiasTimeframe3 : "")
 
 bool htf1IsHigher = not na(timeframe.in_seconds(htf1Timeframe)) and timeframe.in_seconds(htf1Timeframe) > timeframe.in_seconds(timeframe.period)
 bool htf2IsHigher = not na(timeframe.in_seconds(htf2Timeframe)) and timeframe.in_seconds(htf2Timeframe) > timeframe.in_seconds(timeframe.period)
 bool htf3IsHigher = not na(timeframe.in_seconds(htf3Timeframe)) and timeframe.in_seconds(htf3Timeframe) > timeframe.in_seconds(timeframe.period)
-bool htf4IsHigher = not na(timeframe.in_seconds(htf4Timeframe)) and timeframe.in_seconds(htf4Timeframe) > timeframe.in_seconds(timeframe.period)
-bool htf5IsHigher = not na(timeframe.in_seconds(htf5Timeframe)) and timeframe.in_seconds(htf5Timeframe) > timeframe.in_seconds(timeframe.period)
 
 bool htf1ContextEnabled = trackHtf1Liquidity or trackHtf1Structure or trackHtf1Fvgs
 string htf1RequestTimeframe = htf1ContextEnabled and htf1IsHigher ? htf1Timeframe : timeframe.period
@@ -2158,16 +2010,10 @@ bool htf2ContextEnabled = trackHtf2Liquidity or trackHtf2Structure or trackHtf2F
 string htf2RequestTimeframe = htf2ContextEnabled and htf2IsHigher ? htf2Timeframe : timeframe.period
 bool htf3ContextEnabled = trackHtf3Liquidity or trackHtf3Structure or trackHtf3Fvgs
 string htf3RequestTimeframe = htf3ContextEnabled and htf3IsHigher ? htf3Timeframe : timeframe.period
-bool htf4ContextEnabled = trackHtf4Liquidity or trackHtf4Structure or trackHtf4Fvgs
-string htf4RequestTimeframe = htf4ContextEnabled and htf4IsHigher ? htf4Timeframe : timeframe.period
-bool htf5ContextEnabled = trackHtf5Liquidity or trackHtf5Structure or trackHtf5Fvgs
-string htf5RequestTimeframe = htf5ContextEnabled and htf5IsHigher ? htf5Timeframe : timeframe.period
 
 HtfContext htf1Data = request.security(syminfo.tickerid, htf1RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 HtfContext htf2Data = request.security(syminfo.tickerid, htf2RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 HtfContext htf3Data = request.security(syminfo.tickerid, htf3RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-HtfContext htf4Data = request.security(syminfo.tickerid, htf4RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-HtfContext htf5Data = request.security(syminfo.tickerid, htf5RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 
 float htf1HighPrice = htf1Data.highPrice
 float htf1LowPrice = htf1Data.lowPrice
@@ -2238,51 +2084,7 @@ int htf3FvgDirection = htf3Data.fvgDirection
 int htf3FvgLeftTime = htf3Data.fvgLeftTime
 int htf3FvgCreatedTime = htf3Data.fvgCreatedTime
 
-float htf4HighPrice = htf4Data.highPrice
-float htf4LowPrice = htf4Data.lowPrice
-int htf4HighTime = htf4Data.highTime
-int htf4LowTime = htf4Data.lowTime
-float htf4PriorHighPrice = htf4Data.priorHighPrice
-float htf4PriorLowPrice = htf4Data.priorLowPrice
-float htf4InternalHighPrice = htf4Data.internalHighPrice
-float htf4InternalLowPrice = htf4Data.internalLowPrice
-int htf4InternalHighTime = htf4Data.internalHighTime
-int htf4InternalLowTime = htf4Data.internalLowTime
-float htf4InternalPriorHighPrice = htf4Data.internalPriorHighPrice
-float htf4InternalPriorLowPrice = htf4Data.internalPriorLowPrice
-int htf4SwingEventMask = htf4Data.swingEventMask
-int htf4InternalEventMask = htf4Data.internalEventMask
-int htf4StructureEventTime = htf4Data.structureEventTime
-float htf4StructureEventHigh = htf4Data.structureEventHigh
-float htf4StructureEventLow = htf4Data.structureEventLow
-float htf4FvgTop = htf4Data.fvgTop
-float htf4FvgBottom = htf4Data.fvgBottom
-int htf4FvgDirection = htf4Data.fvgDirection
-int htf4FvgLeftTime = htf4Data.fvgLeftTime
-int htf4FvgCreatedTime = htf4Data.fvgCreatedTime
 
-float htf5HighPrice = htf5Data.highPrice
-float htf5LowPrice = htf5Data.lowPrice
-int htf5HighTime = htf5Data.highTime
-int htf5LowTime = htf5Data.lowTime
-float htf5PriorHighPrice = htf5Data.priorHighPrice
-float htf5PriorLowPrice = htf5Data.priorLowPrice
-float htf5InternalHighPrice = htf5Data.internalHighPrice
-float htf5InternalLowPrice = htf5Data.internalLowPrice
-int htf5InternalHighTime = htf5Data.internalHighTime
-int htf5InternalLowTime = htf5Data.internalLowTime
-float htf5InternalPriorHighPrice = htf5Data.internalPriorHighPrice
-float htf5InternalPriorLowPrice = htf5Data.internalPriorLowPrice
-int htf5SwingEventMask = htf5Data.swingEventMask
-int htf5InternalEventMask = htf5Data.internalEventMask
-int htf5StructureEventTime = htf5Data.structureEventTime
-float htf5StructureEventHigh = htf5Data.structureEventHigh
-float htf5StructureEventLow = htf5Data.structureEventLow
-float htf5FvgTop = htf5Data.fvgTop
-float htf5FvgBottom = htf5Data.fvgBottom
-int htf5FvgDirection = htf5Data.fvgDirection
-int htf5FvgLeftTime = htf5Data.fvgLeftTime
-int htf5FvgCreatedTime = htf5Data.fvgCreatedTime
 
 bool newDayPeriod = barstate.isfirst or timeframe.change("D")
 bool newWeekPeriod = barstate.isfirst or timeframe.change("W")
@@ -2432,33 +2234,6 @@ if barstate.isconfirmed and trackHtf3Liquidity and htf3IsHigher
         htfLiquidityReferenceCreated := true
 
 
-if barstate.isconfirmed and trackHtf4Liquidity and htf4IsHigher
-    string htf4ClassPrefix = htf4LiquidityClass == "Context only" ? "" : htf4LiquidityClass + " "
-    if not na(htf4HighTime) and (na(lastHtf4HighTime) or htf4HighTime != lastHtf4HighTime)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, htf4HighPrice, 1, htf4ClassPrefix + "HTF 4 High · " + htf4Timeframe, bearColor, showLiquidityReferences and showHtf4Liquidity, showLiquidityLabels and showHtf4Liquidity, maxActiveLiquidityLevels)
-        nextLiquidityLevelId += 1
-        lastHtf4HighTime := htf4HighTime
-        htfLiquidityReferenceCreated := true
-    if not na(htf4LowTime) and (na(lastHtf4LowTime) or htf4LowTime != lastHtf4LowTime)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, htf4LowPrice, -1, htf4ClassPrefix + "HTF 4 Low · " + htf4Timeframe, bullColor, showLiquidityReferences and showHtf4Liquidity, showLiquidityLabels and showHtf4Liquidity, maxActiveLiquidityLevels)
-        nextLiquidityLevelId += 1
-        lastHtf4LowTime := htf4LowTime
-        htfLiquidityReferenceCreated := true
-
-
-if barstate.isconfirmed and trackHtf5Liquidity and htf5IsHigher
-    string htf5ClassPrefix = htf5LiquidityClass == "Context only" ? "" : htf5LiquidityClass + " "
-    if not na(htf5HighTime) and (na(lastHtf5HighTime) or htf5HighTime != lastHtf5HighTime)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, htf5HighPrice, 1, htf5ClassPrefix + "HTF 5 High · " + htf5Timeframe, bearColor, showLiquidityReferences and showHtf5Liquidity, showLiquidityLabels and showHtf5Liquidity, maxActiveLiquidityLevels)
-        nextLiquidityLevelId += 1
-        lastHtf5HighTime := htf5HighTime
-        htfLiquidityReferenceCreated := true
-    if not na(htf5LowTime) and (na(lastHtf5LowTime) or htf5LowTime != lastHtf5LowTime)
-        f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, htf5LowPrice, -1, htf5ClassPrefix + "HTF 5 Low · " + htf5Timeframe, bullColor, showLiquidityReferences and showHtf5Liquidity, showLiquidityLabels and showHtf5Liquidity, maxActiveLiquidityLevels)
-        nextLiquidityLevelId += 1
-        lastHtf5LowTime := htf5LowTime
-        htfLiquidityReferenceCreated := true
-
 // HTF pivots and events appear on the first confirmed chart bar where prior,
 // confirmed source-timeframe data becomes available. They are not back-plotted.
 if barstate.isconfirmed and trackHtf1Structure and htf1IsHigher
@@ -2558,71 +2333,6 @@ if barstate.isconfirmed and trackHtf3Structure and htf3IsHigher
         lastHtf3StructureEventTime := htf3StructureEventTime
 
 
-if barstate.isconfirmed and trackHtf4Structure and htf4IsHigher
-    if not na(htf4HighTime) and (na(lastHtf4StructureSwingHighTime) or htf4HighTime != lastHtf4StructureSwingHighTime)
-        if showHtf4StructurePivots
-            string htf4HighTag = na(htf4PriorHighPrice) ? "SH" : htf4HighPrice > htf4PriorHighPrice ? "HH" : "LH"
-            f_add_label(bar_index, htf4HighPrice, "HTF 4 · " + htf4Timeframe + " " + htf4HighTag, false, true)
-        lastHtf4StructureSwingHighTime := htf4HighTime
-    if not na(htf4LowTime) and (na(lastHtf4StructureSwingLowTime) or htf4LowTime != lastHtf4StructureSwingLowTime)
-        if showHtf4StructurePivots
-            string htf4LowTag = na(htf4PriorLowPrice) ? "SL" : htf4LowPrice > htf4PriorLowPrice ? "HL" : "LL"
-            f_add_label(bar_index, htf4LowPrice, "HTF 4 · " + htf4Timeframe + " " + htf4LowTag, true, true)
-        lastHtf4StructureSwingLowTime := htf4LowTime
-    if not na(htf4InternalHighTime) and (na(lastHtf4StructureInternalHighTime) or htf4InternalHighTime != lastHtf4StructureInternalHighTime)
-        if showHtf4StructurePivots
-            string htf4InternalHighTag = na(htf4InternalPriorHighPrice) ? "iSH" : htf4InternalHighPrice > htf4InternalPriorHighPrice ? "iHH" : "iLH"
-            f_add_label(bar_index, htf4InternalHighPrice, "HTF 4 · " + htf4Timeframe + " " + htf4InternalHighTag, false, true)
-        lastHtf4StructureInternalHighTime := htf4InternalHighTime
-    if not na(htf4InternalLowTime) and (na(lastHtf4StructureInternalLowTime) or htf4InternalLowTime != lastHtf4StructureInternalLowTime)
-        if showHtf4StructurePivots
-            string htf4InternalLowTag = na(htf4InternalPriorLowPrice) ? "iSL" : htf4InternalLowPrice > htf4InternalPriorLowPrice ? "iHL" : "iLL"
-            f_add_label(bar_index, htf4InternalLowPrice, "HTF 4 · " + htf4Timeframe + " " + htf4InternalLowTag, true, true)
-        lastHtf4StructureInternalLowTime := htf4InternalLowTime
-    int htf4SwingMask = nz(htf4SwingEventMask, 0)
-    int htf4InternalMask = nz(htf4InternalEventMask, 0)
-    bool htf4NewEvent = (htf4SwingMask != 0 or htf4InternalMask != 0) and not na(htf4StructureEventTime) and (na(lastHtf4StructureEventTime) or htf4StructureEventTime != lastHtf4StructureEventTime)
-    if htf4NewEvent
-        string htf4SwingAlertText = f_render_htf_event_mask(htf4SwingMask, htf4StructureEventHigh, htf4StructureEventLow, "HTF 4", htf4Timeframe, showHtf4StructureBreaks, false)
-        string htf4InternalAlertText = f_render_htf_event_mask(htf4InternalMask, htf4StructureEventHigh, htf4StructureEventLow, "HTF 4", htf4Timeframe, showHtf4StructureBreaks, true)
-        if enableHtfStructureAlerts
-            htfContextAlertMessages += "HTF 4 " + htf4Timeframe + " source-time " + str.format_time(htf4StructureEventTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ": "
-            htfContextAlertMessages += htf4SwingAlertText + htf4InternalAlertText
-        lastHtf4StructureEventTime := htf4StructureEventTime
-
-
-if barstate.isconfirmed and trackHtf5Structure and htf5IsHigher
-    if not na(htf5HighTime) and (na(lastHtf5StructureSwingHighTime) or htf5HighTime != lastHtf5StructureSwingHighTime)
-        if showHtf5StructurePivots
-            string htf5HighTag = na(htf5PriorHighPrice) ? "SH" : htf5HighPrice > htf5PriorHighPrice ? "HH" : "LH"
-            f_add_label(bar_index, htf5HighPrice, "HTF 5 · " + htf5Timeframe + " " + htf5HighTag, false, true)
-        lastHtf5StructureSwingHighTime := htf5HighTime
-    if not na(htf5LowTime) and (na(lastHtf5StructureSwingLowTime) or htf5LowTime != lastHtf5StructureSwingLowTime)
-        if showHtf5StructurePivots
-            string htf5LowTag = na(htf5PriorLowPrice) ? "SL" : htf5LowPrice > htf5PriorLowPrice ? "HL" : "LL"
-            f_add_label(bar_index, htf5LowPrice, "HTF 5 · " + htf5Timeframe + " " + htf5LowTag, true, true)
-        lastHtf5StructureSwingLowTime := htf5LowTime
-    if not na(htf5InternalHighTime) and (na(lastHtf5StructureInternalHighTime) or htf5InternalHighTime != lastHtf5StructureInternalHighTime)
-        if showHtf5StructurePivots
-            string htf5InternalHighTag = na(htf5InternalPriorHighPrice) ? "iSH" : htf5InternalHighPrice > htf5InternalPriorHighPrice ? "iHH" : "iLH"
-            f_add_label(bar_index, htf5InternalHighPrice, "HTF 5 · " + htf5Timeframe + " " + htf5InternalHighTag, false, true)
-        lastHtf5StructureInternalHighTime := htf5InternalHighTime
-    if not na(htf5InternalLowTime) and (na(lastHtf5StructureInternalLowTime) or htf5InternalLowTime != lastHtf5StructureInternalLowTime)
-        if showHtf5StructurePivots
-            string htf5InternalLowTag = na(htf5InternalPriorLowPrice) ? "iSL" : htf5InternalLowPrice > htf5InternalPriorLowPrice ? "iHL" : "iLL"
-            f_add_label(bar_index, htf5InternalLowPrice, "HTF 5 · " + htf5Timeframe + " " + htf5InternalLowTag, true, true)
-        lastHtf5StructureInternalLowTime := htf5InternalLowTime
-    int htf5SwingMask = nz(htf5SwingEventMask, 0)
-    int htf5InternalMask = nz(htf5InternalEventMask, 0)
-    bool htf5NewEvent = (htf5SwingMask != 0 or htf5InternalMask != 0) and not na(htf5StructureEventTime) and (na(lastHtf5StructureEventTime) or htf5StructureEventTime != lastHtf5StructureEventTime)
-    if htf5NewEvent
-        string htf5SwingAlertText = f_render_htf_event_mask(htf5SwingMask, htf5StructureEventHigh, htf5StructureEventLow, "HTF 5", htf5Timeframe, showHtf5StructureBreaks, false)
-        string htf5InternalAlertText = f_render_htf_event_mask(htf5InternalMask, htf5StructureEventHigh, htf5StructureEventLow, "HTF 5", htf5Timeframe, showHtf5StructureBreaks, true)
-        if enableHtfStructureAlerts
-            htfContextAlertMessages += "HTF 5 " + htf5Timeframe + " source-time " + str.format_time(htf5StructureEventTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ": "
-            htfContextAlertMessages += htf5SwingAlertText + htf5InternalAlertText
-        lastHtf5StructureEventTime := htf5StructureEventTime
-
 // Consume each confirmed HTF FVG source event once per slot. Tracking is separate
 // from rendering: transparent boxes retain lifecycle state when a slot's zones are hidden.
 if barstate.isconfirmed and htf1IsHigher and not na(htf1FvgCreatedTime) and (na(lastHtf1FvgCreatedTime) or htf1FvgCreatedTime != lastHtf1FvgCreatedTime)
@@ -2658,29 +2368,6 @@ if barstate.isconfirmed and htf3IsHigher and not na(htf3FvgCreatedTime) and (na(
             htfContextAlertMessages += "HTF 3 " + htf3Timeframe + " " + (htf3FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf3FvgId) + " created; bounds " + str.tostring(htf3FvgBottom, format.mintick) + "–" + str.tostring(htf3FvgTop, format.mintick) + "; source close " + str.format_time(htf3FvgCreatedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
     lastHtf3FvgCreatedTime := htf3FvgCreatedTime
 
-
-if barstate.isconfirmed and htf4IsHigher and not na(htf4FvgCreatedTime) and (na(lastHtf4FvgCreatedTime) or htf4FvgCreatedTime != lastHtf4FvgCreatedTime)
-    if trackHtf4Fvgs and not na(htf4FvgTop) and not na(htf4FvgBottom) and (htf4FvgDirection == 1 or htf4FvgDirection == -1)
-        int htf4FvgId = nextHtfFvgId
-        nextHtfFvgId += 1
-        f_store_htf_fvg(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes, htf4FvgId, 4, htf4FvgDirection, htf4FvgTop, htf4FvgBottom, htf4FvgLeftTime, htf4FvgCreatedTime, time, showHtf4FvgZones, maxActiveHtfFvgZones)
-        if showHtfFvgLabels
-            f_add_label(bar_index, (htf4FvgTop + htf4FvgBottom) / 2.0, "HTF 4 · " + htf4Timeframe + " " + (htf4FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf4FvgId), htf4FvgDirection == 1, false)
-        if enableHtfFvgAlerts
-            htfContextAlertMessages += "HTF 4 " + htf4Timeframe + " " + (htf4FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf4FvgId) + " created; bounds " + str.tostring(htf4FvgBottom, format.mintick) + "–" + str.tostring(htf4FvgTop, format.mintick) + "; source close " + str.format_time(htf4FvgCreatedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
-    lastHtf4FvgCreatedTime := htf4FvgCreatedTime
-
-
-if barstate.isconfirmed and htf5IsHigher and not na(htf5FvgCreatedTime) and (na(lastHtf5FvgCreatedTime) or htf5FvgCreatedTime != lastHtf5FvgCreatedTime)
-    if trackHtf5Fvgs and not na(htf5FvgTop) and not na(htf5FvgBottom) and (htf5FvgDirection == 1 or htf5FvgDirection == -1)
-        int htf5FvgId = nextHtfFvgId
-        nextHtfFvgId += 1
-        f_store_htf_fvg(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes, htf5FvgId, 5, htf5FvgDirection, htf5FvgTop, htf5FvgBottom, htf5FvgLeftTime, htf5FvgCreatedTime, time, showHtf5FvgZones, maxActiveHtfFvgZones)
-        if showHtfFvgLabels
-            f_add_label(bar_index, (htf5FvgTop + htf5FvgBottom) / 2.0, "HTF 5 · " + htf5Timeframe + " " + (htf5FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf5FvgId), htf5FvgDirection == 1, false)
-        if enableHtfFvgAlerts
-            htfContextAlertMessages += "HTF 5 " + htf5Timeframe + " " + (htf5FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf5FvgId) + " created; bounds " + str.tostring(htf5FvgBottom, format.mintick) + "–" + str.tostring(htf5FvgTop, format.mintick) + "; source close " + str.format_time(htf5FvgCreatedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
-    lastHtf5FvgCreatedTime := htf5FvgCreatedTime
 
 if barstate.isconfirmed and array.size(htfFvgBoxes) > 0
     for htfFvgIndex = array.size(htfFvgBoxes) - 1 to 0 by -1
@@ -2721,11 +2408,6 @@ if barstate.isfirst
         f_add_label(bar_index, close, "HTF 2 timeframe must be higher than the chart timeframe", false, false)
     if (trackHtf3Liquidity or trackHtf3Structure or trackHtf3Fvgs) and not htf3IsHigher
         f_add_label(bar_index, close, "HTF 3 timeframe must be higher than the chart timeframe", false, false)
-    if (trackHtf4Liquidity or trackHtf4Structure or trackHtf4Fvgs) and not htf4IsHigher
-        f_add_label(bar_index, close, "HTF 4 timeframe must be higher than the chart timeframe", false, false)
-    if (trackHtf5Liquidity or trackHtf5Structure or trackHtf5Fvgs) and not htf5IsHigher
-        f_add_label(bar_index, close, "HTF 5 timeframe must be higher than the chart timeframe", false, false)
-
 // User-defined reference levels are registered once per script run.
 // Their term class is explicit; Context-only custom references cannot anchor a parent setup.
 if barstate.isfirst
@@ -3518,12 +3200,6 @@ if barstate.isconfirmed and trackLtf2Projection and ltf2ProjectionValid
     f_process_ltf_fvg_candidates(ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionLastProcessed, ltf2ProjectionPriorTimes, ltf2ProjectionPriorCloseTimes, ltf2ProjectionPriorHighs, ltf2ProjectionPriorLows, ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, maxLtfFvgCandidatesPerSlot)
 if barstate.isconfirmed and trackLtf3Projection and ltf3ProjectionValid
     f_process_ltf_fvg_candidates(ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionLastProcessed, ltf3ProjectionPriorTimes, ltf3ProjectionPriorCloseTimes, ltf3ProjectionPriorHighs, ltf3ProjectionPriorLows, ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, maxLtfFvgCandidatesPerSlot)
-if barstate.isconfirmed and trackLtf4Projection and ltf4ProjectionValid
-    f_process_ltf_fvg_candidates(ltf4ProjectionTimes, ltf4ProjectionCloseTimes, ltf4ProjectionHighs, ltf4ProjectionLows, ltf4ProjectionLastProcessed, ltf4ProjectionPriorTimes, ltf4ProjectionPriorCloseTimes, ltf4ProjectionPriorHighs, ltf4ProjectionPriorLows, ltf4CandidateDirections, ltf4CandidateTops, ltf4CandidateBottoms, ltf4CandidateMidpoints, ltf4CandidateStartTimes, ltf4CandidateConfirmedTimes, ltf4CandidateMitigated, maxLtfFvgCandidatesPerSlot)
-if barstate.isconfirmed and trackLtf5Projection and ltf5ProjectionValid
-    f_process_ltf_fvg_candidates(ltf5ProjectionTimes, ltf5ProjectionCloseTimes, ltf5ProjectionHighs, ltf5ProjectionLows, ltf5ProjectionLastProcessed, ltf5ProjectionPriorTimes, ltf5ProjectionPriorCloseTimes, ltf5ProjectionPriorHighs, ltf5ProjectionPriorLows, ltf5CandidateDirections, ltf5CandidateTops, ltf5CandidateBottoms, ltf5CandidateMidpoints, ltf5CandidateStartTimes, ltf5CandidateConfirmedTimes, ltf5CandidateMitigated, maxLtfFvgCandidatesPerSlot)
-
-
 bool oneNewPivot = barstate.isconfirmed and ((not na(pHigh) and na(pLow)) or (not na(pLow) and na(pHigh)))
 if oneNewPivot
     int newType = not na(pHigh) ? 1 : -1
@@ -3774,10 +3450,6 @@ if oneNewPivot
                 f_associate_ltf_fvgs(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, 2, ltf2ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf2Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             if trackLtf3Projection and ltf3ProjectionValid
                 f_associate_ltf_fvgs(ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, 3, ltf3ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf3Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
-            if trackLtf4Projection and ltf4ProjectionValid
-                f_associate_ltf_fvgs(ltf4CandidateDirections, ltf4CandidateTops, ltf4CandidateBottoms, ltf4CandidateMidpoints, ltf4CandidateStartTimes, ltf4CandidateConfirmedTimes, ltf4CandidateMitigated, 4, ltf4ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf4Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
-            if trackLtf5Projection and ltf5ProjectionValid
-                f_associate_ltf_fvgs(ltf5CandidateDirections, ltf5CandidateTops, ltf5CandidateBottoms, ltf5CandidateMidpoints, ltf5CandidateStartTimes, ltf5CandidateConfirmedTimes, ltf5CandidateMitigated, 5, ltf5ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf5Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             int createdBullFvgs = f_scan_first_leg(b0, b1, 1, bullParentSetupId, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgParentSetupIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBullFvgCreated := createdBullFvgs > 0
             if bullUseOptionB
@@ -3893,10 +3565,6 @@ if oneNewPivot
                 f_associate_ltf_fvgs(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, 2, ltf2ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf2Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             if trackLtf3Projection and ltf3ProjectionValid
                 f_associate_ltf_fvgs(ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, 3, ltf3ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf3Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
-            if trackLtf4Projection and ltf4ProjectionValid
-                f_associate_ltf_fvgs(ltf4CandidateDirections, ltf4CandidateTops, ltf4CandidateBottoms, ltf4CandidateMidpoints, ltf4CandidateStartTimes, ltf4CandidateConfirmedTimes, ltf4CandidateMitigated, 4, ltf4ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf4Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
-            if trackLtf5Projection and ltf5ProjectionValid
-                f_associate_ltf_fvgs(ltf5CandidateDirections, ltf5CandidateTops, ltf5CandidateBottoms, ltf5CandidateMidpoints, ltf5CandidateStartTimes, ltf5CandidateConfirmedTimes, ltf5CandidateMitigated, 5, ltf5ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf5Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             int createdBearFvgs = f_scan_first_leg(b0, b1, -1, bearParentSetupId, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgParentSetupIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             firstLegBearFvgCreated := createdBearFvgs > 0
             if bearUseOptionB
@@ -3981,8 +3649,6 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
 f_process_entry_scanner(entryScanner1, entryTimeframeValid1, entryLowerTimeframe1, 1, entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr)
 f_process_entry_scanner(entryScanner2, entryTimeframeValid2, entryLowerTimeframe2, 2, entryLtf2Times, entryLtf2Opens, entryLtf2Highs, entryLtf2Lows, entryLtf2Closes, entryLtf2Atr)
 f_process_entry_scanner(entryScanner3, entryTimeframeValid3, entryLowerTimeframe3, 3, entryLtf3Times, entryLtf3Opens, entryLtf3Highs, entryLtf3Lows, entryLtf3Closes, entryLtf3Atr)
-f_process_entry_scanner(entryScanner4, entryTimeframeValid4, entryLowerTimeframe4, 4, entryLtf4Times, entryLtf4Opens, entryLtf4Highs, entryLtf4Lows, entryLtf4Closes, entryLtf4Atr)
-f_process_entry_scanner(entryScanner5, entryTimeframeValid5, entryLowerTimeframe5, 5, entryLtf5Times, entryLtf5Opens, entryLtf5Highs, entryLtf5Lows, entryLtf5Closes, entryLtf5Atr)
 
 if barstate.isfirst and enableHtfRegimeFilter and not htfBiasIsHigher
     f_add_label(bar_index, close, "Invalid HTF bias configuration · enable at least one slot; every enabled timeframe must be unique and strictly higher than the chart timeframe", false, false)
@@ -3993,11 +3659,6 @@ if barstate.isfirst and enableEntryLtf2 and not entryTimeframeValid2 and showEnt
     f_add_label(bar_index, close, entrySlot2Duplicate ? "Duplicate LTF entry timeframe in slot 2 · choose a different timeframe" : "Invalid LTF entry slot 2 · choose a timeframe strictly lower than the chart timeframe", false, false)
 if barstate.isfirst and enableEntryLtf3 and not entryTimeframeValid3 and showEntryTimeframeLabels
     f_add_label(bar_index, close, entrySlot3Duplicate ? "Duplicate LTF entry timeframe in slot 3 · choose a different timeframe" : "Invalid LTF entry slot 3 · choose a timeframe strictly lower than the chart timeframe", false, false)
-if barstate.isfirst and enableEntryLtf4 and not entryTimeframeValid4 and showEntryTimeframeLabels
-    f_add_label(bar_index, close, entrySlot4Duplicate ? "Duplicate LTF entry timeframe in slot 4 · choose a different timeframe" : "Invalid LTF entry slot 4 · choose a timeframe strictly lower than the chart timeframe", false, false)
-if barstate.isfirst and enableEntryLtf5 and not entryTimeframeValid5 and showEntryTimeframeLabels
-    f_add_label(bar_index, close, entrySlot5Duplicate ? "Duplicate LTF entry timeframe in slot 5 · choose a different timeframe" : "Invalid LTF entry slot 5 · choose a timeframe strictly lower than the chart timeframe", false, false)
-
 if barstate.isfirst
     if trackLtf1Projection and not ltf1ProjectionValid
         f_add_label(bar_index, close, "LTF projection slot 1 must be strictly lower than chart timeframe", false, false)
@@ -4005,11 +3666,6 @@ if barstate.isfirst
         f_add_label(bar_index, close, "LTF projection slot 2 must be strictly lower than chart timeframe", false, false)
     if trackLtf3Projection and not ltf3ProjectionValid
         f_add_label(bar_index, close, "LTF projection slot 3 must be strictly lower than chart timeframe", false, false)
-    if trackLtf4Projection and not ltf4ProjectionValid
-        f_add_label(bar_index, close, "LTF projection slot 4 must be strictly lower than chart timeframe", false, false)
-    if trackLtf5Projection and not ltf5ProjectionValid
-        f_add_label(bar_index, close, "LTF projection slot 5 must be strictly lower than chart timeframe", false, false)
-
 // Projected LTF FVG zones are active only after their parent setup confirms.
 // Skip the creation host bar: its OHLC occurred before the host-bar-close parent
 // confirmation and cannot be used as post-association mitigation evidence.
