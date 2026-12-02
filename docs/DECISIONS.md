@@ -206,3 +206,29 @@ Valid plans may draw four retained horizontal levels (entry, stop, TP1, final li
 **Consequences:** A neutral or conflicting HTF bias consensus does not impose a directional countertrend gate; base Option A/Option B rules remain in force. A five-slot maximum is intentional in this version. Additional slots would require another explicit source change, a revised request-context budget and renewed validation. All enabled LTF scanners can confirm the same parent OB independently; duplicate entry timeframes are rejected to reduce duplicate confirmations. Projection slots may share a timeframe while retaining distinct lineage.
 
 **Validation:** tests/test_multi_timeframe_slots.py covers strict LTF/HTF ordering, duplicate entry timeframe rejection, disabled-slot behaviour, HTF bias consensus, neutral/conflicting HTF readings, repeated projection timeframe slot identity and source wiring for all four five-slot modules. These are reference-model/source checks, not Pine execution. TradingView compilation, actual timeframe settings inspection, multi-scanner chart inspection, alert checks, realtime/reload comparison and request/execution-time stress testing remain required.
+
+## ADR-039 — Three-slot MTF ceiling and shared LTF scanner engine
+
+**Date:** 2026-12-02  
+**Status:** Implemented on `audit/multi-timeframe-slots`; automated reference/static validation pending. TradingView and Vela runtime validation remain outstanding.  
+**Supersedes:** ADR-038's five-slot maximum. ADR-038 is retained as the historical implementation decision.
+
+**Context:** Vela reports a 200,000-character maximum for one saved script. The five-slot source was 478,306 characters. Reducing only the number of enabled defaults would not reduce the source meaningfully; the fixed slot declarations and duplicated scanner bodies were present regardless of activation.
+
+**Decision:** Set the fixed maximum to three slots for all four configurable MTF modules:
+1. HTF directional bias.
+2. Shared HTF liquidity, swing/internal structure and FVG context.
+3. LTF entry confirmation.
+4. LTF parent-leg FVG projection.
+
+Keep the existing per-slot enable switches, timeframe selection, strict HTF/LTF ordering, normalized-duration duplicate checks for bias/entry slots, neutral fail-closed HTF consensus, independent context/projection ledgers, repeated projection timeframe identity, parent-leg association, and alert attribution.
+
+Refactor the three LTF entry scanners to use one shared `f_process_entry_scanner()` engine. Each slot has its own `LtfEntryScanner` UDT instance containing its own source cursor, pivots, sweep/BOS/momentum/FVG histories, armed-parent state, selected entry OB, and last-confirmed-parent-OB identity. Arrays are instantiated separately for each object. A slot's processing cannot mutate another slot's state. The scanner alert reports the runtime slot number and timeframe.
+
+**Defaults:** HTF bias slot 1 remains enabled at 4h; slots 2–3 remain disabled at D/W. LTF entry slot 1 remains enabled at 1m; slots 2–3 remain disabled at 2m/3m. Existing default tracking choices for HTF context and LTF projection are retained for slots 1–3.
+
+**Resource budget after refactor:** 14 `request.security()` call sites; 6 `request.security_lower_tf()` call sites; 39 lower-timeframe tuple elements (3 × 6 entry fields + 3 × 7 projection fields); 3 HTF bias UDT requests; 3 HTF context UDT requests; 64 `alertcondition()` calls; 7 dynamic `alert()` call sites. The configured drawing budgets remain 390/400 boxes and 260/300 lines.
+
+**Compression and platform boundary:** The shared LTF processor is a structural code reduction, not a removal of LTF setup rules. The current compact source must still be measured against Vela's 200,000-character editor ceiling. The Pine source remains canonical; no feature is declared removed merely because Vela's single-script limit is lower than the remaining source size. Any further compression must preserve the documented source behaviour and be followed by a full audit restart.
+
+**Validation:** Three-slot Python reference contracts, UDT state-isolation/source guards, static request/tuple/alert counts, lexical/delimiter checks, and the full existing regression suite. These do not compile Pine or prove runtime parity. TradingView Pine Editor compilation, Vela save/compile acceptance, chart inspection, alert delivery, history sufficiency, and historical/realtime/reload comparison remain required.
