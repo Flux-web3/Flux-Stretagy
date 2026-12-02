@@ -297,7 +297,7 @@ class CountertrendScalpRiskPlanTests(unittest.TestCase):
         self.assertIn("initialRisk * 3.0", source)
         self.assertIn("candidateRewardR >= minContinuationFinalTargetR", source)
         self.assertIn("candidateRewardR <= maxContinuationFinalTargetR", source)
-        self.assertIn("armedEntryScalpOnly or (candidateRewardR", source)
+        self.assertIn("scannerState.scalpOnly or (candidateRewardR", source)
         self.assertIn("bool tradePlanValid = stopValid and not na(firstTargetPrice) and not na(finalTargetPrice)", source)
         self.assertIn("f_store_ltf_trade_plan_lines", source)
         self.assertIn("array.size(entryLines) > maxPlans", source)
