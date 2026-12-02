@@ -1,5 +1,7 @@
 name: Reference validation
 
+# Three-slot Pine source/resource contract; TradingView compilation remains a separate release gate.
+
 on:
   push:
     branches: [main]
