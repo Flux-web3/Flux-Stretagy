@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Build the size-limited Vela export from the readable canonical Pine source.
+
+This is a lexical identifier minifier, not a Pine compiler. It preserves
+string literals and the //@version directive, renames declared user symbols,
+and removes comments/blank lines. The canonical source remains authoritative.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "pine" / "liquidity_structure_engine.pine"
+OUTPUT = ROOT / "pine" / "liquidity_structure_engine_vela.pine"
+ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+MAX_CHARS = 200_000
+
+
+def collect_symbols(source: str) -> list[str]:
+    """Collect declared variables, functions, parameters, UDTs and UDT fields."""
+    symbols: list[str] = []
+    seen: set[str] = set()
+
+    def add(name: str) -> None:
+        if name and re.fullmatch(r"[A-Za-z_]\\w*", name) and name not in seen:
+            seen.add(name)
+            symbols.append(name)
+
+    for line in source.splitlines():
+        match = re.match(
+            r"\\s*(?:(?:var|varip|const)\\s+)?"
+            r"(?:(?:bool|int|float|string|color|line|label|box|linefill|table|"
+            r"array<[^>]+>|map<[^>]+>|matrix<[^>]+>|[A-Z]\\w*)\\s+)?"
+            r"([A-Za-z_]\\w*)\\s*(?::=|=(?!=))",
+            line,
+        )
+        if match:
+            add(match.group(1))
+
+        match = re.match(r"\\s*([A-Za-z_]\\w*)\\s*\\((.*)\\)\\s*=>\\s*$", line)
+        if match:
+            add(match.group(1))
+            for parameter in re.findall(r"[A-Za-z_]\\w*(?=\\s*(?:,|$))", match.group(2)):
+                add(parameter)
+
+        match = re.match(r"\\s*for\\s+([A-Za-z_]\\w*)\\s*=", line)
+        if match:
+            add(match.group(1))
+
+        match = re.match(r"\\s*\\[([^\\]]+)\\]\\s*=", line)
+        if match:
+            for name in match.group(1).split(","):
+                add(name.strip())
+
+    for match in re.finditer(r"^type\\s+([A-Za-z_]\\w*)", source, re.MULTILINE):
+        add(match.group(1))
+
+    in_type = False
+    for line in source.splitlines():
+        if re.match(r"^type\\s+", line):
+            in_type = True
+            continue
+        if in_type and line and not line[0].isspace():
+            in_type = False
+        if in_type:
+            match = re.match(
+                r"\\s+(?:int|float|bool|string|color|line|label|box|array<[^>]+>)"
+                r"\\s+([A-Za-z_]\\w*)",
+                line,
+            )
+            if match:
+                add(match.group(1))
+
+    return symbols
+
+
+def build_mapping(source: str) -> dict[str, str]:
+    symbols = collect_symbols(source)
+    existing_tokens = set(re.findall(r"\\b[A-Za-z_]\\w*\\b", source))
+    mapping: dict[str, str] = {}
+    index = 0
+
+    while len(mapping) < len(symbols):
+        alias = (
+            "q"
+            + ALPHABET[(index // len(ALPHABET)) % len(ALPHABET)]
+            + ALPHABET[index % len(ALPHABET)]
+        )
+        index += 1
+        if alias not in existing_tokens:
+            mapping[symbols[len(mapping)]] = alias
+
+    return mapping
+
+
+def minify(source: str) -> str:
+    mapping = build_mapping(source)
+    output: list[str] = []
+    state = "code"
+    escaped = False
+    index = 0
+
+    while index < len(source):
+        char = source[index]
+        following = source[index + 1] if index + 1 < len(source) else ""
+
+        if state == "string":
+            output.append(char)
+            index += 1
+            if escaped:
+                escaped = False
+            elif char == "\\\\":
+                escaped = True
+            elif char == '"':
+                state = "code"
+            continue
+
+        if char == "/" and following == "/":
+            if source.startswith("//@version=", index):
+                end = source.find("\\n", index)
+                if end == -1:
+                    output.append(source[index:])
+                    index = len(source)
+                else:
+                    output.append(source[index:end + 1])
+                    index = end + 1
+                continue
+
+            end = source.find("\\n", index)
+            if end == -1:
+                index = len(source)
+            else:
+                output.append("\\n")
+                index = end + 1
+            continue
+
+        if char == '"':
+            output.append(char)
+            state = "string"
+            index += 1
+            continue
+
+        if char.isalpha() or char == "_":
+            end = index + 1
+            while end < len(source) and (source[end].isalnum() or source[end] == "_"):
+                end += 1
+            token = source[index:end]
+            output.append(mapping.get(token, token))
+            index = end
+            continue
+
+        output.append(char)
+        index += 1
+
+    compact = "\\n".join(line for line in "".join(output).splitlines() if line.strip())
+    compact = compact.rstrip() + "\\n"
+
+    if not compact.startswith("//@version=6\\n"):
+        raise ValueError("The compact export must begin with //@version=6.")
+    if len(compact) > MAX_CHARS:
+        raise ValueError(
+            f"Compact export is {len(compact):,} characters; Vela limit is {MAX_CHARS:,}."
+        )
+    return compact
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="verify the committed compact export matches the canonical source",
+    )
+    args = parser.parse_args()
+
+    if not SOURCE.is_file():
+        print(f"ERROR: canonical source not found: {SOURCE}", file=sys.stderr)
+        return 1
+
+    compact = minify(SOURCE.read_text(encoding="utf-8"))
+
+    if args.check:
+        if not OUTPUT.is_file():
+            print(f"ERROR: compact export not found: {OUTPUT}", file=sys.stderr)
+            return 1
+        current = OUTPUT.read_text(encoding="utf-8")
+        if current != compact:
+            print("ERROR: Vela export is stale; run python scripts/build_vela_compact.py")
+            return 1
+        print(f"OK: Vela export is current ({len(compact):,} characters).")
+        return 0
+
+    OUTPUT.write_text(compact, encoding="utf-8")
+    print(f"Wrote {OUTPUT.relative_to(ROOT)} ({len(compact):,} characters).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
