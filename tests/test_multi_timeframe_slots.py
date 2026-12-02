@@ -182,6 +182,10 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
             self.assertIn(field, source)
         self.assertIn("scannerState.fLastProcessedTime", source)
         self.assertIn("scannerState.fLastConfirmedParentObId", source)
+        self.assertIn("scannerState.fSequence", source)
+        self.assertNotIn("scannerState.sequence", source)
+        self.assertNotIn("scannerState.patternReady", source)
+        self.assertNotIn("scannerState.lastProcessedTime", source)
 
     def test_three_htf_bias_slots_are_independent_and_require_complete_data(self):
         source = self._source()
