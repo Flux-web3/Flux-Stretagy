@@ -1952,7 +1952,7 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                         scannerState.obId := na
     
     
-    scannerState.sequence
+    scannerState.fSequence
 
 HtfBiasResult htfBiasData1 = na
 HtfBiasResult htfBiasData2 = na
