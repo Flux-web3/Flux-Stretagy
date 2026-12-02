@@ -21,7 +21,7 @@ A Pine Script v6 overlay indicator for multi-market analysis. It connects market
 - The two qualification paths are independently selectable; the default enables both. Option A and Option B are mirrored for bullish and bearish setups.
 - Measure only the first-leg retracement; default 50%, configurable.
 - Scan the first leg for Option A momentum, including FVGs and displacement. For Option B, scan the second leg for its required momentum, including a separately tracked direction-matched FVG/displacement context. Broader imbalance classification remains distinct from the three-candle FVG rule.
-- Project selected parent-leg momentum zones to user-selected lower timeframes as context, not guaranteed entries. The current source implements five isolated LTF entry-confirmation scanners and five parent-leg LTF FVG projection slots. Separately, five shared HTF context slots provide confirmed liquidity, swing/internal structure and source-timeframe three-candle FVG context. These HTF FVGs are not parent-leg momentum zones and do not qualify Option A or Option B.
+- Project selected parent-leg momentum zones to user-selected lower timeframes as context, not guaranteed entries. The current source implements three isolated LTF entry scanner states through one shared processor and three parent-leg LTF FVG projection slots. Separately, three shared HTF context slots provide confirmed liquidity, swing/internal structure and source-timeframe three-candle FVG context. These HTF FVGs are not parent-leg momentum zones and do not qualify Option A or Option B.
 
 ### Breaker blocks — owner definition
 A breaker is the origin zone of a move that actually breaks market structure. A last opposing candle alone does not qualify a block.
@@ -119,7 +119,7 @@ A feature is not release-complete until it has a qualification rule, lifecycle/i
 
 ### Implemented MTF projection increment: independent lower-timeframe parent-leg FVGs
 
-Five independently configurable lower-timeframe projection slots
+Three independently configurable lower-timeframe projection slots
 
 The supported projected zone family is the existing three-candle FVG definition only. Bullish: LTF current low > high two LTF candles earlier. Bearish: LTF low two LTF candles earlier > current high. Generic displacement-zone projection remains deferred because the current ATR/body-share displacement test defines momentum evidence, not zone bounds or a lifecycle.
 
