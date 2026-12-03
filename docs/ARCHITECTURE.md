@@ -133,6 +133,20 @@ Reviewed against the official TradingView Pine Script v6 documentation on 2026-1
 
 Pure Python reference suites cover LTF candidate mitigation, parent-leg association/identity, the Option A/Option B qualification contract, LTF projection-slot invariants and chronological synthetic OHLC stream scenarios. They test independent reference models, not Pine execution, and therefore do not establish equivalence of the production helpers. A GitHub Actions workflow runs these suites and a conservative lexical/resource audit. These references inform the architecture and static guardrails; they do not substitute for compiling this source in TradingView or inspecting actual TradingView chart execution.
 
+## Vela/PineTS compatibility layer (branch: `fix/cross-runtime-pine-compatibility`)
+
+TradingView Pine v6 remains the canonical language and source. Vela's Pine addon executes through PineTS, whose language/runtime coverage differs from TradingView. Keep the readable file `pine/liquidity_structure_engine.pine` as the maintenance source; the generated `pine/liquidity_structure_engine_vela.pine` is a compressed delivery form for Vela only.
+
+The compatibility layer is limited to execution mechanics:
+- All 29 source `while` loops are replaced with bounded `for` loops. Array eviction counts are calculated before iteration, so every aligned parallel array still shifts the same number of entries. The source-time FVG association uses a bounded logarithmic search loop and retains the original binary-search comparisons.
+- All six `request.security_lower_tf()` tuples emit `int(time)`; the three projection tuples also emit `int(time_close)`. The tuple field order and all six/five? field counts (entry streams remain six fields; projection streams seven fields) stay unchanged.
+- HTF bias requests are global declarations instead of being invoked from timeframe-dependent local `if` blocks. When a slot is disabled or invalid, its request uses the host timeframe; its result is excluded by the existing enabled/valid/duplicate gates, so it cannot affect strong-bias consensus.
+- 195 persistent arrays and three `LtfEntryScanner` UDT states are allocated once under four `barstate.isfirst` blocks. Per-slot scanner arrays remain separate; the 12 shared parent-OB arrays stay declared before the shared scanner processor.
+
+The source guard in `scripts/static_audit.py` and `tests/test_pinets_compatibility.py` protects these rules and the existing request/alert/input footprint. `tests/pinets_runtime_smoke.mjs` executes the canonical source through PineTS 0.14.0 against deterministic synthetic EURUSD data in CI. This runtime test does not validate the Vela UI/addon integration or TradingView compiler/runtime.
+
+The canonical source is 316,120 characters. The generated Vela export is 186,450 characters, 13,550 below the reported 200,000-character limit. Run `python scripts/build_vela_compact.py` after source changes and `python scripts/build_vela_compact.py --check` before commit. Never manually edit the compact export.
+
 ## Implemented Pine scaffold (not platform-verified)
 - Confirmed swing/internal pivots and HH/HL/LH/LL classification.
 - Independent swing/internal direction state and wick/close break events.
