@@ -113,6 +113,20 @@ var LtfEntryScanner entryScanner1 = LtfEntryScanner.new(0, na, false, 0, na, na,
 var LtfEntryScanner entryScanner2 = LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
 var LtfEntryScanner entryScanner3 = LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
 
+// Shared first-leg parent state must exist before the entry-scanner function references it.
+var array<int> firstLegEntryObIds = array.new<int>()
+var array<int> firstLegEntryObParentSetupIds = array.new<int>()
+var array<int> firstLegEntryObParentSweepIds = array.new<int>()
+var array<int> firstLegEntryObLegNumbers = array.new<int>() // 1=Option A first leg, 2=Option B second leg
+var array<bool> firstLegEntryObScalpOnly = array.new<bool>()
+var array<float> firstLegEntryObProtectedExtremes = array.new<float>() // bullish protected HL; bearish protected LH
+var array<int> firstLegEntryObDirections = array.new<int>()
+var array<float> firstLegEntryObTops = array.new<float>()
+var array<float> firstLegEntryObBottoms = array.new<float>()
+var array<int> firstLegEntryObCreatedBars = array.new<int>()
+var array<int> firstLegEntryObResolutionBars = array.new<int>()
+var array<int> firstLegEntryObStates = array.new<int>() // 0 waiting, 1 retested, 2 invalidated, 3 expired
+
 var array<label> managedLabels = array.new<label>()
 
 f_add_label(int x, float y, string txt, bool isBull, bool isPivot) =>
@@ -3164,22 +3178,10 @@ bool secondLegBearFvgCreated = false
 bool secondLegFvgMitigated = false
 
 var array<box> firstLegEntryObBoxes = array.new<box>()
-var array<int> firstLegEntryObIds = array.new<int>()
-var array<int> firstLegEntryObParentSetupIds = array.new<int>()
-var array<int> firstLegEntryObParentSweepIds = array.new<int>()
-var array<int> firstLegEntryObLegNumbers = array.new<int>() // 1=Option A first leg, 2=Option B second leg
-var array<bool> firstLegEntryObScalpOnly = array.new<bool>()
-var array<float> firstLegEntryObProtectedExtremes = array.new<float>() // bullish protected HL; bearish protected LH
 var array<int> firstLegEntryObSupportLiquidityIds = array.new<int>()
 var array<bool> firstLegEntryObSupportConsumed = array.new<bool>()
 var array<string> firstLegEntryObSupportLiquidityKinds = array.new<string>()
 var array<float> firstLegEntryObSupportLiquidityPrices = array.new<float>()
-var array<int> firstLegEntryObDirections = array.new<int>()
-var array<float> firstLegEntryObTops = array.new<float>()
-var array<float> firstLegEntryObBottoms = array.new<float>()
-var array<int> firstLegEntryObCreatedBars = array.new<int>()
-var array<int> firstLegEntryObResolutionBars = array.new<int>()
-var array<int> firstLegEntryObStates = array.new<int>() // 0 waiting, 1 retested, 2 invalidated, 3 expired
 var int nextFirstLegEntryObId = 1
 bool firstLegEntryObCreated = false
 bool firstLegEntryObRetested = false
