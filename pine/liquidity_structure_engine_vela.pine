@@ -1134,18 +1134,18 @@ bool qkr = qiT and qkn and not qkp
 string qks = qkl ? qiQ : timeframe.period
 string qkt = qkq ? qiS : timeframe.period
 string qku = qkr ? qiU : timeframe.period
-[qkv, qkw, qkx, qky, qkz, qkA] = request.security_lower_tf(syminfo.tickerid, qks, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[qkB, qkC, qkD, qkE, qkF, qkG] = request.security_lower_tf(syminfo.tickerid, qkt, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[qkH, qkI, qkJ, qkK, qkL, qkM] = request.security_lower_tf(syminfo.tickerid, qku, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[qkv, qkw, qkx, qky, qkz, qkA] = request.security_lower_tf(syminfo.tickerid, qks, [int(time), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[qkB, qkC, qkD, qkE, qkF, qkG] = request.security_lower_tf(syminfo.tickerid, qkt, [int(time), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[qkH, qkI, qkJ, qkK, qkL, qkM] = request.security_lower_tf(syminfo.tickerid, qku, [int(time), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 bool qkN = not na(timeframe.in_seconds(qj9)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(qj9) < timeframe.in_seconds(timeframe.period)
 string qkO = qj8 and qkN ? qj9 : timeframe.period
 bool qkP = not na(timeframe.in_seconds(qkc)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(qkc) < timeframe.in_seconds(timeframe.period)
 string qkQ = qkb and qkP ? qkc : timeframe.period
 bool qkR = not na(timeframe.in_seconds(qkf)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(qkf) < timeframe.in_seconds(timeframe.period)
 string qkS = qke and qkR ? qkf : timeframe.period
-[qkT, qkU, qkV, qkW, qkX, qkY, qkZ] = request.security_lower_tf(syminfo.tickerid, qkO, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[qk0, qk1, qk2, qk3, qk4, qk5, qk6] = request.security_lower_tf(syminfo.tickerid, qkQ, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[qk7, qk8, qk9, qla, qlb, qlc, qld] = request.security_lower_tf(syminfo.tickerid, qkS, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[qkT, qkU, qkV, qkW, qkX, qkY, qkZ] = request.security_lower_tf(syminfo.tickerid, qkO, [int(time), int(time_close), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[qk0, qk1, qk2, qk3, qk4, qk5, qk6] = request.security_lower_tf(syminfo.tickerid, qkQ, [int(time), int(time_close), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[qk7, qk8, qk9, qla, qlb, qlc, qld] = request.security_lower_tf(syminfo.tickerid, qkS, [int(time), int(time_close), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 var array<int> qle = array.new<int>(1, na)
 var array<int> qlf = array.new<int>()
 var array<int> qlg = array.new<int>()
