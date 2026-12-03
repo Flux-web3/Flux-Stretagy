@@ -164,9 +164,9 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
 
     def test_scanner_state_constructors_match_udt_fields_and_allocate_all_arrays(self):
         source = self._source()
-        type_body = source.split("type LtfEntryScanner\\n", 1)[1].split("\\n\\n", 1)[0]
-        array_fields = re.findall(r"^\\s+array<[^>]+>\\s+\\w+", type_body, re.MULTILINE)
-        scalar_fields = re.findall(r"^\\s+(?:int|float|bool)\\s+\\w+", type_body, re.MULTILINE)
+        type_body = source.split("type LtfEntryScanner\n", 1)[1].split("\n\n", 1)[0]
+        array_fields = re.findall(r"^\s+array<[^>]+>\s+\w+", type_body, re.MULTILINE)
+        scalar_fields = re.findall(r"^\s+(?:int|float|bool)\s+\w+", type_body, re.MULTILINE)
         self.assertEqual(len(array_fields) + len(scalar_fields), 43)
 
         for slot in range(1, 4):
@@ -181,7 +181,7 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
                 if quoted:
                     if escaped:
                         escaped = False
-                    elif char == "\\\\":
+                    elif char == "\\":
                         escaped = True
                     elif char == '"':
                         quoted = False
