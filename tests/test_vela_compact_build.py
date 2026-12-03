@@ -25,13 +25,13 @@ class VelaCompactBuildTests(unittest.TestCase):
 
     def test_builtin_namespace_members_are_not_renamed_on_name_collision(self):
         source = (
-            "//@version=6\\n"
-            "float atr = ta.atr(14)\\n"
-            "float price = input.price(0.0, \"Price\")\\n"
-            "float localAverage = ta.ema(atr, 10)\\n"
-            "type Sample\\n"
-            "    float atr\\n"
-            "sampleMethod(Sample sample) => sample.atr + ta.atr(14)\\n"
+            "//@version=6\n"
+            "float atr = ta.atr(14)\n"
+            "float price = input.price(0.0, \"Price\")\n"
+            "float localAverage = ta.ema(atr, 10)\n"
+            "type Sample\n"
+            "    float atr\n"
+            "sampleMethod(Sample sample) => sample.atr + ta.atr(14)\n"
         )
         compact = minify(source)
         self.assertIn("ta.atr(14)", compact)
