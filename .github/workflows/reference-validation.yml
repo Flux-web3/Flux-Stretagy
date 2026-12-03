@@ -43,7 +43,7 @@ jobs:
           node-version: "22"
 
       - name: Install PineTS runtime used by the Vela addon
-        run: npm install --no-save --no-package-lock pinets@0.14.0
+        run: npm install --no-save --no-package-lock pinets@0.13.1
 
       - name: Run canonical Pine source through PineTS
         run: node tests/pinets_runtime_smoke.mjs
