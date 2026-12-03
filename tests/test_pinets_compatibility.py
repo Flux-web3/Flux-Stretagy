@@ -23,16 +23,16 @@ class PineTsCompatibilityTests(unittest.TestCase):
 
     def test_source_has_no_unsupported_while_loops(self):
         self.assertEqual(self.lexical_errors, [])
-        self.assertEqual(count_calls(self.masked, r"\\bwhile\\s+"), 0)
+        self.assertEqual(count_calls(self.masked, r"\bwhile\s+"), 0)
 
     def test_all_persistent_arrays_are_lazily_initialized_once(self):
         declarations = re.findall(
-            r"^\\s*var\\s+array<([^>]+)>\\s+([A-Za-z_]\\w*)\\s*=\\s*na\\b",
+            r"^\s*var\s+array<([^>]+)>\s+([A-Za-z_]\w*)\s*=\s*na\b",
             self.masked,
             re.MULTILINE,
         )
         initializers = re.findall(
-            r"^\\s*([A-Za-z_]\\w*)\\s*:=\\s*array\\.new<([^>]+)>\\s*\\(",
+            r"^\s*([A-Za-z_]\w*)\s*:=\s*array\.new<([^>]+)>\s*\(",
             self.masked,
             re.MULTILINE,
         )
@@ -41,7 +41,7 @@ class PineTsCompatibilityTests(unittest.TestCase):
         self.assertEqual(len(declared), 195)
         self.assertEqual(declared, initialized)
         self.assertEqual(
-            count_calls(self.masked, r"\\bif\\s+barstate\\.isfirst\\b"),
+            count_calls(self.masked, r"\bif\s+barstate\.isfirst\b"),
             4,
         )
 
@@ -49,28 +49,28 @@ class PineTsCompatibilityTests(unittest.TestCase):
         self.assertEqual(
             count_calls(
                 self.masked,
-                r"\\bvar\\s+LtfEntryScanner\\s+entryScanner[1-3]\\s*=\\s*na",
+                r"\bvar\s+LtfEntryScanner\s+entryScanner[1-3]\s*=\s*na",
             ),
             3,
         )
         self.assertEqual(
             count_calls(
                 self.masked,
-                r"\\bentryScanner[1-3]\\s*:=\\s*LtfEntryScanner\\.new\\s*\\(",
+                r"\bentryScanner[1-3]\s*:=\s*LtfEntryScanner\.new\s*\(",
             ),
             3,
         )
 
     def test_ltf_request_timestamps_are_numeric(self):
         entry_timestamps = re.findall(
-            r"request\\.security_lower_tf\\s*\\(\\s*syminfo\\.tickerid\\s*,"
-            r"\\s*entrySlot[1-3]RequestTimeframe\\s*,\\s*\\[\\s*int\\(time\\)",
+            r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,"
+            r"\s*entrySlot[1-3]RequestTimeframe\s*,\s*\[\s*int\(time\)",
             self.masked,
         )
         projection_timestamps = re.findall(
-            r"request\\.security_lower_tf\\s*\\(\\s*syminfo\\.tickerid\\s*,"
-            r"\\s*ltf[1-3]ProjectionRequestTimeframe\\s*,\\s*\\[\\s*int\\(time\\)"
-            r"\\s*,\\s*int\\(time_close\\)",
+            r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,"
+            r"\s*ltf[1-3]ProjectionRequestTimeframe\s*,\s*\[\s*int\(time\)"
+            r"\s*,\s*int\(time_close\)",
             self.masked,
         )
         self.assertEqual(len(entry_timestamps), 3)
@@ -78,7 +78,7 @@ class PineTsCompatibilityTests(unittest.TestCase):
 
     def test_htf_bias_requests_are_top_level_and_keep_the_neutral_fallback_gate(self):
         requests = re.findall(
-            r"^HtfBiasResult\\s+htfBiasData[1-3]\\s*=\\s*request\\.security\\s*\\(",
+            r"^HtfBiasResult\s+htfBiasData[1-3]\s*=\s*request\.security\s*\(",
             self.masked,
             re.MULTILINE,
         )
@@ -90,11 +90,11 @@ class PineTsCompatibilityTests(unittest.TestCase):
             )
 
     def test_alert_and_request_footprint_is_preserved(self):
-        self.assertEqual(count_calls(self.masked, r"\\balertcondition\\s*\\("), 64)
-        self.assertEqual(count_calls(self.masked, r"\\balert\\s*\\("), 6)
-        self.assertEqual(count_calls(self.masked, r"\\brequest\\.security\\s*\\("), 14)
-        self.assertEqual(count_calls(self.masked, r"\\brequest\\.security_lower_tf\\s*\\("), 6)
-        self.assertEqual(count_calls(self.masked, r"\\binput\\.(?:bool|color|float|int|price|session|string|timeframe)\\s*\\("), 194)
+        self.assertEqual(count_calls(self.masked, r"\balertcondition\s*\("), 64)
+        self.assertEqual(count_calls(self.masked, r"\balert\s*\("), 6)
+        self.assertEqual(count_calls(self.masked, r"\brequest\.security\s*\("), 14)
+        self.assertEqual(count_calls(self.masked, r"\brequest\.security_lower_tf\s*\("), 6)
+        self.assertEqual(count_calls(self.masked, r"\binput\.(?:bool|color|float|int|price|session|string|timeframe)\s*\("), 194)
 
     def test_strategy_rule_engines_remain_present(self):
         required = (
