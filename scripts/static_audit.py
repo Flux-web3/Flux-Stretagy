@@ -149,6 +149,29 @@ def main() -> int:
     projection_ltf_requests = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*ltf\dProjectionRequestTimeframe")
     alertconditions = count_calls(masked, r"\balertcondition\s*\(")
     dynamic_alerts = count_calls(masked, r"\balert\s*\(")
+    while_loops = count_calls(masked, r"\bwhile\s+")
+    persistent_array_declarations = re.findall(
+        r"^\s*var\s+array<([^>]+)>\s+([A-Za-z_]\w*)\s*=\s*na\b",
+        masked,
+        re.MULTILINE,
+    )
+    persistent_array_initializers = re.findall(
+        r"^\s*([A-Za-z_]\w*)\s*:=\s*array\.new<([^>]+)>\s*\(",
+        masked,
+        re.MULTILINE,
+    )
+    declared_arrays = {name: element_type for element_type, name in persistent_array_declarations}
+    initialized_arrays = {name: element_type for name, element_type in persistent_array_initializers}
+    first_bar_array_init_blocks = count_calls(masked, r"^\s*if\s+barstate\.isfirst\s*$")
+    lazy_scanner_states = count_calls(masked, r"\bvar\s+LtfEntryScanner\s+entryScanner[1-3]\s*=\s*na")
+    initialized_scanner_states = count_calls(masked, r"^\s*entryScanner[1-3]\s*:=\s*LtfEntryScanner\.new\s*\(")
+    entry_timestamp_casts = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*entrySlot[1-3]RequestTimeframe\s*,\s*\[\s*int\(time\)")
+    projection_timestamp_casts = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*ltf[1-3]ProjectionRequestTimeframe\s*,\s*\[\s*int\(time\)\s*,\s*int\(time_close\)")
+    htf_bias_request_lines = re.findall(
+        r"^(HtfBiasResult\s+htfBiasData[1-3]\s*=\s*request\.security\s*\()",
+        masked,
+        re.MULTILINE,
+    )
     entry_scanner_states = count_calls(masked, r"\bvar\s+LtfEntryScanner\s+entryScanner[1-3]\s*=",)
     entry_scanner_calls = count_calls(masked, r"\bf_process_entry_scanner\s*\(\s*entryScanner[1-3]\b")
     legacy_slot_four_or_five = re.search(
