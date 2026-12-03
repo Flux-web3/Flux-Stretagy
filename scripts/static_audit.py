@@ -180,7 +180,7 @@ def main() -> int:
     )
     declared_arrays = {name: element_type for element_type, name in persistent_array_declarations}
     initialized_arrays = {name: element_type for name, element_type in persistent_array_initializers}
-    first_bar_array_init_blocks = count_calls(masked, r"\bif\s+barstate\.isfirst\b")
+    first_bar_array_init_blocks = count_first_bar_array_init_blocks(masked)
     lazy_scanner_states = count_calls(masked, r"\bvar\s+LtfEntryScanner\s+entryScanner[1-3]\s*=\s*na")
     initialized_scanner_states = count_calls(masked, r"\bentryScanner[1-3]\s*:=\s*LtfEntryScanner\.new\s*\(")
     entry_timestamp_casts = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*entrySlot[1-3]RequestTimeframe\s*,\s*\[\s*int\(time\)")
