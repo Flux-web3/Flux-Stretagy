@@ -41,7 +41,7 @@ class PineTsCompatibilityTests(unittest.TestCase):
         self.assertEqual(len(declared), 195)
         self.assertEqual(declared, initialized)
         self.assertEqual(
-            count_calls(self.masked, r"\bif\s+barstate\.isfirst\b"),
+            count_first_bar_array_init_blocks(self.masked),
             4,
         )
 
