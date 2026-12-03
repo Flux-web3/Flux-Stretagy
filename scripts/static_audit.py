@@ -125,6 +125,24 @@ def count_tuple_fields(masked: str) -> int:
     return sum(len([field for field in item.split(",") if field.strip()]) for item in matches)
 
 
+def count_first_bar_array_init_blocks(masked: str) -> int:
+    """Count first-bar blocks that actually allocate one or more persistent arrays."""
+    lines = masked.splitlines()
+    total = 0
+    for index, line in enumerate(lines):
+        match = re.match(r"^(\\s*)if\\s+barstate\\.isfirst\\s*$", line)
+        if not match:
+            continue
+        parent_indent = len(match.group(1))
+        for child in lines[index + 1:]:
+            if child.strip() and len(child) - len(child.lstrip()) <= parent_indent:
+                break
+            if re.match(r"^\\s*[A-Za-z_]\\w*\\s*:=\\s*array\\.new<", child):
+                total += 1
+                break
+    return total
+
+
 def main() -> int:
     if not SOURCE.is_file():
         print(f"ERROR: missing Pine source: {SOURCE}", file=sys.stderr)
