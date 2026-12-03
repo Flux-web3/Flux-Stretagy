@@ -1260,9 +1260,9 @@ bool entryTimeframeValid3 = enableEntryLtf3 and entrySlot3Lower and not entrySlo
 string entrySlot1RequestTimeframe = entryTimeframeValid1 ? entryLowerTimeframe1 : timeframe.period
 string entrySlot2RequestTimeframe = entryTimeframeValid2 ? entryLowerTimeframe2 : timeframe.period
 string entrySlot3RequestTimeframe = entryTimeframeValid3 ? entryLowerTimeframe3 : timeframe.period
-[entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr] = request.security_lower_tf(syminfo.tickerid, entrySlot1RequestTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[entryLtf2Times, entryLtf2Opens, entryLtf2Highs, entryLtf2Lows, entryLtf2Closes, entryLtf2Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot2RequestTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[entryLtf3Times, entryLtf3Opens, entryLtf3Highs, entryLtf3Lows, entryLtf3Closes, entryLtf3Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot3RequestTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr] = request.security_lower_tf(syminfo.tickerid, entrySlot1RequestTimeframe, [int(time), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[entryLtf2Times, entryLtf2Opens, entryLtf2Highs, entryLtf2Lows, entryLtf2Closes, entryLtf2Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot2RequestTimeframe, [int(time), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[entryLtf3Times, entryLtf3Opens, entryLtf3Highs, entryLtf3Lows, entryLtf3Closes, entryLtf3Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot3RequestTimeframe, [int(time), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 
 bool ltf1ProjectionValid = not na(timeframe.in_seconds(ltf1ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf1ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
 string ltf1ProjectionRequestTimeframe = trackLtf1Projection and ltf1ProjectionValid ? ltf1ProjectionTimeframe : timeframe.period
@@ -1270,9 +1270,9 @@ bool ltf2ProjectionValid = not na(timeframe.in_seconds(ltf2ProjectionTimeframe))
 string ltf2ProjectionRequestTimeframe = trackLtf2Projection and ltf2ProjectionValid ? ltf2ProjectionTimeframe : timeframe.period
 bool ltf3ProjectionValid = not na(timeframe.in_seconds(ltf3ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf3ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
 string ltf3ProjectionRequestTimeframe = trackLtf3Projection and ltf3ProjectionValid ? ltf3ProjectionTimeframe : timeframe.period
-[ltf1ProjectionTimes, ltf1ProjectionCloseTimes, ltf1ProjectionOpens, ltf1ProjectionHighs, ltf1ProjectionLows, ltf1ProjectionCloses, ltf1ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf1ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionOpens, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionCloses, ltf2ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf2ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionOpens, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionCloses, ltf3ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf3ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf1ProjectionTimes, ltf1ProjectionCloseTimes, ltf1ProjectionOpens, ltf1ProjectionHighs, ltf1ProjectionLows, ltf1ProjectionCloses, ltf1ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf1ProjectionRequestTimeframe, [int(time), int(time_close), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionOpens, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionCloses, ltf2ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf2ProjectionRequestTimeframe, [int(time), int(time_close), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionOpens, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionCloses, ltf3ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf3ProjectionRequestTimeframe, [int(time), int(time_close), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 
 var array<int> ltf1ProjectionLastProcessed = array.new<int>(1, na)
 var array<int> ltf1ProjectionPriorTimes = array.new<int>()
