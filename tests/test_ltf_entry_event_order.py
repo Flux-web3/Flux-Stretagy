@@ -172,16 +172,16 @@ class LtfEntryEventOrderTests(unittest.TestCase):
     def test_pine_source_processes_events_before_installing_new_pivots(self):
         source_path = Path(__file__).resolve().parents[1] / "pine" / "liquidity_structure_engine.pine"
         source = source_path.read_text(encoding="utf-8")
-        scanner_start = source.index("// Lower-timeframe entry engine.")
-        scanner_end = source.index("// Projected LTF FVG zones are active", scanner_start)
+        scanner_start = source.index("f_process_entry_scanner(LtfEntryScanner scannerState")
+        scanner_end = source.index("HtfBiasResult htfBiasData1 = na", scanner_start)
         scanner = source[scanner_start:scanner_end]
 
         bullish_sweep = scanner.index("bool lowerBullSweep =")
         bearish_sweep = scanner.index("bool lowerBearSweep =")
         bullish_bos = scanner.index("bool lowerBullBreak =")
         bearish_bos = scanner.index("bool lowerBearBreak =")
-        install_high = scanner.index("entryLtfLastPivotHigh := centerHigh")
-        install_low = scanner.index("entryLtfLastPivotLow := centerLow")
+        install_high = scanner.index("scannerState.fLastPivotHigh := centerHigh")
+        install_low = scanner.index("scannerState.fLastPivotLow := centerLow")
         four_pivot_pattern = scanner.index("// Four confirmed pivots define the lower-timeframe two-leg pattern")
 
         self.assertLess(bullish_sweep, install_high)

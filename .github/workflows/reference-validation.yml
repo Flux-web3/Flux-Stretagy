@@ -1,8 +1,10 @@
 name: Reference validation
 
+# Three-slot Pine source/resource contract; TradingView compilation remains a separate release gate.
+
 on:
   push:
-    branches: [main]
+    branches: [main, audit/multi-timeframe-slots]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -29,6 +31,9 @@ jobs:
 
       - name: Run Pine source static audit
         run: python scripts/static_audit.py
+
+      - name: Verify compact Vela export
+        run: python scripts/build_vela_compact.py --check
 
       - name: Run Python reference tests
         run: python -m unittest discover -s tests -v
