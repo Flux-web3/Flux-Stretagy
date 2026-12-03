@@ -9,6 +9,7 @@ import unittest
 from scripts.static_audit import (
     check_delimiters,
     count_calls,
+    count_first_bar_array_init_blocks,
     count_plot_call_sites,
     count_tuple_fields,
     mask_comments_and_strings,
@@ -90,6 +91,20 @@ class StaticAuditHelperTests(unittest.TestCase):
         )
         self.assertEqual(errors, [])
         self.assertEqual(count_calls(masked, r"\bplot\s*\("), 1)
+
+
+    def test_first_bar_counter_only_counts_array_initialization_blocks(self):
+        source = (
+            "if barstate.isfirst\\n"
+            "    arrayOne := array.new<int>()\\n"
+            "if barstate.isfirst\\n"
+            "    int ordinaryFirstBarValue = 1\\n"
+            "if barstate.islast\\n"
+            "    arrayTwo := array.new<int>()\\n"
+        )
+        masked, errors = mask_comments_and_strings(source)
+        self.assertEqual(errors, [])
+        self.assertEqual(count_first_bar_array_init_blocks(masked), 1)
 
 
 if __name__ == "__main__":
