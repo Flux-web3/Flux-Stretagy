@@ -9,7 +9,7 @@ import re
 import unittest
 from pathlib import Path
 
-from scripts.static_audit import count_calls, mask_comments_and_strings
+from scripts.static_audit import count_calls, count_first_bar_array_init_blocks, mask_comments_and_strings
 
 
 SOURCE = Path("pine/liquidity_structure_engine.pine")
