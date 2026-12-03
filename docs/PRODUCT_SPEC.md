@@ -132,7 +132,7 @@ Pure Python reference models cover candidate-mitigation equivalence (P-51–P-55
 Developing/provisional events;
 
 ### Validation status
-The canonical source has repository-side static/source checks, independent Python reference-contract tests, a PineTS 0.14.0 synthetic-data smoke test in CI, and a Vela compact-export round-trip check. These checks do **not** establish TradingView compiler acceptance or Vela editor/runtime acceptance. Do not treat PineTS execution as proof of TradingView equivalence, real-feed behaviour, alert delivery or non-repainting behaviour under live data.
+The canonical source has repository-side static/source checks, independent Python reference-contract tests, a PineTS 0.13.1 synthetic-data smoke test in CI, and a Vela compact-export round-trip check. These checks do **not** establish TradingView compiler acceptance or Vela editor/runtime acceptance. Do not treat PineTS execution as proof of TradingView equivalence, real-feed behaviour, alert delivery or non-repainting behaviour under live data.
 
 ### Cross-runtime compatibility implementation — 2026-12-03
 The branch `fix/cross-runtime-pine-compatibility` makes the canonical source more compatible with PineTS, which is the runtime family used by Vela-PineTS, while preserving the indicator's strategy rules:
