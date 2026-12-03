@@ -18,6 +18,20 @@ OUTPUT = ROOT / "pine" / "liquidity_structure_engine_vela.pine"
 ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 MAX_CHARS = 200_000
 
+# Preserve built-in/enum namespace members even when a script-local identifier
+# has the same spelling (e.g., local "atr" must not rewrite ta.atr()).
+BUILTIN_QUALIFIERS = (
+    "alert", "array", "barmerge", "barstate", "chart", "color", "currency",
+    "dayofweek", "display", "extend", "font", "format", "input", "label",
+    "line", "linefill", "location", "log", "map", "math", "matrix", "month",
+    "order", "plot", "polyline", "position", "request", "runtime", "scale",
+    "session", "size", "str", "strategy", "syminfo", "ta", "table", "text",
+    "ticker", "timeframe", "weekofyear", "xloc", "year", "yloc",
+)
+NAMESPACE_MEMBER_RE = re.compile(
+    r"\\b(?:" + "|".join(map(re.escape, BUILTIN_QUALIFIERS)) + r")\\s*\\.\\s*$"
+)
+
 
 def collect_symbols(source: str) -> list[str]:
     """Collect declared variables, functions, parameters, UDTs and UDT fields."""
@@ -152,7 +166,9 @@ def rewrite_identifiers(source: str, mapping: dict[str, str], strip_comments: bo
             while end < len(source) and (source[end].isalnum() or source[end] == "_"):
                 end += 1
             token = source[index:end]
-            output.append(mapping.get(token, token))
+            prefix = source[max(0, index - 96):index]
+            is_builtin_member = bool(NAMESPACE_MEMBER_RE.search(prefix))
+            output.append(token if is_builtin_member else mapping.get(token, token))
             index = end
             continue
 
