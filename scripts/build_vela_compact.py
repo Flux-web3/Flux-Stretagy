@@ -29,7 +29,7 @@ BUILTIN_QUALIFIERS = (
     "ticker", "timeframe", "weekofyear", "xloc", "year", "yloc",
 )
 NAMESPACE_MEMBER_RE = re.compile(
-    r"\\b(?:" + "|".join(map(re.escape, BUILTIN_QUALIFIERS)) + r")\\s*\\.\\s*$"
+    r"\b(?:" + "|".join(map(re.escape, BUILTIN_QUALIFIERS)) + r")\s*\.\s*$"
 )
 
 
