@@ -44,7 +44,7 @@ python scripts/build_vela_compact.py --check
 python -m unittest discover -s tests -v
 ```
 
-Python reference tests exercise independent models and static source contracts; they do not prove production Pine behaviour. CI also installs PineTS 0.14.0 and runs the canonical source on deterministic synthetic EURUSD data. That smoke test exercises PineTS execution, the runtime family used by Vela-PineTS, but it is not the Vela chart UI or TradingView's compiler. TradingView Pine Editor remains the authoritative Pine compiler. After compilation, inspect ordinary historical charts, confirmed live-bar behaviour, alerts, lower-timeframe history availability and post-reload consistency. Premium Bar Replay is optional.
+Python reference tests exercise independent models and static source contracts; they do not prove production Pine behaviour. CI also installs PineTS 0.13.1 and runs the canonical source on deterministic synthetic EURUSD data. That smoke test exercises PineTS execution, the runtime family used by Vela-PineTS, but it is not the Vela chart UI or TradingView's compiler. TradingView Pine Editor remains the authoritative Pine compiler. After compilation, inspect ordinary historical charts, confirmed live-bar behaviour, alerts, lower-timeframe history availability and post-reload consistency. Premium Bar Replay is optional.
 
 ## Cross-runtime compatibility hardening
 
