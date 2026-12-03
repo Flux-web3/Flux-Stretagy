@@ -109,25 +109,44 @@ f_price_base_unit() =>
     bool isYenQuote = syminfo.currency == "JPY"
     isForexSymbol ? (isYenQuote ? 0.01 : 0.0001) : syminfo.mintick
 
-var LtfEntryScanner entryScanner1 = LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
-var LtfEntryScanner entryScanner2 = LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
-var LtfEntryScanner entryScanner3 = LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
+var LtfEntryScanner entryScanner1 = na
+var LtfEntryScanner entryScanner2 = na
+var LtfEntryScanner entryScanner3 = na
 
 // Shared first-leg parent state must exist before the entry-scanner function references it.
-var array<int> firstLegEntryObIds = array.new<int>()
-var array<int> firstLegEntryObParentSetupIds = array.new<int>()
-var array<int> firstLegEntryObParentSweepIds = array.new<int>()
-var array<int> firstLegEntryObLegNumbers = array.new<int>() // 1=Option A first leg, 2=Option B second leg
-var array<bool> firstLegEntryObScalpOnly = array.new<bool>()
-var array<float> firstLegEntryObProtectedExtremes = array.new<float>() // bullish protected HL; bearish protected LH
-var array<int> firstLegEntryObDirections = array.new<int>()
-var array<float> firstLegEntryObTops = array.new<float>()
-var array<float> firstLegEntryObBottoms = array.new<float>()
-var array<int> firstLegEntryObCreatedBars = array.new<int>()
-var array<int> firstLegEntryObResolutionBars = array.new<int>()
-var array<int> firstLegEntryObStates = array.new<int>() // 0 waiting, 1 retested, 2 invalidated, 3 expired
+var array<int> firstLegEntryObIds = na
+var array<int> firstLegEntryObParentSetupIds = na
+var array<int> firstLegEntryObParentSweepIds = na
+var array<int> firstLegEntryObLegNumbers = na // 1=Option A first leg, 2=Option B second leg
+var array<bool> firstLegEntryObScalpOnly = na
+var array<float> firstLegEntryObProtectedExtremes = na // bullish protected HL; bearish protected LH
+var array<int> firstLegEntryObDirections = na
+var array<float> firstLegEntryObTops = na
+var array<float> firstLegEntryObBottoms = na
+var array<int> firstLegEntryObCreatedBars = na
+var array<int> firstLegEntryObResolutionBars = na
+var array<int> firstLegEntryObStates = na // 0 waiting, 1 retested, 2 invalidated, 3 expired
 
-var array<label> managedLabels = array.new<label>()
+var array<label> managedLabels = na
+
+if barstate.isfirst
+    entryScanner1 := LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
+    entryScanner2 := LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
+    entryScanner3 := LtfEntryScanner.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
+    firstLegEntryObIds := array.new<int>()
+    firstLegEntryObParentSetupIds := array.new<int>()
+    firstLegEntryObParentSweepIds := array.new<int>()
+    firstLegEntryObLegNumbers := array.new<int>()
+    firstLegEntryObScalpOnly := array.new<bool>()
+    firstLegEntryObProtectedExtremes := array.new<float>()
+    firstLegEntryObDirections := array.new<int>()
+    firstLegEntryObTops := array.new<float>()
+    firstLegEntryObBottoms := array.new<float>()
+    firstLegEntryObCreatedBars := array.new<int>()
+    firstLegEntryObResolutionBars := array.new<int>()
+    firstLegEntryObStates := array.new<int>()
+    managedLabels := array.new<label>()
+
 
 f_add_label(int x, float y, string txt, bool isBull, bool isPivot) =>
     label_style = isBull ? label.style_label_up : label.style_label_down
@@ -135,10 +154,10 @@ f_add_label(int x, float y, string txt, bool isBull, bool isPivot) =>
     label_fg = isPivot ? pivotColor : (isBull ? color.black : color.white)
     label newLabel = label.new(x, y, txt, style=label_style, color=label_bg, textcolor=label_fg, size=f_size(labelSizeChoice))
     array.push(managedLabels, newLabel)
-    while array.size(managedLabels) > maxLabels
-        label.delete(array.shift(managedLabels))
-
- 
+    int _velaTrimCount01 = math.max(array.size(managedLabels) - (maxLabels), 0)
+    if _velaTrimCount01 > 0
+        for _velaTrimIndex01 = 0 to _velaTrimCount01 - 1
+            label.delete(array.shift(managedLabels))
 f_store_ltf_trade_plan_lines(array<line> entryLines, array<line> stopLines, array<line> tp1Lines, array<line> finalLines, int direction, float entryPrice, float stopPrice, float tp1Price, float finalPrice, int maxPlans) =>
     color directionColor = direction == 1 ? bullColor : bearColor
     line entryLine = line.new(x1=bar_index, y1=entryPrice, x2=bar_index + 1, y2=entryPrice, xloc=xloc.bar_index, extend=extend.right, color=color.new(pivotColor, 0), style=line.style_dashed, width=1)
@@ -149,11 +168,13 @@ f_store_ltf_trade_plan_lines(array<line> entryLines, array<line> stopLines, arra
     array.push(stopLines, stopLine)
     array.push(tp1Lines, tp1Line)
     array.push(finalLines, finalLine)
-    while array.size(entryLines) > maxPlans
-        line.delete(array.shift(entryLines))
-        line.delete(array.shift(stopLines))
-        line.delete(array.shift(tp1Lines))
-        line.delete(array.shift(finalLines))
+    int _velaTrimCount02 = math.max(array.size(entryLines) - (maxPlans), 0)
+    if _velaTrimCount02 > 0
+        for _velaTrimIndex02 = 0 to _velaTrimCount02 - 1
+            line.delete(array.shift(entryLines))
+            line.delete(array.shift(stopLines))
+            line.delete(array.shift(tp1Lines))
+            line.delete(array.shift(finalLines))
     array.size(entryLines)
 
 
@@ -166,14 +187,16 @@ f_queue_mitigation_target(array<int> targetIds, array<string> targetTypes, array
     array.push(retestBars, retestBar)
     array.push(approachDirections, approachDirection)
     bool overflowed = false
-    while array.size(targetIds) > maxPending
-        array.shift(targetIds)
-        array.shift(targetTypes)
-        array.shift(parentSetupIds)
-        array.shift(startBars)
-        array.shift(retestBars)
-        array.shift(approachDirections)
-        overflowed := true
+    int _velaTrimCount03 = math.max(array.size(targetIds) - (maxPending), 0)
+    if _velaTrimCount03 > 0
+        for _velaTrimIndex03 = 0 to _velaTrimCount03 - 1
+            array.shift(targetIds)
+            array.shift(targetTypes)
+            array.shift(parentSetupIds)
+            array.shift(startBars)
+            array.shift(retestBars)
+            array.shift(approachDirections)
+            overflowed := true
     overflowed
 
 f_liquidity_level_class(string kind) =>
@@ -476,23 +499,27 @@ f_process_ltf_fvg_candidates(array<int> sourceTimes, array<int> sourceCloseTimes
                         array.push(candidateStartTimes, firstCandleTime)
                         array.push(candidateConfirmedTimes, sourceCloseTime)
                         array.push(candidateMitigated, false)
-                        while array.size(candidateDirections) > maxCandidates
-                            array.shift(candidateDirections)
-                            array.shift(candidateTops)
-                            array.shift(candidateBottoms)
-                            array.shift(candidateMidpoints)
-                            array.shift(candidateStartTimes)
-                            array.shift(candidateConfirmedTimes)
-                            array.shift(candidateMitigated)
+                        int _velaTrimCount04 = math.max(array.size(candidateDirections) - (maxCandidates), 0)
+                        if _velaTrimCount04 > 0
+                            for _velaTrimIndex04 = 0 to _velaTrimCount04 - 1
+                                array.shift(candidateDirections)
+                                array.shift(candidateTops)
+                                array.shift(candidateBottoms)
+                                array.shift(candidateMidpoints)
+                                array.shift(candidateStartTimes)
+                                array.shift(candidateConfirmedTimes)
+                                array.shift(candidateMitigated)
                 array.push(priorTimes, sourceTime)
                 array.push(priorCloseTimes, sourceCloseTime)
                 array.push(priorHighs, sourceHigh)
                 array.push(priorLows, sourceLow)
-                while array.size(priorTimes) > 2
-                    array.shift(priorTimes)
-                    array.shift(priorCloseTimes)
-                    array.shift(priorHighs)
-                    array.shift(priorLows)
+                int _velaTrimCount05 = math.max(array.size(priorTimes) - (2), 0)
+                if _velaTrimCount05 > 0
+                    for _velaTrimIndex05 = 0 to _velaTrimCount05 - 1
+                        array.shift(priorTimes)
+                        array.shift(priorCloseTimes)
+                        array.shift(priorHighs)
+                        array.shift(priorLows)
                 priorCount := array.size(priorTimes)
                 array.push(processedTimes, sourceTime)
                 array.push(processedHighs, sourceHigh)
@@ -522,12 +549,15 @@ f_process_ltf_fvg_candidates(array<int> sourceTimes, array<int> sourceCloseTimes
                 float candidateMidpoint = array.get(candidateMidpoints, candidateIndex)
                 int searchLow = 0
                 int searchHigh = processedCount
-                while searchLow < searchHigh
-                    int searchMid = int(math.floor((searchLow + searchHigh) / 2.0))
-                    if array.get(processedTimes, searchMid) < candidateConfirmedTime
-                        searchLow := searchMid + 1
-                    else
-                        searchHigh := searchMid
+                int _velaSearchSteps06 = int(math.ceil(math.log(math.max(processedCount, 1)) / math.log(2.0))) + 1
+                if _velaSearchSteps06 > 0
+                    for _velaSearchIndex06 = 0 to _velaSearchSteps06 - 1
+                        if searchLow < searchHigh
+                            int searchMid = int(math.floor((searchLow + searchHigh) / 2.0))
+                            if array.get(processedTimes, searchMid) < candidateConfirmedTime
+                                searchLow := searchMid + 1
+                            else
+                                searchHigh := searchMid
                 if searchLow < processedCount
                     bool midpointReached = candidateDirection == 1 ? array.get(suffixMinLows, searchLow) <= candidateMidpoint : array.get(suffixMaxHighs, searchLow) >= candidateMidpoint
                     if midpointReached
@@ -574,19 +604,21 @@ f_associate_ltf_fvgs(array<int> candidateDirections, array<float> candidateTops,
                 array.push(projectedSourceStartTimes, candidateStartTime)
                 array.push(projectedSourceConfirmedTimes, candidateConfirmedTime)
                 array.push(projectedCreatedBars, bar_index)
-                while array.size(projectedBoxes) > maxZones
-                    box.delete(array.shift(projectedBoxes))
-                    array.shift(projectedIds)
-                    array.shift(projectedSlots)
-                    array.shift(projectedTimeframes)
-                    array.shift(projectedDirections)
-                    array.shift(projectedTops)
-                    array.shift(projectedBottoms)
-                    array.shift(projectedMidpoints)
-                    array.shift(projectedParentIds)
-                    array.shift(projectedSourceStartTimes)
-                    array.shift(projectedSourceConfirmedTimes)
-                    array.shift(projectedCreatedBars)
+                int _velaTrimCount07 = math.max(array.size(projectedBoxes) - (maxZones), 0)
+                if _velaTrimCount07 > 0
+                    for _velaTrimIndex07 = 0 to _velaTrimCount07 - 1
+                        box.delete(array.shift(projectedBoxes))
+                        array.shift(projectedIds)
+                        array.shift(projectedSlots)
+                        array.shift(projectedTimeframes)
+                        array.shift(projectedDirections)
+                        array.shift(projectedTops)
+                        array.shift(projectedBottoms)
+                        array.shift(projectedMidpoints)
+                        array.shift(projectedParentIds)
+                        array.shift(projectedSourceStartTimes)
+                        array.shift(projectedSourceConfirmedTimes)
+                        array.shift(projectedCreatedBars)
                 createdCount += 1
                 if sendAlerts
                     string projectionMessage = (parentDirection == 1 ? "Bullish" : "Bearish") + " projected LTF FVG created | " + syminfo.ticker + " | slot " + str.tostring(slot) + " | source timeframe " + sourceTimeframe + " | zone #" + str.tostring(projectedId) + " | parent setup #" + str.tostring(parentSetupId) + " | parent leg " + str.tostring(parentLegNumber) + " | bounds " + str.tostring(zoneBottom, format.mintick) + "–" + str.tostring(zoneTop, format.mintick) + " | source " + str.format_time(candidateStartTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + " to " + str.format_time(candidateConfirmedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | analytical annotation only."
@@ -605,16 +637,18 @@ f_store_htf_fvg(array<box> boxes, array<int> ids, array<int> slots, array<int> d
     array.push(mids, (top + bottom) / 2.0)
     array.push(createdBars, bar_index)
     array.push(sourceCreatedTimes, sourceCreatedTime)
-    while array.size(boxes) > maxCount
-        box.delete(array.shift(boxes))
-        array.shift(ids)
-        array.shift(slots)
-        array.shift(directions)
-        array.shift(tops)
-        array.shift(bottoms)
-        array.shift(mids)
-        array.shift(createdBars)
-        array.shift(sourceCreatedTimes)
+    int _velaTrimCount08 = math.max(array.size(boxes) - (maxCount), 0)
+    if _velaTrimCount08 > 0
+        for _velaTrimIndex08 = 0 to _velaTrimCount08 - 1
+            box.delete(array.shift(boxes))
+            array.shift(ids)
+            array.shift(slots)
+            array.shift(directions)
+            array.shift(tops)
+            array.shift(bottoms)
+            array.shift(mids)
+            array.shift(createdBars)
+            array.shift(sourceCreatedTimes)
     newZone
 
 f_store_liquidity_level(array<line> lines, array<int> ids, array<float> prices, array<int> directions, array<string> kinds, array<string> classes, array<int> states, array<int> createdBars, int levelId, int leftBar, float price, int direction, string kind, color lineColor, bool visible, bool showLabel, int maxCount) =>
@@ -631,17 +665,19 @@ f_store_liquidity_level(array<line> lines, array<int> ids, array<float> prices, 
     array.push(createdBars, bar_index)
     if showLabel
         f_add_label(bar_index, price, kind, direction == -1, false)
-    while array.size(lines) > maxCount
-        line oldLine = array.shift(lines)
-        if not na(oldLine)
-            line.delete(oldLine)
-        array.shift(ids)
-        array.shift(prices)
-        array.shift(directions)
-        array.shift(kinds)
-        array.shift(classes)
-        array.shift(states)
-        array.shift(createdBars)
+    int _velaTrimCount09 = math.max(array.size(lines) - (maxCount), 0)
+    if _velaTrimCount09 > 0
+        for _velaTrimIndex09 = 0 to _velaTrimCount09 - 1
+            line oldLine = array.shift(lines)
+            if not na(oldLine)
+                line.delete(oldLine)
+            array.shift(ids)
+            array.shift(prices)
+            array.shift(directions)
+            array.shift(kinds)
+            array.shift(classes)
+            array.shift(states)
+            array.shift(createdBars)
     newLine
 
 f_store_breaker(array<box> boxes, array<int> ids, array<float> tops, array<float> bottoms, array<int> origins, array<int> states, array<int> createdBars, array<int> stateBars, array<int> breakBars, array<float> postHighs, array<float> postLows, array<bool> fallbacks, int leftBar, float top, float bottom, int direction, bool fallback, bool visible, int maxCount, int blockId) =>
@@ -659,19 +695,21 @@ f_store_breaker(array<box> boxes, array<int> ids, array<float> tops, array<float
     array.push(postHighs, na)
     array.push(postLows, na)
     array.push(fallbacks, fallback)
-    while array.size(boxes) > maxCount
-        box.delete(array.shift(boxes))
-        array.shift(ids)
-        array.shift(tops)
-        array.shift(bottoms)
-        array.shift(origins)
-        array.shift(states)
-        array.shift(createdBars)
-        array.shift(stateBars)
-        array.shift(breakBars)
-        array.shift(postHighs)
-        array.shift(postLows)
-        array.shift(fallbacks)
+    int _velaTrimCount10 = math.max(array.size(boxes) - (maxCount), 0)
+    if _velaTrimCount10 > 0
+        for _velaTrimIndex10 = 0 to _velaTrimCount10 - 1
+            box.delete(array.shift(boxes))
+            array.shift(ids)
+            array.shift(tops)
+            array.shift(bottoms)
+            array.shift(origins)
+            array.shift(states)
+            array.shift(createdBars)
+            array.shift(stateBars)
+            array.shift(breakBars)
+            array.shift(postHighs)
+            array.shift(postLows)
+            array.shift(fallbacks)
     newBlock
 
 // Scan only the first leg of a qualified double-leg pattern. Historical gaps that
@@ -707,13 +745,15 @@ f_scan_first_leg(int firstBar, int lastBar, int patternDirection, int parentSetu
                     array.push(createdBars, bar_index)
                     array.push(mids, midpoint)
                     array.push(directions, 1)
-                    while array.size(zones) > maxZones
-                        box.delete(array.shift(zones))
-                        array.shift(zoneIds)
-                        array.shift(parentSetupIds)
-                        array.shift(createdBars)
-                        array.shift(mids)
-                        array.shift(directions)
+                    int _velaTrimCount11 = math.max(array.size(zones) - (maxZones), 0)
+                    if _velaTrimCount11 > 0
+                        for _velaTrimIndex11 = 0 to _velaTrimCount11 - 1
+                            box.delete(array.shift(zones))
+                            array.shift(zoneIds)
+                            array.shift(parentSetupIds)
+                            array.shift(createdBars)
+                            array.shift(mids)
+                            array.shift(directions)
             float bearTop = low[offset + 2]
             float bearBottom = high[offset]
             bool bearGap = bearTop > bearBottom
@@ -737,13 +777,15 @@ f_scan_first_leg(int firstBar, int lastBar, int patternDirection, int parentSetu
                     array.push(createdBars, bar_index)
                     array.push(mids, midpoint)
                     array.push(directions, -1)
-                    while array.size(zones) > maxZones
-                        box.delete(array.shift(zones))
-                        array.shift(zoneIds)
-                        array.shift(parentSetupIds)
-                        array.shift(createdBars)
-                        array.shift(mids)
-                        array.shift(directions)
+                    int _velaTrimCount12 = math.max(array.size(zones) - (maxZones), 0)
+                    if _velaTrimCount12 > 0
+                        for _velaTrimIndex12 = 0 to _velaTrimCount12 - 1
+                            box.delete(array.shift(zones))
+                            array.shift(zoneIds)
+                            array.shift(parentSetupIds)
+                            array.shift(createdBars)
+                            array.shift(mids)
+                            array.shift(directions)
     created
 
 // First-leg momentum evidence is directional and bounded. A qualifying first leg
@@ -840,10 +882,17 @@ var bool highCloseDone = false
 var bool lowWickDone = false
 var bool lowCloseDone = false
 var int swingBias = 0
-var array<int> bullBreakBars = array.new<int>()
-var array<int> bearBreakBars = array.new<int>()
-var array<int> internalBullBreakBars = array.new<int>()
-var array<int> internalBearBreakBars = array.new<int>()
+var array<int> bullBreakBars = na
+var array<int> bearBreakBars = na
+var array<int> internalBullBreakBars = na
+var array<int> internalBearBreakBars = na
+
+if barstate.isfirst
+    bullBreakBars := array.new<int>()
+    bearBreakBars := array.new<int>()
+    internalBullBreakBars := array.new<int>()
+    internalBearBreakBars := array.new<int>()
+
 
 if barstate.isconfirmed and not na(pHigh)
     priorHigh := lastHigh
@@ -1039,48 +1088,48 @@ var int lastHighBar = na
 var int lastLowBar = na
 var bool bullBlockCreatedForHigh = false
 var bool bearBlockCreatedForLow = false
-var array<box> breakerBoxes = array.new<box>()
-var array<int> breakerIds = array.new<int>()
+var array<box> breakerBoxes = na
+var array<int> breakerIds = na
 var int nextBreakerId = 1
-var array<float> breakerTops = array.new<float>()
-var array<float> breakerBottoms = array.new<float>()
-var array<int> breakerOrigins = array.new<int>()       // +1 bullish-origin, -1 bearish-origin
-var array<int> breakerStates = array.new<int>()        // 0 active, 1 broken, 2 retested, 3 continuation, 4 failed/reversed, 5 invalidated, 6 expired
-var array<int> breakerCreatedBars = array.new<int>()
-var array<int> breakerStateBars = array.new<int>()
-var array<int> breakerBreakBars = array.new<int>()
-var array<float> breakerPostHighs = array.new<float>()
-var array<float> breakerPostLows = array.new<float>()
-var array<bool> breakerFallbacks = array.new<bool>()
+var array<float> breakerTops = na
+var array<float> breakerBottoms = na
+var array<int> breakerOrigins = na       // +1 bullish-origin, -1 bearish-origin
+var array<int> breakerStates = na        // 0 active, 1 broken, 2 retested, 3 continuation, 4 failed/reversed, 5 invalidated, 6 expired
+var array<int> breakerCreatedBars = na
+var array<int> breakerStateBars = na
+var array<int> breakerBreakBars = na
+var array<float> breakerPostHighs = na
+var array<float> breakerPostLows = na
+var array<bool> breakerFallbacks = na
 
 // Confirmed swing pivots are cached as OHLC ranges so a mitigation source can be
 // resolved after the target retest confirms, without unsafe historical indexing.
-var array<int> mitigationPivotTypes = array.new<int>()
-var array<int> mitigationPivotBars = array.new<int>()
-var array<float> mitigationPivotTops = array.new<float>()
-var array<float> mitigationPivotBottoms = array.new<float>()
+var array<int> mitigationPivotTypes = na
+var array<int> mitigationPivotBars = na
+var array<float> mitigationPivotTops = na
+var array<float> mitigationPivotBottoms = na
 
 // A target retest is held pending until all candidate swing pivots preceding it
 // could have completed their right-side confirmation bars.
-var array<int> pendingMitigationTargetIds = array.new<int>()
-var array<string> pendingMitigationTargetTypes = array.new<string>()
-var array<int> pendingMitigationParentSetupIds = array.new<int>()
-var array<int> pendingMitigationBreakBars = array.new<int>()
-var array<int> pendingMitigationRetestBars = array.new<int>()
-var array<int> pendingMitigationDirections = array.new<int>()
+var array<int> pendingMitigationTargetIds = na
+var array<string> pendingMitigationTargetTypes = na
+var array<int> pendingMitigationParentSetupIds = na
+var array<int> pendingMitigationBreakBars = na
+var array<int> pendingMitigationRetestBars = na
+var array<int> pendingMitigationDirections = na
 
 // Mitigation source blocks retain their causal target breaker ID.
-var array<box> mitigationBoxes = array.new<box>()
-var array<int> mitigationIds = array.new<int>()
-var array<int> mitigationTargetIds = array.new<int>()
-var array<string> mitigationTargetTypes = array.new<string>()
-var array<int> mitigationTargetParentSetupIds = array.new<int>()
-var array<int> mitigationDirections = array.new<int>()
-var array<float> mitigationTops = array.new<float>()
-var array<float> mitigationBottoms = array.new<float>()
-var array<int> mitigationSourcePivotBars = array.new<int>()
-var array<int> mitigationCreatedBars = array.new<int>()
-var array<int> mitigationStates = array.new<int>() // 0 active, 1 mitigated, 2 invalidated, 3 expired
+var array<box> mitigationBoxes = na
+var array<int> mitigationIds = na
+var array<int> mitigationTargetIds = na
+var array<string> mitigationTargetTypes = na
+var array<int> mitigationTargetParentSetupIds = na
+var array<int> mitigationDirections = na
+var array<float> mitigationTops = na
+var array<float> mitigationBottoms = na
+var array<int> mitigationSourcePivotBars = na
+var array<int> mitigationCreatedBars = na
+var array<int> mitigationStates = na // 0 active, 1 mitigated, 2 invalidated, 3 expired
 var int nextMitigationId = 1
 
 bool mitigationBlockCreated = false
@@ -1260,9 +1309,9 @@ bool entryTimeframeValid3 = enableEntryLtf3 and entrySlot3Lower and not entrySlo
 string entrySlot1RequestTimeframe = entryTimeframeValid1 ? entryLowerTimeframe1 : timeframe.period
 string entrySlot2RequestTimeframe = entryTimeframeValid2 ? entryLowerTimeframe2 : timeframe.period
 string entrySlot3RequestTimeframe = entryTimeframeValid3 ? entryLowerTimeframe3 : timeframe.period
-[entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr] = request.security_lower_tf(syminfo.tickerid, entrySlot1RequestTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[entryLtf2Times, entryLtf2Opens, entryLtf2Highs, entryLtf2Lows, entryLtf2Closes, entryLtf2Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot2RequestTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[entryLtf3Times, entryLtf3Opens, entryLtf3Highs, entryLtf3Lows, entryLtf3Closes, entryLtf3Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot3RequestTimeframe, [time, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr] = request.security_lower_tf(syminfo.tickerid, entrySlot1RequestTimeframe, [int(time), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[entryLtf2Times, entryLtf2Opens, entryLtf2Highs, entryLtf2Lows, entryLtf2Closes, entryLtf2Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot2RequestTimeframe, [int(time), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[entryLtf3Times, entryLtf3Opens, entryLtf3Highs, entryLtf3Lows, entryLtf3Closes, entryLtf3Atr] = request.security_lower_tf(syminfo.tickerid, entrySlot3RequestTimeframe, [int(time), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 
 bool ltf1ProjectionValid = not na(timeframe.in_seconds(ltf1ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf1ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
 string ltf1ProjectionRequestTimeframe = trackLtf1Projection and ltf1ProjectionValid ? ltf1ProjectionTimeframe : timeframe.period
@@ -1270,48 +1319,48 @@ bool ltf2ProjectionValid = not na(timeframe.in_seconds(ltf2ProjectionTimeframe))
 string ltf2ProjectionRequestTimeframe = trackLtf2Projection and ltf2ProjectionValid ? ltf2ProjectionTimeframe : timeframe.period
 bool ltf3ProjectionValid = not na(timeframe.in_seconds(ltf3ProjectionTimeframe)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ltf3ProjectionTimeframe) < timeframe.in_seconds(timeframe.period)
 string ltf3ProjectionRequestTimeframe = trackLtf3Projection and ltf3ProjectionValid ? ltf3ProjectionTimeframe : timeframe.period
-[ltf1ProjectionTimes, ltf1ProjectionCloseTimes, ltf1ProjectionOpens, ltf1ProjectionHighs, ltf1ProjectionLows, ltf1ProjectionCloses, ltf1ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf1ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionOpens, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionCloses, ltf2ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf2ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionOpens, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionCloses, ltf3ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf3ProjectionRequestTimeframe, [time, time_close, open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf1ProjectionTimes, ltf1ProjectionCloseTimes, ltf1ProjectionOpens, ltf1ProjectionHighs, ltf1ProjectionLows, ltf1ProjectionCloses, ltf1ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf1ProjectionRequestTimeframe, [int(time), int(time_close), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf2ProjectionTimes, ltf2ProjectionCloseTimes, ltf2ProjectionOpens, ltf2ProjectionHighs, ltf2ProjectionLows, ltf2ProjectionCloses, ltf2ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf2ProjectionRequestTimeframe, [int(time), int(time_close), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[ltf3ProjectionTimes, ltf3ProjectionCloseTimes, ltf3ProjectionOpens, ltf3ProjectionHighs, ltf3ProjectionLows, ltf3ProjectionCloses, ltf3ProjectionAtr] = request.security_lower_tf(syminfo.tickerid, ltf3ProjectionRequestTimeframe, [int(time), int(time_close), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 
-var array<int> ltf1ProjectionLastProcessed = array.new<int>(1, na)
-var array<int> ltf1ProjectionPriorTimes = array.new<int>()
-var array<int> ltf1ProjectionPriorCloseTimes = array.new<int>()
-var array<float> ltf1ProjectionPriorHighs = array.new<float>()
-var array<float> ltf1ProjectionPriorLows = array.new<float>()
-var array<int> ltf1CandidateDirections = array.new<int>()
-var array<float> ltf1CandidateTops = array.new<float>()
-var array<float> ltf1CandidateBottoms = array.new<float>()
-var array<float> ltf1CandidateMidpoints = array.new<float>()
-var array<int> ltf1CandidateStartTimes = array.new<int>()
-var array<int> ltf1CandidateConfirmedTimes = array.new<int>()
-var array<bool> ltf1CandidateMitigated = array.new<bool>()
+var array<int> ltf1ProjectionLastProcessed = na
+var array<int> ltf1ProjectionPriorTimes = na
+var array<int> ltf1ProjectionPriorCloseTimes = na
+var array<float> ltf1ProjectionPriorHighs = na
+var array<float> ltf1ProjectionPriorLows = na
+var array<int> ltf1CandidateDirections = na
+var array<float> ltf1CandidateTops = na
+var array<float> ltf1CandidateBottoms = na
+var array<float> ltf1CandidateMidpoints = na
+var array<int> ltf1CandidateStartTimes = na
+var array<int> ltf1CandidateConfirmedTimes = na
+var array<bool> ltf1CandidateMitigated = na
 
-var array<int> ltf2ProjectionLastProcessed = array.new<int>(1, na)
-var array<int> ltf2ProjectionPriorTimes = array.new<int>()
-var array<int> ltf2ProjectionPriorCloseTimes = array.new<int>()
-var array<float> ltf2ProjectionPriorHighs = array.new<float>()
-var array<float> ltf2ProjectionPriorLows = array.new<float>()
-var array<int> ltf2CandidateDirections = array.new<int>()
-var array<float> ltf2CandidateTops = array.new<float>()
-var array<float> ltf2CandidateBottoms = array.new<float>()
-var array<float> ltf2CandidateMidpoints = array.new<float>()
-var array<int> ltf2CandidateStartTimes = array.new<int>()
-var array<int> ltf2CandidateConfirmedTimes = array.new<int>()
-var array<bool> ltf2CandidateMitigated = array.new<bool>()
+var array<int> ltf2ProjectionLastProcessed = na
+var array<int> ltf2ProjectionPriorTimes = na
+var array<int> ltf2ProjectionPriorCloseTimes = na
+var array<float> ltf2ProjectionPriorHighs = na
+var array<float> ltf2ProjectionPriorLows = na
+var array<int> ltf2CandidateDirections = na
+var array<float> ltf2CandidateTops = na
+var array<float> ltf2CandidateBottoms = na
+var array<float> ltf2CandidateMidpoints = na
+var array<int> ltf2CandidateStartTimes = na
+var array<int> ltf2CandidateConfirmedTimes = na
+var array<bool> ltf2CandidateMitigated = na
 
-var array<int> ltf3ProjectionLastProcessed = array.new<int>(1, na)
-var array<int> ltf3ProjectionPriorTimes = array.new<int>()
-var array<int> ltf3ProjectionPriorCloseTimes = array.new<int>()
-var array<float> ltf3ProjectionPriorHighs = array.new<float>()
-var array<float> ltf3ProjectionPriorLows = array.new<float>()
-var array<int> ltf3CandidateDirections = array.new<int>()
-var array<float> ltf3CandidateTops = array.new<float>()
-var array<float> ltf3CandidateBottoms = array.new<float>()
-var array<float> ltf3CandidateMidpoints = array.new<float>()
-var array<int> ltf3CandidateStartTimes = array.new<int>()
-var array<int> ltf3CandidateConfirmedTimes = array.new<int>()
-var array<bool> ltf3CandidateMitigated = array.new<bool>()
+var array<int> ltf3ProjectionLastProcessed = na
+var array<int> ltf3ProjectionPriorTimes = na
+var array<int> ltf3ProjectionPriorCloseTimes = na
+var array<float> ltf3ProjectionPriorHighs = na
+var array<float> ltf3ProjectionPriorLows = na
+var array<int> ltf3CandidateDirections = na
+var array<float> ltf3CandidateTops = na
+var array<float> ltf3CandidateBottoms = na
+var array<float> ltf3CandidateMidpoints = na
+var array<int> ltf3CandidateStartTimes = na
+var array<int> ltf3CandidateConfirmedTimes = na
+var array<bool> ltf3CandidateMitigated = na
 
 
 // Independent source ledger for LTF projection slot 4.
@@ -1337,33 +1386,33 @@ var bool entryLtf2LastPivotHighBroken = false
 var bool entryLtf2LastPivotLowBroken = false
 var bool entryLtf2LastPivotHighSwept = false
 var bool entryLtf2LastPivotLowSwept = false
-var array<int> entryLtf2BullSweepSequences = array.new<int>()
-var array<int> entryLtf2BearSweepSequences = array.new<int>()
+var array<int> entryLtf2BullSweepSequences = na
+var array<int> entryLtf2BearSweepSequences = na
 var int entryLtf2Bias = 0
 
-var array<float> entryLtf2RecentHighs = array.new<float>()
-var array<float> entryLtf2RecentLows = array.new<float>()
-var array<float> entryLtf2RecentOpens = array.new<float>()
-var array<float> entryLtf2RecentCloses = array.new<float>()
-var array<float> entryLtf2RecentAtrs = array.new<float>()
-var array<int> entryLtf2RecentSequences = array.new<int>()
-var array<int> entryLtf2RecentTimes = array.new<int>()
-var array<int> entryLtf2PivotTypes = array.new<int>()
-var array<float> entryLtf2PivotPrices = array.new<float>()
-var array<int> entryLtf2PivotSequences = array.new<int>()
-var array<int> entryLtf2BullBosSequences = array.new<int>()
-var array<int> entryLtf2BearBosSequences = array.new<int>()
-var array<int> entryLtf2BullMomentumSequences = array.new<int>()
-var array<int> entryLtf2BearMomentumSequences = array.new<int>()
+var array<float> entryLtf2RecentHighs = na
+var array<float> entryLtf2RecentLows = na
+var array<float> entryLtf2RecentOpens = na
+var array<float> entryLtf2RecentCloses = na
+var array<float> entryLtf2RecentAtrs = na
+var array<int> entryLtf2RecentSequences = na
+var array<int> entryLtf2RecentTimes = na
+var array<int> entryLtf2PivotTypes = na
+var array<float> entryLtf2PivotPrices = na
+var array<int> entryLtf2PivotSequences = na
+var array<int> entryLtf2BullBosSequences = na
+var array<int> entryLtf2BearBosSequences = na
+var array<int> entryLtf2BullMomentumSequences = na
+var array<int> entryLtf2BearMomentumSequences = na
 
 var int entryLtf2LastConfirmedParentObId = na
 
-var array<int> entryLtf2BullFvgSequences = array.new<int>()
-var array<float> entryLtf2BullFvgTops = array.new<float>()
-var array<float> entryLtf2BullFvgBottoms = array.new<float>()
-var array<int> entryLtf2BearFvgSequences = array.new<int>()
-var array<float> entryLtf2BearFvgTops = array.new<float>()
-var array<float> entryLtf2BearFvgBottoms = array.new<float>()
+var array<int> entryLtf2BullFvgSequences = na
+var array<float> entryLtf2BullFvgTops = na
+var array<float> entryLtf2BullFvgBottoms = na
+var array<int> entryLtf2BearFvgSequences = na
+var array<float> entryLtf2BearFvgTops = na
+var array<float> entryLtf2BearFvgBottoms = na
 
 
 // Isolated state for independently configurable LTF entry scanner slot 3.
@@ -1378,33 +1427,33 @@ var bool entryLtf3LastPivotHighBroken = false
 var bool entryLtf3LastPivotLowBroken = false
 var bool entryLtf3LastPivotHighSwept = false
 var bool entryLtf3LastPivotLowSwept = false
-var array<int> entryLtf3BullSweepSequences = array.new<int>()
-var array<int> entryLtf3BearSweepSequences = array.new<int>()
+var array<int> entryLtf3BullSweepSequences = na
+var array<int> entryLtf3BearSweepSequences = na
 var int entryLtf3Bias = 0
 
-var array<float> entryLtf3RecentHighs = array.new<float>()
-var array<float> entryLtf3RecentLows = array.new<float>()
-var array<float> entryLtf3RecentOpens = array.new<float>()
-var array<float> entryLtf3RecentCloses = array.new<float>()
-var array<float> entryLtf3RecentAtrs = array.new<float>()
-var array<int> entryLtf3RecentSequences = array.new<int>()
-var array<int> entryLtf3RecentTimes = array.new<int>()
-var array<int> entryLtf3PivotTypes = array.new<int>()
-var array<float> entryLtf3PivotPrices = array.new<float>()
-var array<int> entryLtf3PivotSequences = array.new<int>()
-var array<int> entryLtf3BullBosSequences = array.new<int>()
-var array<int> entryLtf3BearBosSequences = array.new<int>()
-var array<int> entryLtf3BullMomentumSequences = array.new<int>()
-var array<int> entryLtf3BearMomentumSequences = array.new<int>()
+var array<float> entryLtf3RecentHighs = na
+var array<float> entryLtf3RecentLows = na
+var array<float> entryLtf3RecentOpens = na
+var array<float> entryLtf3RecentCloses = na
+var array<float> entryLtf3RecentAtrs = na
+var array<int> entryLtf3RecentSequences = na
+var array<int> entryLtf3RecentTimes = na
+var array<int> entryLtf3PivotTypes = na
+var array<float> entryLtf3PivotPrices = na
+var array<int> entryLtf3PivotSequences = na
+var array<int> entryLtf3BullBosSequences = na
+var array<int> entryLtf3BearBosSequences = na
+var array<int> entryLtf3BullMomentumSequences = na
+var array<int> entryLtf3BearMomentumSequences = na
 
 var int entryLtf3LastConfirmedParentObId = na
 
-var array<int> entryLtf3BullFvgSequences = array.new<int>()
-var array<float> entryLtf3BullFvgTops = array.new<float>()
-var array<float> entryLtf3BullFvgBottoms = array.new<float>()
-var array<int> entryLtf3BearFvgSequences = array.new<int>()
-var array<float> entryLtf3BearFvgTops = array.new<float>()
-var array<float> entryLtf3BearFvgBottoms = array.new<float>()
+var array<int> entryLtf3BullFvgSequences = na
+var array<float> entryLtf3BullFvgTops = na
+var array<float> entryLtf3BullFvgBottoms = na
+var array<int> entryLtf3BearFvgSequences = na
+var array<float> entryLtf3BearFvgTops = na
+var array<float> entryLtf3BearFvgBottoms = na
 
 
 // Isolated state for independently configurable LTF entry scanner slot 4.
@@ -1435,18 +1484,18 @@ string effectiveLondonTimezone = liquiditySessionProfile == "Standard (recommend
 string effectiveNewYorkSession = liquiditySessionProfile == "Standard (recommended)" ? "0800-1700" : customNewYorkSession
 string effectiveNewYorkTimezone = liquiditySessionProfile == "Standard (recommended)" ? "America/New_York" : customNewYorkTimezone
 
-var array<line> liquidityLines = array.new<line>()
-var array<line> ltfTradeEntryLines = array.new<line>()
-var array<line> ltfTradeStopLines = array.new<line>()
-var array<line> ltfTradeTp1Lines = array.new<line>()
-var array<line> ltfTradeFinalTargetLines = array.new<line>()
-var array<int> liquidityLevelIds = array.new<int>()
-var array<float> liquidityLevelPrices = array.new<float>()
-var array<int> liquidityLevelDirections = array.new<int>() // +1 high, -1 low, 0 open: open can be swept either way
-var array<string> liquidityLevelKinds = array.new<string>()
-var array<string> liquidityLevelClasses = array.new<string>()
-var array<int> liquidityLevelStates = array.new<int>() // 0 active, 1 wick sweep, 2 wick break/hold, 3 close breakout, 4 ambiguous
-var array<int> liquidityLevelCreatedBars = array.new<int>()
+var array<line> liquidityLines = na
+var array<line> ltfTradeEntryLines = na
+var array<line> ltfTradeStopLines = na
+var array<line> ltfTradeTp1Lines = na
+var array<line> ltfTradeFinalTargetLines = na
+var array<int> liquidityLevelIds = na
+var array<float> liquidityLevelPrices = na
+var array<int> liquidityLevelDirections = na // +1 high, -1 low, 0 open: open can be swept either way
+var array<string> liquidityLevelKinds = na
+var array<string> liquidityLevelClasses = na
+var array<int> liquidityLevelStates = na // 0 active, 1 wick sweep, 2 wick break/hold, 3 close breakout, 4 ambiguous
+var array<int> liquidityLevelCreatedBars = na
 var int nextLiquidityLevelId = 1
 var int lastHtf1HighTime = na
 var int lastHtf1LowTime = na
@@ -1489,28 +1538,175 @@ var int lastHtf3FvgCreatedTime = na
 var int lastHtf4FvgCreatedTime = na
 var int lastHtf5FvgCreatedTime = na
 var int nextHtfFvgId = 1
-var array<box> htfFvgBoxes = array.new<box>()
-var array<int> htfFvgIds = array.new<int>()
-var array<int> htfFvgSlots = array.new<int>()
-var array<int> htfFvgDirections = array.new<int>()
-var array<float> htfFvgTops = array.new<float>()
-var array<float> htfFvgBottoms = array.new<float>()
-var array<float> htfFvgMidpoints = array.new<float>()
-var array<int> htfFvgCreatedBars = array.new<int>()
-var array<int> htfFvgSourceCreatedTimes = array.new<int>()
+var array<box> htfFvgBoxes = na
+var array<int> htfFvgIds = na
+var array<int> htfFvgSlots = na
+var array<int> htfFvgDirections = na
+var array<float> htfFvgTops = na
+var array<float> htfFvgBottoms = na
+var array<float> htfFvgMidpoints = na
+var array<int> htfFvgCreatedBars = na
+var array<int> htfFvgSourceCreatedTimes = na
 bool htfLiquidityReferenceCreated = false
 string htfContextAlertMessages = ""
 
-var array<box> actionableSweepBoxes = array.new<box>()
-var array<int> actionableSweepIds = array.new<int>()
-var array<int> actionableSweepSourceIds = array.new<int>()
-var array<string> actionableSweepSourceKinds = array.new<string>()
-var array<int> actionableSweepDirections = array.new<int>()
-var array<float> actionableSweepTops = array.new<float>()
-var array<float> actionableSweepBottoms = array.new<float>()
-var array<int> actionableSweepCreatedBars = array.new<int>()
-var array<int> actionableSweepStates = array.new<int>() // 0 active, 1 mitigated, 2 invalidated, 3 expired
-var array<bool> actionableSweepFollowThroughDone = array.new<bool>()
+var array<box> actionableSweepBoxes = na
+var array<int> actionableSweepIds = na
+var array<int> actionableSweepSourceIds = na
+var array<string> actionableSweepSourceKinds = na
+var array<int> actionableSweepDirections = na
+var array<float> actionableSweepTops = na
+var array<float> actionableSweepBottoms = na
+var array<int> actionableSweepCreatedBars = na
+var array<int> actionableSweepStates = na // 0 active, 1 mitigated, 2 invalidated, 3 expired
+var array<bool> actionableSweepFollowThroughDone = na
+
+if barstate.isfirst
+    breakerBoxes := array.new<box>()
+    breakerIds := array.new<int>()
+    breakerTops := array.new<float>()
+    breakerBottoms := array.new<float>()
+    breakerOrigins := array.new<int>()
+    breakerStates := array.new<int>()
+    breakerCreatedBars := array.new<int>()
+    breakerStateBars := array.new<int>()
+    breakerBreakBars := array.new<int>()
+    breakerPostHighs := array.new<float>()
+    breakerPostLows := array.new<float>()
+    breakerFallbacks := array.new<bool>()
+    mitigationPivotTypes := array.new<int>()
+    mitigationPivotBars := array.new<int>()
+    mitigationPivotTops := array.new<float>()
+    mitigationPivotBottoms := array.new<float>()
+    pendingMitigationTargetIds := array.new<int>()
+    pendingMitigationTargetTypes := array.new<string>()
+    pendingMitigationParentSetupIds := array.new<int>()
+    pendingMitigationBreakBars := array.new<int>()
+    pendingMitigationRetestBars := array.new<int>()
+    pendingMitigationDirections := array.new<int>()
+    mitigationBoxes := array.new<box>()
+    mitigationIds := array.new<int>()
+    mitigationTargetIds := array.new<int>()
+    mitigationTargetTypes := array.new<string>()
+    mitigationTargetParentSetupIds := array.new<int>()
+    mitigationDirections := array.new<int>()
+    mitigationTops := array.new<float>()
+    mitigationBottoms := array.new<float>()
+    mitigationSourcePivotBars := array.new<int>()
+    mitigationCreatedBars := array.new<int>()
+    mitigationStates := array.new<int>()
+    ltf1ProjectionLastProcessed := array.new<int>(1, na)
+    ltf1ProjectionPriorTimes := array.new<int>()
+    ltf1ProjectionPriorCloseTimes := array.new<int>()
+    ltf1ProjectionPriorHighs := array.new<float>()
+    ltf1ProjectionPriorLows := array.new<float>()
+    ltf1CandidateDirections := array.new<int>()
+    ltf1CandidateTops := array.new<float>()
+    ltf1CandidateBottoms := array.new<float>()
+    ltf1CandidateMidpoints := array.new<float>()
+    ltf1CandidateStartTimes := array.new<int>()
+    ltf1CandidateConfirmedTimes := array.new<int>()
+    ltf1CandidateMitigated := array.new<bool>()
+    ltf2ProjectionLastProcessed := array.new<int>(1, na)
+    ltf2ProjectionPriorTimes := array.new<int>()
+    ltf2ProjectionPriorCloseTimes := array.new<int>()
+    ltf2ProjectionPriorHighs := array.new<float>()
+    ltf2ProjectionPriorLows := array.new<float>()
+    ltf2CandidateDirections := array.new<int>()
+    ltf2CandidateTops := array.new<float>()
+    ltf2CandidateBottoms := array.new<float>()
+    ltf2CandidateMidpoints := array.new<float>()
+    ltf2CandidateStartTimes := array.new<int>()
+    ltf2CandidateConfirmedTimes := array.new<int>()
+    ltf2CandidateMitigated := array.new<bool>()
+    ltf3ProjectionLastProcessed := array.new<int>(1, na)
+    ltf3ProjectionPriorTimes := array.new<int>()
+    ltf3ProjectionPriorCloseTimes := array.new<int>()
+    ltf3ProjectionPriorHighs := array.new<float>()
+    ltf3ProjectionPriorLows := array.new<float>()
+    ltf3CandidateDirections := array.new<int>()
+    ltf3CandidateTops := array.new<float>()
+    ltf3CandidateBottoms := array.new<float>()
+    ltf3CandidateMidpoints := array.new<float>()
+    ltf3CandidateStartTimes := array.new<int>()
+    ltf3CandidateConfirmedTimes := array.new<int>()
+    ltf3CandidateMitigated := array.new<bool>()
+    entryLtf2BullSweepSequences := array.new<int>()
+    entryLtf2BearSweepSequences := array.new<int>()
+    entryLtf2RecentHighs := array.new<float>()
+    entryLtf2RecentLows := array.new<float>()
+    entryLtf2RecentOpens := array.new<float>()
+    entryLtf2RecentCloses := array.new<float>()
+    entryLtf2RecentAtrs := array.new<float>()
+    entryLtf2RecentSequences := array.new<int>()
+    entryLtf2RecentTimes := array.new<int>()
+    entryLtf2PivotTypes := array.new<int>()
+    entryLtf2PivotPrices := array.new<float>()
+    entryLtf2PivotSequences := array.new<int>()
+    entryLtf2BullBosSequences := array.new<int>()
+    entryLtf2BearBosSequences := array.new<int>()
+    entryLtf2BullMomentumSequences := array.new<int>()
+    entryLtf2BearMomentumSequences := array.new<int>()
+    entryLtf2BullFvgSequences := array.new<int>()
+    entryLtf2BullFvgTops := array.new<float>()
+    entryLtf2BullFvgBottoms := array.new<float>()
+    entryLtf2BearFvgSequences := array.new<int>()
+    entryLtf2BearFvgTops := array.new<float>()
+    entryLtf2BearFvgBottoms := array.new<float>()
+    entryLtf3BullSweepSequences := array.new<int>()
+    entryLtf3BearSweepSequences := array.new<int>()
+    entryLtf3RecentHighs := array.new<float>()
+    entryLtf3RecentLows := array.new<float>()
+    entryLtf3RecentOpens := array.new<float>()
+    entryLtf3RecentCloses := array.new<float>()
+    entryLtf3RecentAtrs := array.new<float>()
+    entryLtf3RecentSequences := array.new<int>()
+    entryLtf3RecentTimes := array.new<int>()
+    entryLtf3PivotTypes := array.new<int>()
+    entryLtf3PivotPrices := array.new<float>()
+    entryLtf3PivotSequences := array.new<int>()
+    entryLtf3BullBosSequences := array.new<int>()
+    entryLtf3BearBosSequences := array.new<int>()
+    entryLtf3BullMomentumSequences := array.new<int>()
+    entryLtf3BearMomentumSequences := array.new<int>()
+    entryLtf3BullFvgSequences := array.new<int>()
+    entryLtf3BullFvgTops := array.new<float>()
+    entryLtf3BullFvgBottoms := array.new<float>()
+    entryLtf3BearFvgSequences := array.new<int>()
+    entryLtf3BearFvgTops := array.new<float>()
+    entryLtf3BearFvgBottoms := array.new<float>()
+    liquidityLines := array.new<line>()
+    ltfTradeEntryLines := array.new<line>()
+    ltfTradeStopLines := array.new<line>()
+    ltfTradeTp1Lines := array.new<line>()
+    ltfTradeFinalTargetLines := array.new<line>()
+    liquidityLevelIds := array.new<int>()
+    liquidityLevelPrices := array.new<float>()
+    liquidityLevelDirections := array.new<int>()
+    liquidityLevelKinds := array.new<string>()
+    liquidityLevelClasses := array.new<string>()
+    liquidityLevelStates := array.new<int>()
+    liquidityLevelCreatedBars := array.new<int>()
+    htfFvgBoxes := array.new<box>()
+    htfFvgIds := array.new<int>()
+    htfFvgSlots := array.new<int>()
+    htfFvgDirections := array.new<int>()
+    htfFvgTops := array.new<float>()
+    htfFvgBottoms := array.new<float>()
+    htfFvgMidpoints := array.new<float>()
+    htfFvgCreatedBars := array.new<int>()
+    htfFvgSourceCreatedTimes := array.new<int>()
+    actionableSweepBoxes := array.new<box>()
+    actionableSweepIds := array.new<int>()
+    actionableSweepSourceIds := array.new<int>()
+    actionableSweepSourceKinds := array.new<string>()
+    actionableSweepDirections := array.new<int>()
+    actionableSweepTops := array.new<float>()
+    actionableSweepBottoms := array.new<float>()
+    actionableSweepCreatedBars := array.new<int>()
+    actionableSweepStates := array.new<int>()
+    actionableSweepFollowThroughDone := array.new<bool>()
+
 var int nextActionableSweepId = 1
 
 bool liquidityWickSweep = false
@@ -1651,15 +1847,16 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                     array.push(scannerState.fRecentSequences, scannerState.fSequence)
                     array.push(scannerState.fRecentTimes, intrabarTime)
                     int pivotWindowSize = entryTimeframePivotLength * 2 + 1
-                    while array.size(scannerState.fRecentHighs) > pivotWindowSize
-                        array.shift(scannerState.fRecentHighs)
-                        array.shift(scannerState.fRecentLows)
-                        array.shift(scannerState.fRecentOpens)
-                        array.shift(scannerState.fRecentCloses)
-                        array.shift(scannerState.fRecentAtrs)
-                        array.shift(scannerState.fRecentSequences)
-                        array.shift(scannerState.fRecentTimes)
-    
+                    int _velaTrimCount13 = math.max(array.size(scannerState.fRecentHighs) - (pivotWindowSize), 0)
+                    if _velaTrimCount13 > 0
+                        for _velaTrimIndex13 = 0 to _velaTrimCount13 - 1
+                            array.shift(scannerState.fRecentHighs)
+                            array.shift(scannerState.fRecentLows)
+                            array.shift(scannerState.fRecentOpens)
+                            array.shift(scannerState.fRecentCloses)
+                            array.shift(scannerState.fRecentAtrs)
+                            array.shift(scannerState.fRecentSequences)
+                            array.shift(scannerState.fRecentTimes)
                     bool newLtfPivotConfirmed = false
     
     
@@ -1670,14 +1867,17 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                     if lowerBullSweep
                         scannerState.fLastPivotLowSwept := true
                         array.push(scannerState.fBullSweepSequences, scannerState.fSequence)
-                        while array.size(scannerState.fBullSweepSequences) > 200
-                            array.shift(scannerState.fBullSweepSequences)
+                        int _velaTrimCount14 = math.max(array.size(scannerState.fBullSweepSequences) - (200), 0)
+                        if _velaTrimCount14 > 0
+                            for _velaTrimIndex14 = 0 to _velaTrimCount14 - 1
+                                array.shift(scannerState.fBullSweepSequences)
                     if lowerBearSweep
                         scannerState.fLastPivotHighSwept := true
                         array.push(scannerState.fBearSweepSequences, scannerState.fSequence)
-                        while array.size(scannerState.fBearSweepSequences) > 200
-                            array.shift(scannerState.fBearSweepSequences)
-    
+                        int _velaTrimCount15 = math.max(array.size(scannerState.fBearSweepSequences) - (200), 0)
+                        if _velaTrimCount15 > 0
+                            for _velaTrimIndex15 = 0 to _velaTrimCount15 - 1
+                                array.shift(scannerState.fBearSweepSequences)
                     // Retire stale entry-side FVG boundaries before evaluating a new pattern.
                     // A bullish candidate is consumed when a later source candle first touches
                     // its upper boundary; a bearish candidate is consumed at its lower boundary.
@@ -1718,46 +1918,55 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                         bearishLtfFvg := twoBarsAgoLow > intrabarHigh
                     if scannerState.direction == 1 and (bullishDisplacement or bullishLtfFvg)
                         array.push(scannerState.fBullMomentumSequences, scannerState.fSequence)
-                        while array.size(scannerState.fBullMomentumSequences) > 50
-                            array.shift(scannerState.fBullMomentumSequences)
-    
+                        int _velaTrimCount16 = math.max(array.size(scannerState.fBullMomentumSequences) - (50), 0)
+                        if _velaTrimCount16 > 0
+                            for _velaTrimIndex16 = 0 to _velaTrimCount16 - 1
+                                array.shift(scannerState.fBullMomentumSequences)
                         if bullishLtfFvg
                             array.push(scannerState.fBullFvgSequences, scannerState.fSequence)
                             array.push(scannerState.fBullFvgTops, intrabarLow)
                             array.push(scannerState.fBullFvgBottoms, twoBarsAgoHigh)
-                            while array.size(scannerState.fBullFvgSequences) > 200
-                                array.shift(scannerState.fBullFvgSequences)
-                                array.shift(scannerState.fBullFvgTops)
-                                array.shift(scannerState.fBullFvgBottoms)
+                            int _velaTrimCount17 = math.max(array.size(scannerState.fBullFvgSequences) - (200), 0)
+                            if _velaTrimCount17 > 0
+                                for _velaTrimIndex17 = 0 to _velaTrimCount17 - 1
+                                    array.shift(scannerState.fBullFvgSequences)
+                                    array.shift(scannerState.fBullFvgTops)
+                                    array.shift(scannerState.fBullFvgBottoms)
                     if scannerState.direction == -1 and (bearishDisplacement or bearishLtfFvg)
                         array.push(scannerState.fBearMomentumSequences, scannerState.fSequence)
-                        while array.size(scannerState.fBearMomentumSequences) > 50
-                            array.shift(scannerState.fBearMomentumSequences)
-    
+                        int _velaTrimCount18 = math.max(array.size(scannerState.fBearMomentumSequences) - (50), 0)
+                        if _velaTrimCount18 > 0
+                            for _velaTrimIndex18 = 0 to _velaTrimCount18 - 1
+                                array.shift(scannerState.fBearMomentumSequences)
                         if bearishLtfFvg
                             array.push(scannerState.fBearFvgSequences, scannerState.fSequence)
                             array.push(scannerState.fBearFvgTops, twoBarsAgoLow)
                             array.push(scannerState.fBearFvgBottoms, intrabarHigh)
-                            while array.size(scannerState.fBearFvgSequences) > 200
-                                array.shift(scannerState.fBearFvgSequences)
-                                array.shift(scannerState.fBearFvgTops)
-                                array.shift(scannerState.fBearFvgBottoms)
-    
+                            int _velaTrimCount19 = math.max(array.size(scannerState.fBearFvgSequences) - (200), 0)
+                            if _velaTrimCount19 > 0
+                                for _velaTrimIndex19 = 0 to _velaTrimCount19 - 1
+                                    array.shift(scannerState.fBearFvgSequences)
+                                    array.shift(scannerState.fBearFvgTops)
+                                    array.shift(scannerState.fBearFvgBottoms)
                     // Close-based BOS is separated from CHoCH using the lower-timeframe bias.
                     bool lowerBullBreak = not na(scannerState.fLastPivotHigh) and not scannerState.fLastPivotHighBroken and intrabarClose > scannerState.fLastPivotHigh
                     bool lowerBearBreak = not na(scannerState.fLastPivotLow) and not scannerState.fLastPivotLowBroken and intrabarClose < scannerState.fLastPivotLow
                     if lowerBullBreak
                         if scannerState.fBias != -1
                             array.push(scannerState.fBullBosSequences, scannerState.fSequence)
-                            while array.size(scannerState.fBullBosSequences) > 50
-                                array.shift(scannerState.fBullBosSequences)
+                            int _velaTrimCount20 = math.max(array.size(scannerState.fBullBosSequences) - (50), 0)
+                            if _velaTrimCount20 > 0
+                                for _velaTrimIndex20 = 0 to _velaTrimCount20 - 1
+                                    array.shift(scannerState.fBullBosSequences)
                         scannerState.fBias := 1
                         scannerState.fLastPivotHighBroken := true
                     if lowerBearBreak
                         if scannerState.fBias != 1
                             array.push(scannerState.fBearBosSequences, scannerState.fSequence)
-                            while array.size(scannerState.fBearBosSequences) > 50
-                                array.shift(scannerState.fBearBosSequences)
+                            int _velaTrimCount21 = math.max(array.size(scannerState.fBearBosSequences) - (50), 0)
+                            if _velaTrimCount21 > 0
+                                for _velaTrimIndex21 = 0 to _velaTrimCount21 - 1
+                                    array.shift(scannerState.fBearBosSequences)
                         scannerState.fBias := -1
                         scannerState.fLastPivotLowBroken := true
     
@@ -1782,10 +1991,12 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                             array.push(scannerState.fPivotTypes, 1)
                             array.push(scannerState.fPivotPrices, centerHigh)
                             array.push(scannerState.fPivotSequences, centerSequence)
-                            while array.size(scannerState.fPivotTypes) > 12
-                                array.shift(scannerState.fPivotTypes)
-                                array.shift(scannerState.fPivotPrices)
-                                array.shift(scannerState.fPivotSequences)
+                            int _velaTrimCount22 = math.max(array.size(scannerState.fPivotTypes) - (12), 0)
+                            if _velaTrimCount22 > 0
+                                for _velaTrimIndex22 = 0 to _velaTrimCount22 - 1
+                                    array.shift(scannerState.fPivotTypes)
+                                    array.shift(scannerState.fPivotPrices)
+                                    array.shift(scannerState.fPivotSequences)
                             scannerState.fLastPivotHigh := centerHigh
                             scannerState.fLastPivotHighBroken := false
                             scannerState.fLastPivotHighSwept := false
@@ -1794,10 +2005,12 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                             array.push(scannerState.fPivotTypes, -1)
                             array.push(scannerState.fPivotPrices, centerLow)
                             array.push(scannerState.fPivotSequences, centerSequence)
-                            while array.size(scannerState.fPivotTypes) > 12
-                                array.shift(scannerState.fPivotTypes)
-                                array.shift(scannerState.fPivotPrices)
-                                array.shift(scannerState.fPivotSequences)
+                            int _velaTrimCount23 = math.max(array.size(scannerState.fPivotTypes) - (12), 0)
+                            if _velaTrimCount23 > 0
+                                for _velaTrimIndex23 = 0 to _velaTrimCount23 - 1
+                                    array.shift(scannerState.fPivotTypes)
+                                    array.shift(scannerState.fPivotPrices)
+                                    array.shift(scannerState.fPivotSequences)
                             scannerState.fLastPivotLow := centerLow
                             scannerState.fLastPivotLowBroken := false
                             scannerState.fLastPivotLowSwept := false
@@ -1968,29 +2181,29 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
     
     scannerState.fSequence
 
-HtfBiasResult htfBiasData1 = na
-HtfBiasResult htfBiasData2 = na
-HtfBiasResult htfBiasData3 = na
+// Keep every request.security() call in global scope. Disabled or invalid slots
+// use the chart timeframe as a neutral fallback; downstream slot-validity gates
+// still decide whether the returned data can contribute to HTF consensus.
+string htfBias1RequestTimeframe = enableHtfRegimeFilter and enableHtfBias1 and htfBias1Higher ? htfBiasTimeframe1 : timeframe.period
+string htfBias2RequestTimeframe = enableHtfRegimeFilter and enableHtfBias2 and htfBias2Higher and not htfBias2Duplicate ? htfBiasTimeframe2 : timeframe.period
+string htfBias3RequestTimeframe = enableHtfRegimeFilter and enableHtfBias3 and htfBias3Higher and not htfBias3Duplicate ? htfBiasTimeframe3 : timeframe.period
+HtfBiasResult htfBiasData1 = request.security(syminfo.tickerid, htfBias1RequestTimeframe, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+HtfBiasResult htfBiasData2 = request.security(syminfo.tickerid, htfBias2RequestTimeframe, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+HtfBiasResult htfBiasData3 = request.security(syminfo.tickerid, htfBias3RequestTimeframe, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 HtfBiasResult htfBiasData4 = na
 HtfBiasResult htfBiasData5 = na
-if enableHtfRegimeFilter and enableHtfBias1 and htfBias1Higher
-    htfBiasData1 := request.security(syminfo.tickerid, htfBiasTimeframe1, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-if enableHtfRegimeFilter and enableHtfBias2 and htfBias2Higher and not htfBias2Duplicate
-    htfBiasData2 := request.security(syminfo.tickerid, htfBiasTimeframe2, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-if enableHtfRegimeFilter and enableHtfBias3 and htfBias3Higher and not htfBias3Duplicate
-    htfBiasData3 := request.security(syminfo.tickerid, htfBiasTimeframe3, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 array<int> htfBiasDirections = array.new<int>()
 bool htfBullishReversalEvidence = false
 bool htfBearishReversalEvidence = false
-if enableHtfBias1 and htfBias1Higher and not na(htfBiasData1)
+if enableHtfRegimeFilter and enableHtfBias1 and htfBias1Higher and not na(htfBiasData1)
     array.push(htfBiasDirections, htfBiasData1.strongDirection)
     htfBullishReversalEvidence := htfBullishReversalEvidence or htfBiasData1.bullishReversal
     htfBearishReversalEvidence := htfBearishReversalEvidence or htfBiasData1.bearishReversal
-if enableHtfBias2 and htfBias2Higher and not htfBias2Duplicate and not na(htfBiasData2)
+if enableHtfRegimeFilter and enableHtfBias2 and htfBias2Higher and not htfBias2Duplicate and not na(htfBiasData2)
     array.push(htfBiasDirections, htfBiasData2.strongDirection)
     htfBullishReversalEvidence := htfBullishReversalEvidence or htfBiasData2.bullishReversal
     htfBearishReversalEvidence := htfBearishReversalEvidence or htfBiasData2.bearishReversal
-if enableHtfBias3 and htfBias3Higher and not htfBias3Duplicate and not na(htfBiasData3)
+if enableHtfRegimeFilter and enableHtfBias3 and htfBias3Higher and not htfBias3Duplicate and not na(htfBiasData3)
     array.push(htfBiasDirections, htfBiasData3.strongDirection)
     htfBullishReversalEvidence := htfBullishReversalEvidence or htfBiasData3.bullishReversal
     htfBearishReversalEvidence := htfBearishReversalEvidence or htfBiasData3.bearishReversal
@@ -2161,12 +2374,13 @@ if oneMitigationSourcePivot
     array.push(mitigationPivotBars, bar_index - pivotLength)
     array.push(mitigationPivotTops, high[pivotLength])
     array.push(mitigationPivotBottoms, low[pivotLength])
-    while array.size(mitigationPivotTypes) > maxMitigationPivotHistory
-        array.shift(mitigationPivotTypes)
-        array.shift(mitigationPivotBars)
-        array.shift(mitigationPivotTops)
-        array.shift(mitigationPivotBottoms)
-
+    int _velaTrimCount24 = math.max(array.size(mitigationPivotTypes) - (maxMitigationPivotHistory), 0)
+    if _velaTrimCount24 > 0
+        for _velaTrimIndex24 = 0 to _velaTrimCount24 - 1
+            array.shift(mitigationPivotTypes)
+            array.shift(mitigationPivotBars)
+            array.shift(mitigationPivotTops)
+            array.shift(mitigationPivotBottoms)
     // Equal pools are derived only from confirmed pivots. Tolerance and the
     // term-classification chosen by the user determine whether they are contextual
     // or eligible intermediate/long-term parent liquidity.
@@ -2648,20 +2862,22 @@ if barstate.isconfirmed and array.size(liquidityLevelIds) > 0
                 array.push(actionableSweepCreatedBars, bar_index)
                 array.push(actionableSweepStates, 0)
                 array.push(actionableSweepFollowThroughDone, false)
-                while array.size(actionableSweepBoxes) > maxActiveSweepZones
-                    box oldSweep = array.shift(actionableSweepBoxes)
-                    if not na(oldSweep)
-                        box.delete(oldSweep)
-                    array.shift(actionableSweepIds)
-                    array.shift(actionableSweepSourceIds)
-                    array.shift(actionableSweepSourceKinds)
-                    array.shift(actionableSweepDirections)
-                    array.shift(actionableSweepTops)
-                    array.shift(actionableSweepBottoms)
-                    array.shift(actionableSweepCreatedBars)
-                    array.shift(actionableSweepStates)
-                    array.shift(actionableSweepFollowThroughDone)
-                    actionableSweepOverflow := true
+                int _velaTrimCount25 = math.max(array.size(actionableSweepBoxes) - (maxActiveSweepZones), 0)
+                if _velaTrimCount25 > 0
+                    for _velaTrimIndex25 = 0 to _velaTrimCount25 - 1
+                        box oldSweep = array.shift(actionableSweepBoxes)
+                        if not na(oldSweep)
+                            box.delete(oldSweep)
+                        array.shift(actionableSweepIds)
+                        array.shift(actionableSweepSourceIds)
+                        array.shift(actionableSweepSourceKinds)
+                        array.shift(actionableSweepDirections)
+                        array.shift(actionableSweepTops)
+                        array.shift(actionableSweepBottoms)
+                        array.shift(actionableSweepCreatedBars)
+                        array.shift(actionableSweepStates)
+                        array.shift(actionableSweepFollowThroughDone)
+                        actionableSweepOverflow := true
                 if showLiquidityLabels
                     f_add_label(bar_index, sweptAbove ? high : low, levelKind + " · wick sweep/reclaim · zone #" + str.tostring(sweepId), sweepDirection == 1, false)
             else if wasCloseBroken
@@ -3004,18 +3220,20 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                 array.push(mitigationSourcePivotBars, selectedPivotBar)
                 array.push(mitigationCreatedBars, bar_index)
                 array.push(mitigationStates, initialSourceState)
-                while array.size(mitigationBoxes) > maxActiveMitigationBlocks
-                    box.delete(array.shift(mitigationBoxes))
-                    array.shift(mitigationIds)
-                    array.shift(mitigationTargetIds)
-                    array.shift(mitigationTargetTypes)
-                    array.shift(mitigationTargetParentSetupIds)
-                    array.shift(mitigationDirections)
-                    array.shift(mitigationTops)
-                    array.shift(mitigationBottoms)
-                    array.shift(mitigationSourcePivotBars)
-                    array.shift(mitigationCreatedBars)
-                    array.shift(mitigationStates)
+                int _velaTrimCount26 = math.max(array.size(mitigationBoxes) - (maxActiveMitigationBlocks), 0)
+                if _velaTrimCount26 > 0
+                    for _velaTrimIndex26 = 0 to _velaTrimCount26 - 1
+                        box.delete(array.shift(mitigationBoxes))
+                        array.shift(mitigationIds)
+                        array.shift(mitigationTargetIds)
+                        array.shift(mitigationTargetTypes)
+                        array.shift(mitigationTargetParentSetupIds)
+                        array.shift(mitigationDirections)
+                        array.shift(mitigationTops)
+                        array.shift(mitigationBottoms)
+                        array.shift(mitigationSourcePivotBars)
+                        array.shift(mitigationCreatedBars)
+                        array.shift(mitigationStates)
                 mitigationBlockCreated := true
                 mitigationBlockInvalidated := mitigationBlockInvalidated or initialSourceState == 2
                 mitigationBlockMitigated := mitigationBlockMitigated or initialSourceState == 1
@@ -3130,9 +3348,9 @@ string setupQualificationPath = input.string("Option A + Option B", "Setup quali
 int maxProtectedSecondLegBars = input.int(500, "Maximum second-leg protection scan bars", minval=20, maxval=2000, group=G4)
 bool watchOptionBSupportLiquidity = input.bool(true, "Track liquidity below / above Option B second leg", group=G4)
 
-var array<int> dlTypes = array.new<int>()
-var array<float> dlPrices = array.new<float>()
-var array<int> dlBars = array.new<int>()
+var array<int> dlTypes = na
+var array<float> dlPrices = na
+var array<int> dlBars = na
 var int lastBullPatternEnd = na
 var int lastBearPatternEnd = na
 var int lastBullPatternSweepId = na
@@ -3146,42 +3364,79 @@ bool bearishSecondLegMomentumQualified = false
 bool bullishOptionBSetupConfirmed = false
 bool bearishOptionBSetupConfirmed = false
 var int nextParentSetupId = 1
-var array<int> nextLtfProjectedZoneId = array.new<int>(1, 1)
-var array<box> ltfProjectedFvgBoxes = array.new<box>()
-var array<int> ltfProjectedFvgIds = array.new<int>()
-var array<int> ltfProjectedFvgSlots = array.new<int>()
-var array<string> ltfProjectedFvgTimeframes = array.new<string>()
-var array<int> ltfProjectedFvgDirections = array.new<int>()
-var array<float> ltfProjectedFvgTops = array.new<float>()
-var array<float> ltfProjectedFvgBottoms = array.new<float>()
-var array<float> ltfProjectedFvgMidpoints = array.new<float>()
-var array<int> ltfProjectedFvgParentSetupIds = array.new<int>()
-var array<int> ltfProjectedFvgSourceStartTimes = array.new<int>()
-var array<int> ltfProjectedFvgSourceConfirmedTimes = array.new<int>()
-var array<int> ltfProjectedFvgCreatedBars = array.new<int>()
-var array<int> nextFvgZoneId = array.new<int>(1, 1)
-var array<box> firstLegFvgBoxes = array.new<box>()
-var array<int> firstLegFvgIds = array.new<int>()
-var array<int> firstLegFvgParentSetupIds = array.new<int>()
-var array<int> firstLegFvgCreatedBars = array.new<int>()
-var array<float> firstLegFvgMidpoints = array.new<float>()
-var array<int> firstLegFvgDirections = array.new<int>()
+var array<int> nextLtfProjectedZoneId = na
+var array<box> ltfProjectedFvgBoxes = na
+var array<int> ltfProjectedFvgIds = na
+var array<int> ltfProjectedFvgSlots = na
+var array<string> ltfProjectedFvgTimeframes = na
+var array<int> ltfProjectedFvgDirections = na
+var array<float> ltfProjectedFvgTops = na
+var array<float> ltfProjectedFvgBottoms = na
+var array<float> ltfProjectedFvgMidpoints = na
+var array<int> ltfProjectedFvgParentSetupIds = na
+var array<int> ltfProjectedFvgSourceStartTimes = na
+var array<int> ltfProjectedFvgSourceConfirmedTimes = na
+var array<int> ltfProjectedFvgCreatedBars = na
+var array<int> nextFvgZoneId = na
+var array<box> firstLegFvgBoxes = na
+var array<int> firstLegFvgIds = na
+var array<int> firstLegFvgParentSetupIds = na
+var array<int> firstLegFvgCreatedBars = na
+var array<float> firstLegFvgMidpoints = na
+var array<int> firstLegFvgDirections = na
 
-var array<box> secondLegFvgBoxes = array.new<box>()
-var array<int> secondLegFvgIds = array.new<int>()
-var array<int> secondLegFvgParentSetupIds = array.new<int>()
-var array<int> secondLegFvgCreatedBars = array.new<int>()
-var array<float> secondLegFvgMidpoints = array.new<float>()
-var array<int> secondLegFvgDirections = array.new<int>()
+var array<box> secondLegFvgBoxes = na
+var array<int> secondLegFvgIds = na
+var array<int> secondLegFvgParentSetupIds = na
+var array<int> secondLegFvgCreatedBars = na
+var array<float> secondLegFvgMidpoints = na
+var array<int> secondLegFvgDirections = na
 bool secondLegBullFvgCreated = false
 bool secondLegBearFvgCreated = false
 bool secondLegFvgMitigated = false
 
-var array<box> firstLegEntryObBoxes = array.new<box>()
-var array<int> firstLegEntryObSupportLiquidityIds = array.new<int>()
-var array<bool> firstLegEntryObSupportConsumed = array.new<bool>()
-var array<string> firstLegEntryObSupportLiquidityKinds = array.new<string>()
-var array<float> firstLegEntryObSupportLiquidityPrices = array.new<float>()
+var array<box> firstLegEntryObBoxes = na
+var array<int> firstLegEntryObSupportLiquidityIds = na
+var array<bool> firstLegEntryObSupportConsumed = na
+var array<string> firstLegEntryObSupportLiquidityKinds = na
+var array<float> firstLegEntryObSupportLiquidityPrices = na
+
+if barstate.isfirst
+    dlTypes := array.new<int>()
+    dlPrices := array.new<float>()
+    dlBars := array.new<int>()
+    nextLtfProjectedZoneId := array.new<int>(1, 1)
+    ltfProjectedFvgBoxes := array.new<box>()
+    ltfProjectedFvgIds := array.new<int>()
+    ltfProjectedFvgSlots := array.new<int>()
+    ltfProjectedFvgTimeframes := array.new<string>()
+    ltfProjectedFvgDirections := array.new<int>()
+    ltfProjectedFvgTops := array.new<float>()
+    ltfProjectedFvgBottoms := array.new<float>()
+    ltfProjectedFvgMidpoints := array.new<float>()
+    ltfProjectedFvgParentSetupIds := array.new<int>()
+    ltfProjectedFvgSourceStartTimes := array.new<int>()
+    ltfProjectedFvgSourceConfirmedTimes := array.new<int>()
+    ltfProjectedFvgCreatedBars := array.new<int>()
+    nextFvgZoneId := array.new<int>(1, 1)
+    firstLegFvgBoxes := array.new<box>()
+    firstLegFvgIds := array.new<int>()
+    firstLegFvgParentSetupIds := array.new<int>()
+    firstLegFvgCreatedBars := array.new<int>()
+    firstLegFvgMidpoints := array.new<float>()
+    firstLegFvgDirections := array.new<int>()
+    secondLegFvgBoxes := array.new<box>()
+    secondLegFvgIds := array.new<int>()
+    secondLegFvgParentSetupIds := array.new<int>()
+    secondLegFvgCreatedBars := array.new<int>()
+    secondLegFvgMidpoints := array.new<float>()
+    secondLegFvgDirections := array.new<int>()
+    firstLegEntryObBoxes := array.new<box>()
+    firstLegEntryObSupportLiquidityIds := array.new<int>()
+    firstLegEntryObSupportConsumed := array.new<bool>()
+    firstLegEntryObSupportLiquidityKinds := array.new<string>()
+    firstLegEntryObSupportLiquidityPrices := array.new<float>()
+
 var int nextFirstLegEntryObId = 1
 bool firstLegEntryObCreated = false
 bool firstLegEntryObRetested = false
@@ -3210,11 +3465,12 @@ if oneNewPivot
     array.push(dlTypes, newType)
     array.push(dlPrices, newPrice)
     array.push(dlBars, newBar)
-    while array.size(dlTypes) > maxPivotMemory
-        array.shift(dlTypes)
-        array.shift(dlPrices)
-        array.shift(dlBars)
-
+    int _velaTrimCount27 = math.max(array.size(dlTypes) - (maxPivotMemory), 0)
+    if _velaTrimCount27 > 0
+        for _velaTrimIndex27 = 0 to _velaTrimCount27 - 1
+            array.shift(dlTypes)
+            array.shift(dlPrices)
+            array.shift(dlBars)
     int n = array.size(dlTypes)
     if n >= 4
         int t0 = array.get(dlTypes, n - 4)
@@ -3411,24 +3667,26 @@ if oneNewPivot
             array.push(firstLegEntryObCreatedBars, bar_index)
             array.push(firstLegEntryObResolutionBars, bullObResolutionBar)
             array.push(firstLegEntryObStates, bullObInitialState)
-            while array.size(firstLegEntryObBoxes) > maxFirstLegEntryBlocks
-                box.delete(array.shift(firstLegEntryObBoxes))
-                array.shift(firstLegEntryObIds)
-                array.shift(firstLegEntryObParentSetupIds)
-                array.shift(firstLegEntryObParentSweepIds)
-                array.shift(firstLegEntryObLegNumbers)
-                array.shift(firstLegEntryObScalpOnly)
-                array.shift(firstLegEntryObProtectedExtremes)
-                array.shift(firstLegEntryObSupportLiquidityIds)
-                array.shift(firstLegEntryObSupportConsumed)
-                array.shift(firstLegEntryObSupportLiquidityKinds)
-                array.shift(firstLegEntryObSupportLiquidityPrices)
-                array.shift(firstLegEntryObDirections)
-                array.shift(firstLegEntryObTops)
-                array.shift(firstLegEntryObBottoms)
-                array.shift(firstLegEntryObCreatedBars)
-                array.shift(firstLegEntryObResolutionBars)
-                array.shift(firstLegEntryObStates)
+            int _velaTrimCount28 = math.max(array.size(firstLegEntryObBoxes) - (maxFirstLegEntryBlocks), 0)
+            if _velaTrimCount28 > 0
+                for _velaTrimIndex28 = 0 to _velaTrimCount28 - 1
+                    box.delete(array.shift(firstLegEntryObBoxes))
+                    array.shift(firstLegEntryObIds)
+                    array.shift(firstLegEntryObParentSetupIds)
+                    array.shift(firstLegEntryObParentSweepIds)
+                    array.shift(firstLegEntryObLegNumbers)
+                    array.shift(firstLegEntryObScalpOnly)
+                    array.shift(firstLegEntryObProtectedExtremes)
+                    array.shift(firstLegEntryObSupportLiquidityIds)
+                    array.shift(firstLegEntryObSupportConsumed)
+                    array.shift(firstLegEntryObSupportLiquidityKinds)
+                    array.shift(firstLegEntryObSupportLiquidityPrices)
+                    array.shift(firstLegEntryObDirections)
+                    array.shift(firstLegEntryObTops)
+                    array.shift(firstLegEntryObBottoms)
+                    array.shift(firstLegEntryObCreatedBars)
+                    array.shift(firstLegEntryObResolutionBars)
+                    array.shift(firstLegEntryObStates)
             firstLegEntryObCreated := true
             if showDoubleLegs
                 string bullEntryObLabel = bullUseOptionB ? "Bull Option B · second-leg OB #" : "Bull Option A · first-leg OB #"
@@ -3526,24 +3784,26 @@ if oneNewPivot
             array.push(firstLegEntryObCreatedBars, bar_index)
             array.push(firstLegEntryObResolutionBars, bearObResolutionBar)
             array.push(firstLegEntryObStates, bearObInitialState)
-            while array.size(firstLegEntryObBoxes) > maxFirstLegEntryBlocks
-                box.delete(array.shift(firstLegEntryObBoxes))
-                array.shift(firstLegEntryObIds)
-                array.shift(firstLegEntryObParentSetupIds)
-                array.shift(firstLegEntryObParentSweepIds)
-                array.shift(firstLegEntryObLegNumbers)
-                array.shift(firstLegEntryObScalpOnly)
-                array.shift(firstLegEntryObProtectedExtremes)
-                array.shift(firstLegEntryObSupportLiquidityIds)
-                array.shift(firstLegEntryObSupportConsumed)
-                array.shift(firstLegEntryObSupportLiquidityKinds)
-                array.shift(firstLegEntryObSupportLiquidityPrices)
-                array.shift(firstLegEntryObDirections)
-                array.shift(firstLegEntryObTops)
-                array.shift(firstLegEntryObBottoms)
-                array.shift(firstLegEntryObCreatedBars)
-                array.shift(firstLegEntryObResolutionBars)
-                array.shift(firstLegEntryObStates)
+            int _velaTrimCount29 = math.max(array.size(firstLegEntryObBoxes) - (maxFirstLegEntryBlocks), 0)
+            if _velaTrimCount29 > 0
+                for _velaTrimIndex29 = 0 to _velaTrimCount29 - 1
+                    box.delete(array.shift(firstLegEntryObBoxes))
+                    array.shift(firstLegEntryObIds)
+                    array.shift(firstLegEntryObParentSetupIds)
+                    array.shift(firstLegEntryObParentSweepIds)
+                    array.shift(firstLegEntryObLegNumbers)
+                    array.shift(firstLegEntryObScalpOnly)
+                    array.shift(firstLegEntryObProtectedExtremes)
+                    array.shift(firstLegEntryObSupportLiquidityIds)
+                    array.shift(firstLegEntryObSupportConsumed)
+                    array.shift(firstLegEntryObSupportLiquidityKinds)
+                    array.shift(firstLegEntryObSupportLiquidityPrices)
+                    array.shift(firstLegEntryObDirections)
+                    array.shift(firstLegEntryObTops)
+                    array.shift(firstLegEntryObBottoms)
+                    array.shift(firstLegEntryObCreatedBars)
+                    array.shift(firstLegEntryObResolutionBars)
+                    array.shift(firstLegEntryObStates)
             firstLegEntryObCreated := true
             if showDoubleLegs
                 string bearEntryObLabel = bearUseOptionB ? "Bear Option B · second-leg OB #" : "Bear Option A · first-leg OB #"
