@@ -54,7 +54,7 @@ def collect_symbols(source: str) -> list[str]:
         if match:
             add(match.group(1))
 
-        match = re.match(r"\s*([A-Za-z_]\w*)\s*\((.*)\)\s*=>\s*$", line)
+        match = re.match(r"\s*([A-Za-z_]\w*)\s*\((.*)\)\s*=>", line)
         if match:
             add(match.group(1))
             for parameter in re.findall(r"[A-Za-z_]\w*(?=\s*(?:,|$))", match.group(2)):
