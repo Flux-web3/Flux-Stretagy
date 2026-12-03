@@ -173,7 +173,7 @@ class LtfEntryEventOrderTests(unittest.TestCase):
         source_path = Path(__file__).resolve().parents[1] / "pine" / "liquidity_structure_engine.pine"
         source = source_path.read_text(encoding="utf-8")
         scanner_start = source.index("f_process_entry_scanner(LtfEntryScanner scannerState")
-        scanner_end = source.index("HtfBiasResult htfBiasData1 = na", scanner_start)
+        scanner_end = source.index("string htfBias1RequestTimeframe", scanner_start)
         scanner = source[scanner_start:scanner_end]
 
         bullish_sweep = scanner.index("bool lowerBullSweep =")

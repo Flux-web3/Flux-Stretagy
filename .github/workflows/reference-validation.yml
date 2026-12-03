@@ -37,3 +37,13 @@ jobs:
 
       - name: Run Python reference tests
         run: python -m unittest discover -s tests -v
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install PineTS runtime used by the Vela addon
+        run: npm install --no-save --no-package-lock pinets@0.13.1
+
+      - name: Run canonical Pine source through PineTS
+        run: node tests/pinets_runtime_smoke.mjs

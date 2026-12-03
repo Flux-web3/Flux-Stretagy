@@ -157,7 +157,8 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         self.assertIn("type LtfEntryScanner", source)
         self.assertIn("f_process_entry_scanner(LtfEntryScanner scannerState", source)
         for slot in range(1, 4):
-            self.assertRegex(source, rf"var LtfEntryScanner entryScanner{slot} = LtfEntryScanner\.new\(")
+            self.assertRegex(source, rf"var LtfEntryScanner entryScanner{slot} = na\b")
+            self.assertIn(f"entryScanner{slot} := LtfEntryScanner.new(", source)
             self.assertIn(f"f_process_entry_scanner(entryScanner{slot}, entryTimeframeValid{slot}, entryLowerTimeframe{slot}, {slot},", source)
         self.assertEqual(source.count("var LtfEntryScanner entryScanner"), 3)
         self.assertEqual(source.count("f_process_entry_scanner(entryScanner"), 3)
@@ -170,7 +171,7 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         self.assertEqual(len(array_fields) + len(scalar_fields), 43)
 
         for slot in range(1, 4):
-            declaration = f"var LtfEntryScanner entryScanner{slot} = LtfEntryScanner.new("
+            declaration = f"entryScanner{slot} := LtfEntryScanner.new("
             start = source.index(declaration) + len(declaration)
             depth = 1
             quoted = False
@@ -227,7 +228,7 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         for slot in range(1, 4):
             self.assertIn(f'enableHtfBias{slot} = input.bool(', source)
             self.assertIn(f'htfBiasTimeframe{slot} = input.timeframe(', source)
-            self.assertIn(f'htfBiasData{slot} := request.security(', source)
+            self.assertIn(f'HtfBiasResult htfBiasData{slot} = request.security(', source)
             self.assertIn(f'htfBias{slot}Higher', source)
         self.assertIn("htfBiasExpectedSlotCount", source)
         self.assertIn("htfBiasAllEnabledDataAvailable", source)

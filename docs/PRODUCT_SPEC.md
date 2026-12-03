@@ -95,7 +95,7 @@ All supported markets; swing/internal structure; wick/close breaks separately; s
 ## Acceptance criteria
 A feature is not release-complete until it has a qualification rule, lifecycle/invalidation rule, confirmation policy, deterministic test scenario, visibility/style control, relevant alert, bounded object behaviour, platform-limit handling and evidence from the applicable validation lanes. Premium Bar Replay is optional.
 
-## Implementation status — 2026-11-28
+## Implementation status — 2026-12-03
 
 ### Implemented in source (not TradingView-validated)
 - Parent setup qualification has distinct Option A and Option B rules: Option A requires first-leg momentum plus a BOS in either leg; Option B requires no first-leg momentum/BOS, then second-leg momentum plus second-leg BOS and an intact protected second-leg extreme. Entry OB origin is selected from leg one for A and leg two for B.
@@ -132,7 +132,18 @@ Pure Python reference models cover candidate-mitigation equivalence (P-51–P-55
 Developing/provisional events;
 
 ### Validation status
-The source has received repository-side static review and independent Python reference-contract testing. It has **not** been compiled in TradingView or validated in the TradingView chart runtime. Do not treat static review, Python models or an independent Pine runtime as proof of TradingView compiler acceptance, production-helper equivalence, runtime correctness, alert delivery or non-repainting behaviour under live data.
+The canonical source has repository-side static/source checks, independent Python reference-contract tests, a PineTS 0.13.1 synthetic-data smoke test in CI, and a Vela compact-export round-trip check. These checks do **not** establish TradingView compiler acceptance or Vela editor/runtime acceptance. Do not treat PineTS execution as proof of TradingView equivalence, real-feed behaviour, alert delivery or non-repainting behaviour under live data.
+
+### Cross-runtime compatibility implementation — 2026-12-03
+The branch `fix/cross-runtime-pine-compatibility` makes the canonical source more compatible with PineTS, which is the runtime family used by Vela-PineTS, while preserving the indicator's strategy rules:
+- The 29 Pine `while` loops are replaced by bounded `for` loops with equivalent array trimming and bounded binary-search behaviour.
+- The six lower-timeframe tuple requests cast `time` and `time_close` to integer values.
+- Three HTF bias requests are top-level calls; disabled or invalid slots use neutral chart-timeframe fallbacks and remain excluded by the existing validity gates.
+- 195 persistent arrays and three scanner UDTs are allocated once on the first chart bar.
+
+The generated Vela export is 186,450 characters, below the reported 200,000-character limit. The readable canonical source is 316,120 characters and must not be pasted into Vela. Use the generated `pine/liquidity_structure_engine_vela.pine` export there.
+
+Automated PineTS smoke testing is a compatibility check only. TradingView Pine Editor compilation and Vela save/run/chart inspection remain separate acceptance gates.
 
 
 ### Premium-independent validation policy
