@@ -4,7 +4,7 @@ A multi-market TradingView overlay indicator built with Pine Script v6. It analy
 
 **Repository:** [Flux-web3/Flux-Stretagy](https://github.com/Flux-web3/Flux-Stretagy)  
 **Canonical source:** [Readable Pine indicator](pine/liquidity_structure_engine.pine)  
-**Vela export:** [Compact Pine v6 export](pine/liquidity_structure_engine_vela.pine) — 180,047 characters (under Vela's 200,000-character limit). Use this generated file in Vela; its internal identifiers are shortened, while user-facing strings and code logic are preserved.  
+**Vela export:** [Compact Pine v6 export](pine/liquidity_structure_engine_vela.pine) — 180,058 characters (under Vela's 200,000-character limit). Use this generated file in Vela; its internal identifiers are shortened, while user-facing strings and code logic are preserved.  
 **Current work:** Three-slot multi-timeframe refactor and shared LTF scanner engine are in branch `audit/multi-timeframe-slots`. The changes are not yet merged into `main`. TradingView compilation and chart-runtime validation remain outstanding.
 
 ## Implemented methodology
@@ -62,7 +62,7 @@ These checks do not parse, compile or execute Pine. Python tests exercise indepe
 
 The refactored source uses 14 `request.security()` and 6 `request.security_lower_tf()` call sites (20 total). Three HTF bias and three HTF context requests return UDT objects rather than large tuples. Three six-field entry streams plus three seven-field projection streams use 39 tuple fields. The plot-count proxy remains at 64 because all 64 `alertcondition()` calls remain and there are no other plot-producing calls. Actual execution-time, history and object behaviour still require TradingView chart testing.
 
-**Vela character-limit status:** The readable canonical source is 304,091 characters, down 174,215 characters (36.4%) from the five-slot baseline of 478,306. The generated compact export is 180,047 characters, 19,953 characters below Vela's 200,000-character limit. The export is generated from the canonical source by `scripts/build_vela_compact.py`; it preserves string literals and performs a reverse-mapping round-trip check. Its minified identifiers make it unsuitable for manual maintenance. The export is within the stated size limit, but saving and compiling it in Vela and compiling the canonical source in TradingView remain unverified.
+**Vela character-limit status:** The readable canonical source is 304,185 characters, down 174,121 characters (36.4%) from the five-slot baseline of 478,306. The generated compact export is 180,058 characters, 19,942 characters below Vela's 200,000-character limit. The export is generated from the canonical source by `scripts/build_vela_compact.py`; it preserves string literals and Pine built-in namespace members (for example, `ta.atr()` and `input.price()`), collects single-line function declarations, and performs a reverse-mapping round-trip check. Its minified identifiers make it unsuitable for manual maintenance. The export is within the stated size limit, but saving and compiling it in Vela and compiling the canonical source in TradingView remain unverified.
 
 ## Documentation
 
