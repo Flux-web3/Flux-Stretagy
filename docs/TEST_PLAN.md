@@ -7,12 +7,14 @@ The cases below are validation scenarios, not completed TradingView test evidenc
 ## Premium-independent validation lanes
 
 1. **Repository static audit:** `python scripts/static_audit.py` checks selected lexical/string/delimiter and resource-budget invariants. It is not a Pine parser or compiler.
-2. **Compact Vela export:** `python scripts/build_vela_compact.py --check` verifies that the committed size-limited export is reproducible from the readable canonical source, under 200,000 characters, and passes the builder's identifier round-trip check. It is a lexical transformation check, not a Pine compiler.
+2. **Compact Vela export:** `python scripts/build_vela_compact.py --check` verifies that the committed size-limited export is reproducible from the readable canonical source, under 200,000 characters, and passes the builder's identifier round-trip check. Regression tests cover collisions with built-in namespace members (such as `ta.atr()` and `input.price()`) and one-line function declarations. This is a lexical transformation check, not a Pine compiler.
 3. **Python reference tests:** `python -m unittest discover -s tests -v` exercises independent models for mitigation, association, Option A/Option B qualification contracts and LTF projection-slot invariants. A passing model does not prove the Pine helper is equivalent.
 4. **GitHub Actions:** the `Reference validation` workflow runs Python syntax checks, the static audit, compact-export reproducibility check and all reference tests on pushes and pull requests. A green workflow is not Pine compilation.
-4. **Independent Pine debugging:** Foresight may be used for Pine v5/v6 compilation, variable inspection and historical stepping after this script's compatibility and matching intrabar data are verified. Record unsupported functions, data substitutions and discrepancies. Its runtime is not TradingView.
-5. **TradingView Free:** compile the complete source in Pine Editor, add it to ordinary charts, inspect completed historical output by scrolling across available history, and check runtime errors/resource behaviour. Premium Bar Replay is not required.
-6. **Realtime/reload:** observe confirmed bars and alerts, record event timestamps/IDs, then compare the chart after reload. Account for TradingView's intrabar history allowance and provider-feed revisions.
+5. **Independent Pine debugging:** Foresight may be used for Pine v5/v6 compilation, variable inspection and historical stepping after this script's compatibility and matching intrabar data are verified. Record unsupported functions, data substitutions and discrepancies. Its runtime is not TradingView.
+6. **TradingView Free:** compile the complete source in Pine Editor, add it to ordinary charts, inspect completed historical output by scrolling across available history, and check runtime errors/resource behaviour. Premium Bar Replay is not required.
+7. **Realtime/reload:** observe confirmed bars and alerts, record event timestamps/IDs, then compare the chart after reload. Account for TradingView's intrabar history allowance and provider-feed revisions.
+
+The source-order regression test in `tests/test_declaration_order.py` checks that each of the 12 shared first-leg parent-OB arrays used by `f_process_entry_scanner()` is declared before the function. This specifically guards a Pine compile-time declaration-order requirement; it is not a replacement for compiling the complete script in Pine Editor.
 
 Evidence must be labelled by lane: static, Python reference, independent runtime, TradingView compile, TradingView historical chart, or TradingView realtime/reload. Do not combine these into a single generic “tested” status.
 
