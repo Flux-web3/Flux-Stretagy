@@ -130,14 +130,14 @@ def count_first_bar_array_init_blocks(masked: str) -> int:
     lines = masked.splitlines()
     total = 0
     for index, line in enumerate(lines):
-        match = re.match(r"^(\\s*)if\\s+barstate\\.isfirst\\s*$", line)
+        match = re.match(r"^(\s*)if\s+barstate\.isfirst\s*$", line)
         if not match:
             continue
         parent_indent = len(match.group(1))
         for child in lines[index + 1:]:
             if child.strip() and len(child) - len(child.lstrip()) <= parent_indent:
                 break
-            if re.match(r"^\\s*[A-Za-z_]\\w*\\s*:=\\s*array\\.new<", child):
+            if re.match(r"^\s*[A-Za-z_]\w*\s*:=\s*array\.new<", child):
                 total += 1
                 break
     return total
