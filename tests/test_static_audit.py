@@ -95,12 +95,12 @@ class StaticAuditHelperTests(unittest.TestCase):
 
     def test_first_bar_counter_only_counts_array_initialization_blocks(self):
         source = (
-            "if barstate.isfirst\\n"
-            "    arrayOne := array.new<int>()\\n"
-            "if barstate.isfirst\\n"
-            "    int ordinaryFirstBarValue = 1\\n"
-            "if barstate.islast\\n"
-            "    arrayTwo := array.new<int>()\\n"
+            "if barstate.isfirst\n"
+            "    arrayOne := array.new<int>()\n"
+            "if barstate.isfirst\n"
+            "    int ordinaryFirstBarValue = 1\n"
+            "if barstate.islast\n"
+            "    arrayTwo := array.new<int>()\n"
         )
         masked, errors = mask_comments_and_strings(source)
         self.assertEqual(errors, [])
