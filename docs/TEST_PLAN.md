@@ -2,15 +2,15 @@
 
 ## Execution status
 
-The cases below are validation scenarios, not completed TradingView test evidence. Premium Bar Replay is optional and is not a release prerequisite. Use the lanes below; never mark a Pine-runtime case passed solely because a Python reference model or independent Pine runtime passed.
+The cases below are validation scenarios, not completed TradingView or Vela platform evidence. Premium Bar Replay is optional and is not a release prerequisite. Use the lanes below; never mark a Pine-runtime case passed solely because a Python reference model or independent Pine runtime passed.
 
 ## Premium-independent validation lanes
 
-1. **Repository static audit:** `python scripts/static_audit.py` checks selected lexical/string/delimiter and resource-budget invariants. It is not a Pine parser or compiler.
+1. **Repository static audit:** `python scripts/static_audit.py` checks strings/delimiters, resource budgets and the PineTS compatibility invariants: no `while`, 195 matched lazy array initializers, three lazy scanner states, integer LTF timestamp tuples and top-level HTF bias requests. It is not a Pine parser or compiler.
 2. **Compact Vela export:** `python scripts/build_vela_compact.py --check` verifies that the committed size-limited export is reproducible from the readable canonical source, under 200,000 characters, and passes the builder's identifier round-trip check. Regression tests cover collisions with built-in namespace members (such as `ta.atr()` and `input.price()`) and one-line function declarations. This is a lexical transformation check, not a Pine compiler.
 3. **Python reference tests:** `python -m unittest discover -s tests -v` exercises independent models for mitigation, association, Option A/Option B qualification contracts and LTF projection-slot invariants. A passing model does not prove the Pine helper is equivalent.
-4. **GitHub Actions:** the `Reference validation` workflow runs Python syntax checks, the static audit, compact-export reproducibility check and all reference tests on pushes and pull requests. A green workflow is not Pine compilation.
-5. **Independent Pine debugging:** Foresight may be used for Pine v5/v6 compilation, variable inspection and historical stepping after this script's compatibility and matching intrabar data are verified. Record unsupported functions, data substitutions and discrepancies. Its runtime is not TradingView.
+4. **GitHub Actions:** the `Reference validation` workflow runs Python syntax checks, the static audit, compact-export reproducibility check, all reference tests and the PineTS runtime smoke test. The smoke test executes the canonical source on deterministic synthetic EURUSD data through PineTS 0.14.0, the runtime family used by Vela-PineTS. A green workflow is not Vela UI validation or TradingView compilation.
+5. **Independent Pine debugging:** Foresight may be used for Pine v5/v6 compilation, variable inspection and historical stepping after compatibility and matching intrabar data are verified. Record unsupported functions, data substitutions and discrepancies. Its runtime is not TradingView.
 6. **TradingView Free:** compile the complete source in Pine Editor, add it to ordinary charts, inspect completed historical output by scrolling across available history, and check runtime errors/resource behaviour. Premium Bar Replay is not required.
 7. **Realtime/reload:** observe confirmed bars and alerts, record event timestamps/IDs, then compare the chart after reload. Account for TradingView's intrabar history allowance and provider-feed revisions.
 
@@ -473,3 +473,29 @@ P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using determini
 - P-128: Directional stop validation does not reject a valid zero/negative-price instrument solely because its price is not positive.
 
 T-41–T-49 are covered by tests/test_multi_timeframe_slots.py, an independent reference model and source wiring guard. P-85–P-106 are covered by tests/test_htf_regime_contract.py. P-107–P-116 are covered by tests/test_countertrend_scalp_targets.py; P-117 is covered by HTF source-presence checks. P-118–P-128 are covered by tests/test_countertrend_scalp_targets.py and the static resource audit. T-36–T-40 are covered by tests/test_ltf_fvg_entry_freshness.py. These are Python reference tests/source guards, not Pine execution. TradingView Pine Editor compilation and chart-runtime inspection remain mandatory.
+
+## Cross-runtime compatibility hardening — source and CI contracts
+
+The branch `fix/cross-runtime-pine-compatibility` contains a compatibility layer that does not intentionally alter any trading rule.
+
+- **CT-01:** No `while` loop remains in canonical Pine source. Bounded array-eviction loops remove exactly the excess records; the FVG candidate search retains a logarithmic binary-search bound.
+- **CT-02:** All 195 persistent arrays have typed `na` declarations and exactly one matching first-bar initializer. Four `barstate.isfirst` blocks cover the four declaration groups.
+- **CT-03:** The three `LtfEntryScanner` UDT instances are initialized once and retain isolated histories.
+- **CT-04:** The three LTF entry and three LTF projection request tuples return integer timestamps (`int(time)`, and `int(time_close)` where needed).
+- **CT-05:** All three HTF bias `request.security()` calls are top-level. Disabled/invalid slots use a neutral chart-timeframe fallback and remain excluded by downstream enable/timeframe/duplicate gates.
+- **CT-06:** Existing feature footprint is guarded: 14 `request.security()` calls, 6 `request.security_lower_tf()` calls, 64 `alertcondition()` calls, 6 dynamic `alert()` call sites, 194 input declarations and 39 LTF tuple fields.
+- **CT-07:** `tests/test_pinets_compatibility.py` checks these source invariants and required strategy-engine entry points.
+- **CT-08:** `tests/pinets_runtime_smoke.mjs` runs the complete canonical source through PineTS 0.14.0 using deterministic synthetic EURUSD history. This verifies only that test runtime/configuration; it is not the Vela add-on, TradingView's Pine compiler, real market data, alert delivery or non-repainting proof.
+- **CT-09:** The generated Vela export is reproducible from the canonical source and remains below the reported 200,000-character cap. It must be generated, never edited manually.
+
+### Mandatory platform acceptance after CI
+
+1. In TradingView Pine Editor, paste the readable canonical source from `pine/liquidity_structure_engine.pine`, compile it and retain the full error/warning output. Add it to ordinary charts on representative FX, crypto and non-Forex symbols.
+2. In Vela, use only `pine/liquidity_structure_engine_vela.pine`, not the larger readable canonical file. Save/run it with the PineTS engine installed. Confirm settings render, drawings appear, and the run produces no runtime error.
+3. Exercise defaults and changes: HTF bias slots; HTF liquidity/structure/FVG context; three LTF scanners; three parent-leg FVG projections; Option A only, Option B only and both; countertrend permission; stop cap, p2 buffer and final-target R band; visibility toggles; custom sessions and liquidity.
+4. Check bars with no lower-timeframe intrabars, short history, weekend/session gaps, disabled slots, invalid/duplicate timeframes, and all six LTF streams.
+5. Create TradingView dynamic alerts with **Any alert() function call**; confirm static alertcondition options and dynamic messages separately. The script does not create server-side alerts automatically.
+6. Compare historical output with confirmed realtime bars and after chart reload. Inspect object counts, calculation speed, label/box/line lifecycle, LTF history availability and alert event identity.
+
+Keep all platform gates marked pending until evidence is recorded. A PineTS smoke-test pass must never be relabelled as a Vela or TradingView pass.
+
