@@ -4,7 +4,7 @@ A multi-market TradingView overlay indicator built with Pine Script v6. It analy
 
 **Repository:** [Flux-web3/Flux-Stretagy](https://github.com/Flux-web3/Flux-Stretagy)  
 **Canonical source:** [Readable Pine indicator](pine/liquidity_structure_engine.pine)  
-**Vela export:** [Compact Pine v6 export](pine/liquidity_structure_engine_vela.pine) — 180,058 characters (under Vela's 200,000-character limit). Use this generated file in Vela; its internal identifiers are shortened, while user-facing strings and code logic are preserved.  
+**Vela export:** [Compact Pine v6 export](pine/liquidity_structure_engine_vela.pine) — 180,103 characters (under Vela's 200,000-character limit). Use this generated file in Vela; its internal identifiers are shortened, while user-facing strings and code logic are preserved.  
 **Current version:** The three-slot multi-timeframe refactor and shared LTF scanner engine are merged into `main`. TradingView compilation and chart-runtime validation remain outstanding.
 
 ## Implemented methodology
