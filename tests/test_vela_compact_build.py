@@ -23,6 +23,21 @@ class VelaCompactBuildTests(unittest.TestCase):
         self.assertNotIn("longValue", compact)
         self.assertNotIn("makeLabel", compact)
 
+    def test_builtin_namespace_members_are_not_renamed_on_name_collision(self):
+        source = (
+            "//@version=6\\n"
+            "float atr = ta.atr(14)\\n"
+            "float price = input.price(0.0, \"Price\")\\n"
+            "float localAverage = ta.ema(atr, 10)\\n"
+            "type Sample\\n"
+            "    float atr\\n"
+            "sampleMethod(Sample sample) => sample.atr + ta.atr(14)\\n"
+        )
+        compact = minify(source)
+        self.assertIn("ta.atr(14)", compact)
+        self.assertIn("input.price(0.0,", compact)
+        self.assertNotIn("sample.atr", compact)
+
     def test_current_committed_export_is_reproducible_and_within_limit(self):
         source = SOURCE.read_text(encoding="utf-8")
         compact = minify(source)
