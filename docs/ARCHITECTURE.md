@@ -139,7 +139,7 @@ TradingView Pine v6 remains the canonical language and source. Vela's Pine addon
 
 The compatibility layer is limited to execution mechanics:
 - All 29 source `while` loops are replaced with bounded `for` loops. Array eviction counts are calculated before iteration, so every aligned parallel array still shifts the same number of entries. The source-time FVG association uses a bounded logarithmic search loop and retains the original binary-search comparisons.
-- All six `request.security_lower_tf()` tuples emit `int(time)`; the three projection tuples also emit `int(time_close)`. The tuple field order and all six/five? field counts (entry streams remain six fields; projection streams seven fields) stay unchanged.
+- All six `request.security_lower_tf()` tuples emit `int(time)`; the three projection tuples also emit `int(time_close)`. The tuple field order and field counts stay unchanged: six fields per entry stream and seven fields per projection stream.
 - HTF bias requests are global declarations instead of being invoked from timeframe-dependent local `if` blocks. When a slot is disabled or invalid, its request uses the host timeframe; its result is excluded by the existing enabled/valid/duplicate gates, so it cannot affect strong-bias consensus.
 - 195 persistent arrays and three `LtfEntryScanner` UDT states are allocated once under four `barstate.isfirst` blocks. Per-slot scanner arrays remain separate; the 12 shared parent-OB arrays stay declared before the shared scanner processor.
 
