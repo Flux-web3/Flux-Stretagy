@@ -473,3 +473,16 @@ P-74–P-84 are encoded in `tests/test_ltf_historical_stream.py` using determini
 - P-128: Directional stop validation does not reject a valid zero/negative-price instrument solely because its price is not positive.
 
 T-41–T-49 are covered by tests/test_multi_timeframe_slots.py, an independent reference model and source wiring guard. P-85–P-106 are covered by tests/test_htf_regime_contract.py. P-107–P-116 are covered by tests/test_countertrend_scalp_targets.py; P-117 is covered by HTF source-presence checks. P-118–P-128 are covered by tests/test_countertrend_scalp_targets.py and the static resource audit. T-36–T-40 are covered by tests/test_ltf_fvg_entry_freshness.py. These are Python reference tests/source guards, not Pine execution. TradingView Pine Editor compilation and chart-runtime inspection remain mandatory.
+
+
+## Vela-specific runtime compatibility gates
+
+These are target-runtime tests, not Python reference tests. Do not mark them passed from repository CI alone.
+
+- **V-01 — LTF timestamp type:** For all three entry slots and all three projection slots, verify returned source timestamps are numeric integer timestamps, strictly increase per slot, and compare correctly with each slot's previous-source-time cursor. Confirm that time-based projected boxes retain the correct source open/close interval.
+- **V-02 — Sparse LTF history:** Use a chart/history range where lower-timeframe candles are unavailable for some host bars. Verify every tuple result has valid array shape, empty arrays are handled without `array.size()` exceptions, and each OHLC/time/ATR stream remains index-aligned.
+- **V-03 — Live state rollback:** On a forming host bar with repeated updates, verify scanner cursors, sweep/FVG arrays, parent-OB associations and all drawing arrays do not accumulate duplicate events or lose/replace drawings incorrectly. Compare outputs after the bar closes and after a full chart reload.
+- **V-04 — Full three-slot load:** Enable all three entry and all three projection slots. Verify independent cursors, pivot/sweep histories, parent lineage, source-time deduplication and alerts; record run time, memory/error logs and chart response.
+- **V-05 — Full-size script:** Run the generated 180k-character export, not the 304k-character readable canonical source. Record Vela editor/runtime version and the exact script source hash. A successful save alone is not a successful chart run.
+
+PineTS source/docs and open issue reports are useful risk evidence, not proof of the exact hosted Vela build. The hosted Vela version and the actual editor/chart output must be recorded during this gate.
