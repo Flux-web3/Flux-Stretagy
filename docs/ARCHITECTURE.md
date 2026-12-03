@@ -143,7 +143,7 @@ The compatibility layer is limited to execution mechanics:
 - HTF bias requests are global declarations instead of being invoked from timeframe-dependent local `if` blocks. When a slot is disabled or invalid, its request uses the host timeframe; its result is excluded by the existing enabled/valid/duplicate gates, so it cannot affect strong-bias consensus.
 - 195 persistent arrays and three `LtfEntryScanner` UDT states are allocated once under four `barstate.isfirst` blocks. Per-slot scanner arrays remain separate; the 12 shared parent-OB arrays stay declared before the shared scanner processor.
 
-The source guard in `scripts/static_audit.py` and `tests/test_pinets_compatibility.py` protects these rules and the existing request/alert/input footprint. `tests/pinets_runtime_smoke.mjs` executes the canonical source through PineTS 0.14.0 against deterministic synthetic EURUSD data in CI. This runtime test does not validate the Vela UI/addon integration or TradingView compiler/runtime.
+The source guard in `scripts/static_audit.py` and `tests/test_pinets_compatibility.py` protects these rules and the existing request/alert/input footprint. `tests/pinets_runtime_smoke.mjs` executes the canonical source through PineTS 0.13.1 against deterministic synthetic EURUSD data in CI. This runtime test does not validate the Vela UI/addon integration or TradingView compiler/runtime.
 
 The canonical source is 316,120 characters. The generated Vela export is 186,450 characters, 13,550 below the reported 200,000-character limit. Run `python scripts/build_vela_compact.py` after source changes and `python scripts/build_vela_compact.py --check` before commit. Never manually edit the compact export.
 
