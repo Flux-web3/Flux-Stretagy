@@ -6,7 +6,7 @@ The cases below are validation scenarios, not completed TradingView or Vela plat
 
 ## Premium-independent validation lanes
 
-1. **Repository static audit:** `python scripts/static_audit.py` checks strings/delimiters, resource budgets and the PineTS compatibility invariants: no `while`, 195 matched lazy array initializers, three lazy scanner states, integer LTF timestamp tuples and top-level HTF bias requests. It is not a Pine parser or compiler.
+1. **Repository static audit:** `python scripts/static_audit.py` checks strings/delimiters, resource budgets and the PineTS compatibility invariants: no `while`, 161 matched lazy array initializers, three lazy scanner states, integer LTF timestamp tuples and top-level HTF bias requests. It is not a Pine parser or compiler.
 2. **Compact Vela export:** `python scripts/build_vela_compact.py --check` verifies that the committed size-limited export is reproducible from the readable canonical source, under 200,000 characters, and passes the builder's identifier round-trip check. Regression tests cover collisions with built-in namespace members (such as `ta.atr()` and `input.price()`) and one-line function declarations. This is a lexical transformation check, not a Pine compiler.
 3. **Python reference tests:** `python -m unittest discover -s tests -v` exercises independent models for mitigation, association, Option A/Option B qualification contracts and LTF projection-slot invariants. A passing model does not prove the Pine helper is equivalent.
 4. **GitHub Actions:** the `Reference validation` workflow runs Python syntax checks, the static audit, compact-export reproducibility check, all reference tests and the PineTS runtime smoke test. The smoke test executes the canonical source on deterministic synthetic EURUSD data through PineTS 0.13.1, the runtime family used by Vela-PineTS. A green workflow is not Vela UI validation or TradingView compilation.
@@ -242,7 +242,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-58: One shared LTF scanner processor preserves the qualification, sweep, BOS, momentum, freshness, risk and alert rules for all three UDT state instances; each instance retains independent histories and parent identity.
 ## HTF structure projection — implemented first pass, not yet target-runtime validated
 - H-01: A slot processes HTF structure only when its selected timeframe is strictly greater than the chart timeframe; equal/lower selections produce a visible diagnostic and no HTF events.
-- H-02: HTF 1 through HTF 5 structure tracking can be enabled/disabled independently; changing one slot does not alter the other slots' state.
+- H-02: HTF 1 through HTF 3 structure tracking can be enabled/disabled independently; changing one slot does not alter the other slots' state.
 - H-03: The shared HTF swing pivot input controls source swing sensitivity; internal pivot length is max(1, floor(swing length / 2)) within each requested HTF context.
 - H-04: Swing high pivots classify as SH/HH/LH by comparison with the prior confirmed swing high; swing lows classify as SL/HL/LL by comparison with the prior confirmed swing low.
 - H-05: Internal high/low pivots receive the matching iSH/iHH/iLH and iSL/iHL/iLL classifications from their own prior confirmed internal pivots.
@@ -479,11 +479,14 @@ T-41–T-49 are covered by tests/test_multi_timeframe_slots.py, an independent r
 The branch `fix/cross-runtime-pine-compatibility` contains a compatibility layer that does not intentionally alter any trading rule.
 
 - **CT-01:** No `while` loop remains in canonical Pine source. Bounded array-eviction loops remove exactly the excess records; the FVG candidate search retains a logarithmic binary-search bound.
-- **CT-02:** All 195 persistent arrays have typed `na` declarations and exactly one matching first-bar initializer. Four `barstate.isfirst` blocks cover the four declaration groups.
+- **CT-02:** All 161 persistent arrays have typed `na` declarations and exactly one matching first-bar initializer. Four `barstate.isfirst` blocks cover the four declaration groups.
 - **CT-03:** The three `LtfEntryScanner` UDT instances are initialized once and retain isolated histories.
 - **CT-04:** The three LTF entry and three LTF projection request tuples return integer timestamps (`int(time)`, and `int(time_close)` where needed).
 - **CT-05:** All three HTF bias `request.security()` calls are top-level. Disabled/invalid slots use a neutral chart-timeframe fallback and remain excluded by downstream enable/timeframe/duplicate gates.
-- **CT-06:** Existing feature footprint is guarded: 14 `request.security()` calls, 6 `request.security_lower_tf()` calls, 64 `alertcondition()` calls, 6 dynamic `alert()` call sites, 194 input declarations and 39 LTF tuple fields.
+- **CT-06:** Existing feature footprint is guarded: 14 `request.security()` calls, 6 `request.security_lower_tf()` calls, 64 `alertcondition()` calls, 6 dynamic `alert()` call sites, 181 input declarations and 39 LTF tuple fields.
+- **CT-07:** No `for` loop uses an explicit negative step (`by -1`), which PineTS 0.13.1 mis-transpiles; HTF context requests are na-guarded (`htfNRaw` → `HtfContext.new()`).
+- **CT-08 (ADR-041 corrections):** `tests/test_pine_audit_contracts.py` models parent-anchor selection, anchor lifecycle priority, LTF p0 sweep age and age-based retention, entry-OB expiry priority, retrospective mitigation under the wick/close rule, whole-candle session containment (including the session-end candle and overnight sessions) and effective pivot history. It also checks that the canonical source carries each correction.
+- **CT-09:** `scripts/build_vela_compact.py --check` verifies that the TradingView file equals the canonical source and that the Vela export is reproducible and ≤ 200,000 characters. The CI PineTS smoke test executes both the canonical source and the minified Vela export.
 - **CT-07:** `tests/test_pinets_compatibility.py` checks these source invariants and required strategy-engine entry points.
 - **CT-08:** `tests/pinets_runtime_smoke.mjs` runs the complete canonical source through PineTS 0.13.1 using deterministic synthetic EURUSD history. This verifies only that test runtime/configuration; it is not the Vela add-on, TradingView's Pine compiler, real market data, alert delivery or non-repainting proof.
 - **CT-09:** The generated Vela export is reproducible from the canonical source and remains below the reported 200,000-character cap. It must be generated, never edited manually.

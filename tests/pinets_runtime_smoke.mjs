@@ -189,23 +189,27 @@ class SyntheticForexProvider extends BaseProvider {
   }
 }
 
-const source = await readFile(
-  new URL("../pine/liquidity_structure_engine.pine", import.meta.url),
-  "utf8",
-);
-assert.ok(source.startsWith("//@version=6\n"), "canonical source must target Pine v6");
-
+// The readable canonical source (TradingView deliverable) and the minified Vela
+// export are both executed: Vela runs the export, not the readable source.
 const provider = new SyntheticForexProvider();
-const pine = new PineTS(provider, SYMBOL, CHART_TIMEFRAME, CHART_BARS);
-const context = await pine.run(source);
+for (const file of [
+  "liquidity_structure_engine.pine",
+  "liquidity_structure_engine_vela.pine",
+]) {
+  const source = await readFile(new URL(`../pine/${file}`, import.meta.url), "utf8");
+  assert.ok(source.startsWith("//@version=6\n"), `${file} must target Pine v6`);
 
-assert.ok(context, "PineTS must return a context");
-assert.ok(context.data, "PineTS context must contain market data");
-assert.ok(context.data.close?.length > 0, "chart bars must be processed");
+  const pine = new PineTS(provider, SYMBOL, CHART_TIMEFRAME, CHART_BARS);
+  const context = await pine.run(source);
 
-console.log(
-  `PASS: PineTS executed the canonical Pine v6 script on ${context.data.close.length} synthetic ${CHART_TIMEFRAME}-minute bars.`,
-);
+  assert.ok(context, "PineTS must return a context");
+  assert.ok(context.data, "PineTS context must contain market data");
+  assert.ok(context.data.close?.length > 0, "chart bars must be processed");
+
+  console.log(
+    `PASS: PineTS executed ${file} on ${context.data.close.length} synthetic ${CHART_TIMEFRAME}-minute bars.`,
+  );
+}
 console.log(
   "LIMIT: This is a PineTS runtime smoke test only; TradingView and Vela chart validation remain separate release gates.",
 );

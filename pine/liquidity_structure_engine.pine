@@ -97,7 +97,6 @@ float engineAtr14 = ta.atr(14)
 
 string G3 = "03 · Resource Limits"
 int maxLabels = input.int(120, "Maximum managed labels", minval=20, maxval=280, group=G3)
-int maxBreakMemory = input.int(100, "Stored swing break events", minval=20, maxval=300, group=G3)
 
 f_size(string choice) =>
     choice == "Tiny" ? size.tiny : choice == "Normal" ? size.normal : choice == "Large" ? size.large : size.small
@@ -349,9 +348,13 @@ f_confirmed_htf_bias(int length, float atrMultiple, float minBodyShare, int evid
     bool downWick = not na(latestLow) and not lowWickDone and low < latestLow
     bool downClose = not na(latestLow) and not lowCloseDone and close < latestLow
     bool twoSided = upWick and downWick
+    // A wick reclaimed on the same confirmed HTF candle is a liquidity sweep, not a
+    // structure break: classify it first so it cannot flip bias or refresh BOS evidence.
+    bool bullishSweep = not na(latestLow) and downWick and not twoSided and close > latestLow
+    bool bearishSweep = not na(latestHigh) and upWick and not twoSided and close < latestHigh
     int biasBefore = bias
-    bool bullishEvent = (upWick and not twoSided) or upClose
-    bool bearishEvent = (downWick and not twoSided) or downClose
+    bool bullishEvent = (upWick and not twoSided and not bearishSweep) or upClose
+    bool bearishEvent = (downWick and not twoSided and not bullishSweep) or downClose
     bool bullishBos = bullishEvent and biasBefore != -1
     bool bearishBos = bearishEvent and biasBefore != 1
     bool bullishChoch = bullishEvent and biasBefore == -1
@@ -368,8 +371,6 @@ f_confirmed_htf_bias(int length, float atrMultiple, float minBodyShare, int evid
         bias := 1
     if bearishEvent and not bullishEvent
         bias := -1
-    bool bullishSweep = not na(latestLow) and downWick and not twoSided and not lowCloseDone and close > latestLow
-    bool bearishSweep = not na(latestHigh) and upWick and not twoSided and not highCloseDone and close < latestHigh
     float candleBody = math.abs(close - open)
     float candleRange = math.max(high - low, syminfo.mintick)
     float atr = ta.atr(14)
@@ -535,7 +536,7 @@ f_process_ltf_fvg_candidates(array<int> sourceTimes, array<int> sourceCloseTimes
         array<float> suffixMaxHighs = array.new<float>(processedCount, na)
         float runningMinLow = na
         float runningMaxHigh = na
-        for suffixIndex = processedCount - 1 to 0 by -1
+        for suffixIndex = processedCount - 1 to 0
             float suffixLow = array.get(processedLows, suffixIndex)
             float suffixHigh = array.get(processedHighs, suffixIndex)
             runningMinLow := na(runningMinLow) ? suffixLow : math.min(runningMinLow, suffixLow)
@@ -882,17 +883,6 @@ var bool highCloseDone = false
 var bool lowWickDone = false
 var bool lowCloseDone = false
 var int swingBias = 0
-var array<int> bullBreakBars = na
-var array<int> bearBreakBars = na
-var array<int> internalBullBreakBars = na
-var array<int> internalBearBreakBars = na
-
-if barstate.isfirst
-    bullBreakBars := array.new<int>()
-    bearBreakBars := array.new<int>()
-    internalBullBreakBars := array.new<int>()
-    internalBearBreakBars := array.new<int>()
-
 
 if barstate.isconfirmed and not na(pHigh)
     priorHigh := lastHigh
@@ -926,19 +916,11 @@ bool swWickDownValid = swWickDown and not swingTwoSidedWick
 if swWickUp
     highWickDone := true
     if swWickUpValid
-        if biasBeforeCurrentBreaks != -1
-            array.push(bullBreakBars, bar_index)
-            if array.size(bullBreakBars) > maxBreakMemory
-                array.shift(bullBreakBars)
         if showSwing and showWickBreaks and (showChoch or biasBeforeCurrentBreaks != -1)
             string eventText = biasBeforeCurrentBreaks == -1 ? "Wick CHoCH ↑" : "Wick BOS ↑"
             f_add_label(bar_index, high, eventText, true, false)
         swingBias := 1
 if swCloseUp
-    if biasBeforeCurrentBreaks != -1
-        array.push(bullBreakBars, bar_index)
-        if array.size(bullBreakBars) > maxBreakMemory
-            array.shift(bullBreakBars)
     highCloseDone := true
     if showSwing and showCloseBreaks and (showChoch or biasBeforeCurrentBreaks != -1)
         string eventText = biasBeforeCurrentBreaks == -1 ? "Close CHoCH ↑" : "Close BOS ↑"
@@ -947,19 +929,11 @@ if swCloseUp
 if swWickDown
     lowWickDone := true
     if swWickDownValid
-        if biasBeforeCurrentBreaks != 1
-            array.push(bearBreakBars, bar_index)
-            if array.size(bearBreakBars) > maxBreakMemory
-                array.shift(bearBreakBars)
         if showSwing and showWickBreaks and (showChoch or biasBeforeCurrentBreaks != 1)
             string eventText = biasBeforeCurrentBreaks == 1 ? "Wick CHoCH ↓" : "Wick BOS ↓"
             f_add_label(bar_index, low, eventText, false, false)
         swingBias := -1
 if swCloseDown
-    if biasBeforeCurrentBreaks != 1
-        array.push(bearBreakBars, bar_index)
-        if array.size(bearBreakBars) > maxBreakMemory
-            array.shift(bearBreakBars)
     lowCloseDone := true
     if showSwing and showCloseBreaks and (showChoch or biasBeforeCurrentBreaks != 1)
         string eventText = biasBeforeCurrentBreaks == 1 ? "Close CHoCH ↓" : "Close BOS ↓"
@@ -1010,22 +984,21 @@ bool internalTwoSidedWick = inWickUp and inWickDown
 bool inWickUpValid = inWickUp and not internalTwoSidedWick
 bool inWickDownValid = inWickDown and not internalTwoSidedWick
 
+// Parent qualification samples the latest swing/internal BOS as of each leg's actual
+// endpoint. This has no event-count eviction, and a BOS in the pullback cannot qualify a leg.
+bool bullishParentBosEvent = ((swWickUpValid or swCloseUp) and biasBeforeCurrentBreaks != -1) or ((inWickUpValid or inCloseUp) and internalBiasBeforeCurrentBreaks != -1)
+bool bearishParentBosEvent = ((swWickDownValid or swCloseDown) and biasBeforeCurrentBreaks != 1) or ((inWickDownValid or inCloseDown) and internalBiasBeforeCurrentBreaks != 1)
+int barsSinceBullishParentBos = ta.barssince(bullishParentBosEvent)
+int barsSinceBearishParentBos = ta.barssince(bearishParentBosEvent)
+
 if inWickUp
     iHighWickDone := true
     if inWickUpValid
-        if internalBiasBeforeCurrentBreaks != -1
-            array.push(internalBullBreakBars, bar_index)
-            if array.size(internalBullBreakBars) > maxBreakMemory
-                array.shift(internalBullBreakBars)
         if showInternal and showWickBreaks and (showChoch or internalBiasBeforeCurrentBreaks != -1)
             string internalEventText = internalBiasBeforeCurrentBreaks == -1 ? "Internal wick CHoCH ↑" : "Internal wick BOS ↑"
             f_add_label(bar_index, high, internalEventText, true, false)
         internalBias := 1
 if inCloseUp
-    if internalBiasBeforeCurrentBreaks != -1
-        array.push(internalBullBreakBars, bar_index)
-        if array.size(internalBullBreakBars) > maxBreakMemory
-            array.shift(internalBullBreakBars)
     iHighCloseDone := true
     if showInternal and showCloseBreaks and (showChoch or internalBiasBeforeCurrentBreaks != -1)
         string internalEventText = internalBiasBeforeCurrentBreaks == -1 ? "Internal close CHoCH ↑" : "Internal close BOS ↑"
@@ -1034,19 +1007,11 @@ if inCloseUp
 if inWickDown
     iLowWickDone := true
     if inWickDownValid
-        if internalBiasBeforeCurrentBreaks != 1
-            array.push(internalBearBreakBars, bar_index)
-            if array.size(internalBearBreakBars) > maxBreakMemory
-                array.shift(internalBearBreakBars)
         if showInternal and showWickBreaks and (showChoch or internalBiasBeforeCurrentBreaks != 1)
             string internalEventText = internalBiasBeforeCurrentBreaks == 1 ? "Internal wick CHoCH ↓" : "Internal wick BOS ↓"
             f_add_label(bar_index, low, internalEventText, false, false)
         internalBias := -1
 if inCloseDown
-    if internalBiasBeforeCurrentBreaks != 1
-        array.push(internalBearBreakBars, bar_index)
-        if array.size(internalBearBreakBars) > maxBreakMemory
-            array.shift(internalBearBreakBars)
     iLowCloseDone := true
     if showInternal and showCloseBreaks and (showChoch or internalBiasBeforeCurrentBreaks != 1)
         string internalEventText = internalBiasBeforeCurrentBreaks == 1 ? "Internal close CHoCH ↓" : "Internal close BOS ↓"
@@ -1080,7 +1045,7 @@ string G6 = "06 · Causal Mitigation Blocks"
 bool showMitigationBlocks = input.bool(true, "Show causal mitigation blocks", group=G6)
 int maxActiveMitigationBlocks = input.int(20, "Maximum active mitigation blocks", minval=5, maxval=20, group=G6, tooltip="Box budget is shared with breaker and FVG boxes; the maximum is capped at 20.")
 int maxPendingMitigationTargets = input.int(80, "Maximum pending target retests", minval=5, maxval=80, group=G6)
-int maxMitigationPivotHistory = input.int(1000, "Stored confirmed source pivots", minval=50, maxval=1000, group=G6)
+int maxMitigationPivotHistory = input.int(1000, "Base stored confirmed source pivots", minval=50, maxval=5000, group=G6, tooltip="Effective history auto-expands to cover the larger of the equal-pool lookback and mitigation-origin scan, up to 5,000 pivots.")
 int maxMitigationOriginScanBars = input.int(500, "Maximum origin-to-target impulse bars", minval=20, maxval=2000, group=G6)
 int maxMitigationLifeBars = input.int(300, "Expire unmitigated source blocks after bars", minval=20, maxval=5000, group=G6)
 
@@ -1154,8 +1119,8 @@ bool trackIntermediateTermLiquidity = input.bool(true, "Intermediate-term swing 
 int intermediateLiquidityPivotLength = input.int(20, "Intermediate-term pivot length", minval=5, maxval=100, group=G7)
 bool trackLongTermLiquidity = input.bool(true, "Long-term swing highs / lows", group=G7)
 int longTermLiquidityPivotLength = input.int(50, "Long-term pivot length", minval=10, maxval=200, group=G7)
-bool trackSessionOpens = input.bool(true, "Session opening prices", group=G7)
-bool trackSessionExtremes = input.bool(true, "Completed session highs / lows", group=G7)
+bool trackSessionOpens = input.bool(true, "Session opening prices", group=G7, tooltip="The opening reference is the open of the first fully contained chart candle. Align chart bars to the session start for an exact session-open price.")
+bool trackSessionExtremes = input.bool(true, "Completed session highs / lows", group=G7, tooltip="Extremes include only chart candles fully contained in each session. Align chart bars to both session boundaries for exact full-session highs and lows.")
 bool trackLondonNewYorkOverlap = input.bool(true, "London / New York overlap", group=G7)
 string customSessionDays = input.string("1234567", "Custom session days", group=G7, tooltip="Pine day digits: 1=Sunday through 7=Saturday.")
 string customAsiaSession = input.session("0000-0900", "Custom Asia hours", group=G7)
@@ -1171,6 +1136,7 @@ string equalLiquidityToleranceMode = input.string("ATR fraction", "Equal-pool pr
 float equalLiquidityAtrFraction = input.float(0.10, "Equal-pool ATR tolerance", minval=0.01, maxval=1.0, step=0.01, group=G7)
 int equalLiquidityTicks = input.int(10, "Equal-pool tick tolerance", minval=1, maxval=10000, group=G7)
 int equalLiquidityLookbackBars = input.int(500, "Equal-pool pivot lookback bars", minval=20, maxval=5000, group=G7)
+int effectiveMitigationPivotHistory = math.max(maxMitigationPivotHistory, math.max(equalLiquidityLookbackBars, maxMitigationOriginScanBars))
 bool enableCustomLiquidity1 = input.bool(false, "Enable custom reference 1", group=G7, inline="c1")
 float customLiquidityPrice1 = input.price(0.0, "Price 1", group=G7, inline="c1")
 string customLiquidityDirection1 = input.string("Low", "Custom 1 direction", options=["High", "Low", "Open"], group=G7)
@@ -1247,8 +1213,6 @@ bool trackHtf3Liquidity = input.bool(false, "Track HTF 3", group=G9, inline="htf
 string htf3Timeframe = input.timeframe("W", "Timeframe 3", group=G9, inline="htf3")
 bool showHtf3Liquidity = input.bool(true, "Show HTF 3 lines", group=G9)
 string htf3LiquidityClass = input.string("Context only", "HTF 3 term class", options=["Context only", "Intermediate", "Long-term"], group=G9)
-bool showHtf4Liquidity = input.bool(true, "Show HTF 4 lines", group=G9)
-bool showHtf5Liquidity = input.bool(true, "Show HTF 5 lines", group=G9)
 
 string G10 = "10 · Higher-timeframe structure projection"
 bool trackHtf1Structure = input.bool(true, "Track HTF 1 structure", group=G10, inline="hs1")
@@ -1260,12 +1224,6 @@ bool showHtf2StructureBreaks = input.bool(true, "BOS/CHoCH labels", group=G10)
 bool trackHtf3Structure = input.bool(false, "Track HTF 3 structure", group=G10, inline="hs3")
 bool showHtf3StructurePivots = input.bool(true, "Pivot labels", group=G10, inline="hs3")
 bool showHtf3StructureBreaks = input.bool(true, "BOS/CHoCH labels", group=G10)
-bool trackHtf4Structure = input.bool(false, "Track HTF 4 structure", group=G10, inline="hs4")
-bool showHtf4StructurePivots = input.bool(true, "Pivot labels", group=G10, inline="hs4")
-bool showHtf4StructureBreaks = input.bool(true, "BOS/CHoCH labels", group=G10)
-bool trackHtf5Structure = input.bool(false, "Track HTF 5 structure", group=G10, inline="hs5")
-bool showHtf5StructurePivots = input.bool(true, "Pivot labels", group=G10, inline="hs5")
-bool showHtf5StructureBreaks = input.bool(true, "BOS/CHoCH labels", group=G10)
 bool enableHtfStructureAlerts = input.bool(true, "Enable confirmed HTF structure alert() events", group=G10, tooltip="Create a TradingView alert using Any alert() function call. Messages are emitted at the host chart bar close after the confirmed HTF event becomes available.")
 
 string G11 = "11 · Higher-timeframe FVG projection"
@@ -1275,10 +1233,6 @@ bool trackHtf2Fvgs = input.bool(true, "Track HTF 2 FVGs", group=G11, inline="hf2
 bool showHtf2FvgZones = input.bool(true, "Show zones", group=G11, inline="hf2")
 bool trackHtf3Fvgs = input.bool(false, "Track HTF 3 FVGs", group=G11, inline="hf3")
 bool showHtf3FvgZones = input.bool(true, "Show zones", group=G11, inline="hf3")
-bool trackHtf4Fvgs = input.bool(false, "Track HTF 4 FVGs", group=G11, inline="hf4")
-bool showHtf4FvgZones = input.bool(true, "Show zones", group=G11, inline="hf4")
-bool trackHtf5Fvgs = input.bool(false, "Track HTF 5 FVGs", group=G11, inline="hf5")
-bool showHtf5FvgZones = input.bool(true, "Show zones", group=G11, inline="hf5")
 bool showHtfFvgLabels = input.bool(true, "Show FVG lifecycle labels", group=G11)
 bool enableHtfFvgAlerts = input.bool(true, "Enable confirmed HTF FVG alert() events", group=G11, tooltip="Uses Any alert() function call. FVG creation and midpoint mitigation are reported only after the host chart bar confirms.")
 int maxActiveHtfFvgZones = input.int(30, "Maximum active HTF FVG zones (all slots)", minval=5, maxval=60, group=G11, tooltip="One combined cap across all five HTF slots. Oldest active HTF FVG is evicted first.")
@@ -1374,103 +1328,6 @@ var array<bool> ltf3CandidateMitigated = na
 
 
 
-// Isolated state for independently configurable LTF entry scanner slot 2.
-
-var bool entryLtf2PatternReady = false
-
-var int entryLtf2Sequence = 0
-var int entryLtf2LastProcessedTime = na
-var float entryLtf2LastPivotHigh = na
-var float entryLtf2LastPivotLow = na
-var bool entryLtf2LastPivotHighBroken = false
-var bool entryLtf2LastPivotLowBroken = false
-var bool entryLtf2LastPivotHighSwept = false
-var bool entryLtf2LastPivotLowSwept = false
-var array<int> entryLtf2BullSweepSequences = na
-var array<int> entryLtf2BearSweepSequences = na
-var int entryLtf2Bias = 0
-
-var array<float> entryLtf2RecentHighs = na
-var array<float> entryLtf2RecentLows = na
-var array<float> entryLtf2RecentOpens = na
-var array<float> entryLtf2RecentCloses = na
-var array<float> entryLtf2RecentAtrs = na
-var array<int> entryLtf2RecentSequences = na
-var array<int> entryLtf2RecentTimes = na
-var array<int> entryLtf2PivotTypes = na
-var array<float> entryLtf2PivotPrices = na
-var array<int> entryLtf2PivotSequences = na
-var array<int> entryLtf2BullBosSequences = na
-var array<int> entryLtf2BearBosSequences = na
-var array<int> entryLtf2BullMomentumSequences = na
-var array<int> entryLtf2BearMomentumSequences = na
-
-var int entryLtf2LastConfirmedParentObId = na
-
-var array<int> entryLtf2BullFvgSequences = na
-var array<float> entryLtf2BullFvgTops = na
-var array<float> entryLtf2BullFvgBottoms = na
-var array<int> entryLtf2BearFvgSequences = na
-var array<float> entryLtf2BearFvgTops = na
-var array<float> entryLtf2BearFvgBottoms = na
-
-
-// Isolated state for independently configurable LTF entry scanner slot 3.
-
-var bool entryLtf3PatternReady = false
-
-var int entryLtf3Sequence = 0
-var int entryLtf3LastProcessedTime = na
-var float entryLtf3LastPivotHigh = na
-var float entryLtf3LastPivotLow = na
-var bool entryLtf3LastPivotHighBroken = false
-var bool entryLtf3LastPivotLowBroken = false
-var bool entryLtf3LastPivotHighSwept = false
-var bool entryLtf3LastPivotLowSwept = false
-var array<int> entryLtf3BullSweepSequences = na
-var array<int> entryLtf3BearSweepSequences = na
-var int entryLtf3Bias = 0
-
-var array<float> entryLtf3RecentHighs = na
-var array<float> entryLtf3RecentLows = na
-var array<float> entryLtf3RecentOpens = na
-var array<float> entryLtf3RecentCloses = na
-var array<float> entryLtf3RecentAtrs = na
-var array<int> entryLtf3RecentSequences = na
-var array<int> entryLtf3RecentTimes = na
-var array<int> entryLtf3PivotTypes = na
-var array<float> entryLtf3PivotPrices = na
-var array<int> entryLtf3PivotSequences = na
-var array<int> entryLtf3BullBosSequences = na
-var array<int> entryLtf3BearBosSequences = na
-var array<int> entryLtf3BullMomentumSequences = na
-var array<int> entryLtf3BearMomentumSequences = na
-
-var int entryLtf3LastConfirmedParentObId = na
-
-var array<int> entryLtf3BullFvgSequences = na
-var array<float> entryLtf3BullFvgTops = na
-var array<float> entryLtf3BullFvgBottoms = na
-var array<int> entryLtf3BearFvgSequences = na
-var array<float> entryLtf3BearFvgTops = na
-var array<float> entryLtf3BearFvgBottoms = na
-
-
-// Isolated state for independently configurable LTF entry scanner slot 4.
-
-
-
-
-
-
-
-// Isolated state for independently configurable LTF entry scanner slot 5.
-
-
-
-
-
-
 float intermediateLiquidityHigh = ta.pivothigh(high, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
 float intermediateLiquidityLow = ta.pivotlow(low, intermediateLiquidityPivotLength, intermediateLiquidityPivotLength)
 float longTermLiquidityHigh = ta.pivothigh(high, longTermLiquidityPivotLength, longTermLiquidityPivotLength)
@@ -1503,10 +1360,6 @@ var int lastHtf2HighTime = na
 var int lastHtf2LowTime = na
 var int lastHtf3HighTime = na
 var int lastHtf3LowTime = na
-var int lastHtf4HighTime = na
-var int lastHtf4LowTime = na
-var int lastHtf5HighTime = na
-var int lastHtf5LowTime = na
 var int lastHtf1StructureSwingHighTime = na
 var int lastHtf1StructureSwingLowTime = na
 var int lastHtf1StructureInternalHighTime = na
@@ -1522,21 +1375,9 @@ var int lastHtf3StructureSwingLowTime = na
 var int lastHtf3StructureInternalHighTime = na
 var int lastHtf3StructureInternalLowTime = na
 var int lastHtf3StructureEventTime = na
-var int lastHtf4StructureSwingHighTime = na
-var int lastHtf4StructureSwingLowTime = na
-var int lastHtf4StructureInternalHighTime = na
-var int lastHtf4StructureInternalLowTime = na
-var int lastHtf4StructureEventTime = na
-var int lastHtf5StructureSwingHighTime = na
-var int lastHtf5StructureSwingLowTime = na
-var int lastHtf5StructureInternalHighTime = na
-var int lastHtf5StructureInternalLowTime = na
-var int lastHtf5StructureEventTime = na
 var int lastHtf1FvgCreatedTime = na
 var int lastHtf2FvgCreatedTime = na
 var int lastHtf3FvgCreatedTime = na
-var int lastHtf4FvgCreatedTime = na
-var int lastHtf5FvgCreatedTime = na
 var int nextHtfFvgId = 1
 var array<box> htfFvgBoxes = na
 var array<int> htfFvgIds = na
@@ -1631,50 +1472,6 @@ if barstate.isfirst
     ltf3CandidateStartTimes := array.new<int>()
     ltf3CandidateConfirmedTimes := array.new<int>()
     ltf3CandidateMitigated := array.new<bool>()
-    entryLtf2BullSweepSequences := array.new<int>()
-    entryLtf2BearSweepSequences := array.new<int>()
-    entryLtf2RecentHighs := array.new<float>()
-    entryLtf2RecentLows := array.new<float>()
-    entryLtf2RecentOpens := array.new<float>()
-    entryLtf2RecentCloses := array.new<float>()
-    entryLtf2RecentAtrs := array.new<float>()
-    entryLtf2RecentSequences := array.new<int>()
-    entryLtf2RecentTimes := array.new<int>()
-    entryLtf2PivotTypes := array.new<int>()
-    entryLtf2PivotPrices := array.new<float>()
-    entryLtf2PivotSequences := array.new<int>()
-    entryLtf2BullBosSequences := array.new<int>()
-    entryLtf2BearBosSequences := array.new<int>()
-    entryLtf2BullMomentumSequences := array.new<int>()
-    entryLtf2BearMomentumSequences := array.new<int>()
-    entryLtf2BullFvgSequences := array.new<int>()
-    entryLtf2BullFvgTops := array.new<float>()
-    entryLtf2BullFvgBottoms := array.new<float>()
-    entryLtf2BearFvgSequences := array.new<int>()
-    entryLtf2BearFvgTops := array.new<float>()
-    entryLtf2BearFvgBottoms := array.new<float>()
-    entryLtf3BullSweepSequences := array.new<int>()
-    entryLtf3BearSweepSequences := array.new<int>()
-    entryLtf3RecentHighs := array.new<float>()
-    entryLtf3RecentLows := array.new<float>()
-    entryLtf3RecentOpens := array.new<float>()
-    entryLtf3RecentCloses := array.new<float>()
-    entryLtf3RecentAtrs := array.new<float>()
-    entryLtf3RecentSequences := array.new<int>()
-    entryLtf3RecentTimes := array.new<int>()
-    entryLtf3PivotTypes := array.new<int>()
-    entryLtf3PivotPrices := array.new<float>()
-    entryLtf3PivotSequences := array.new<int>()
-    entryLtf3BullBosSequences := array.new<int>()
-    entryLtf3BearBosSequences := array.new<int>()
-    entryLtf3BullMomentumSequences := array.new<int>()
-    entryLtf3BearMomentumSequences := array.new<int>()
-    entryLtf3BullFvgSequences := array.new<int>()
-    entryLtf3BullFvgTops := array.new<float>()
-    entryLtf3BullFvgBottoms := array.new<float>()
-    entryLtf3BearFvgSequences := array.new<int>()
-    entryLtf3BearFvgTops := array.new<float>()
-    entryLtf3BearFvgBottoms := array.new<float>()
     liquidityLines := array.new<line>()
     ltfTradeEntryLines := array.new<line>()
     ltfTradeStopLines := array.new<line>()
@@ -1709,6 +1506,30 @@ if barstate.isfirst
 
 var int nextActionableSweepId = 1
 
+// Parent-anchor history is independent of the actionable-sweep drawing cap. One latest
+// qualifying sweep per direction is kept per host bar until it can no longer anchor a first pivot.
+var array<int> bullishParentAnchorSweepIds = na
+var array<int> bullishParentAnchorSweepBars = na
+var array<float> bullishParentAnchorSweepTops = na
+var array<float> bullishParentAnchorSweepBottoms = na
+var array<int> bullishParentAnchorSweepStates = na // 0 active, 1 mitigated, 2 invalidated, 3 expired
+var array<int> bearishParentAnchorSweepIds = na
+var array<int> bearishParentAnchorSweepBars = na
+var array<float> bearishParentAnchorSweepTops = na
+var array<float> bearishParentAnchorSweepBottoms = na
+var array<int> bearishParentAnchorSweepStates = na
+if barstate.isfirst
+    bullishParentAnchorSweepIds := array.new<int>()
+    bullishParentAnchorSweepBars := array.new<int>()
+    bullishParentAnchorSweepTops := array.new<float>()
+    bullishParentAnchorSweepBottoms := array.new<float>()
+    bullishParentAnchorSweepStates := array.new<int>()
+    bearishParentAnchorSweepIds := array.new<int>()
+    bearishParentAnchorSweepBars := array.new<int>()
+    bearishParentAnchorSweepTops := array.new<float>()
+    bearishParentAnchorSweepBottoms := array.new<float>()
+    bearishParentAnchorSweepStates := array.new<int>()
+
 bool liquidityWickSweep = false
 bool liquidityWickBreakHold = false
 bool liquidityCloseBreakout = false
@@ -1718,7 +1539,6 @@ bool actionableSweepMitigated = false
 bool actionableSweepInvalidated = false
 bool actionableSweepExpired = false
 bool actionableSweepOverflow = false
-bool liquidityLevelOverflow = false
 bool equalLiquidityPoolCreated = false
 
 // Completed higher-timeframe references use the prior confirmed source period.
@@ -1740,10 +1560,22 @@ float rolling52WeekLow = request.security(syminfo.tickerid, "W", ta.lowest(low[1
 bool htfBias1Higher = not na(timeframe.in_seconds(htfBiasTimeframe1)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe1) > timeframe.in_seconds(timeframe.period)
 bool htfBias2Higher = not na(timeframe.in_seconds(htfBiasTimeframe2)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe2) > timeframe.in_seconds(timeframe.period)
 bool htfBias3Higher = not na(timeframe.in_seconds(htfBiasTimeframe3)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(htfBiasTimeframe3) > timeframe.in_seconds(timeframe.period)
-bool htfBias1Duplicate = false
 bool htfBias2Duplicate = enableHtfBias2 and ((enableHtfBias1 and htfBias1Higher and timeframe.in_seconds(htfBiasTimeframe2) == timeframe.in_seconds(htfBiasTimeframe1)))
 bool htfBias3Duplicate = enableHtfBias3 and ((enableHtfBias1 and htfBias1Higher and timeframe.in_seconds(htfBiasTimeframe3) == timeframe.in_seconds(htfBiasTimeframe1)) or (enableHtfBias2 and htfBias2Higher and timeframe.in_seconds(htfBiasTimeframe3) == timeframe.in_seconds(htfBiasTimeframe2)))
 bool htfBiasConfigurationValid = (not enableHtfBias1 or htfBias1Higher) and (not enableHtfBias2 or (htfBias2Higher and not htfBias2Duplicate)) and (not enableHtfBias3 or (htfBias3Higher and not htfBias3Duplicate)) and (enableHtfBias1 or enableHtfBias2 or enableHtfBias3)
+
+// Remove the leading (oldest) sequence numbers below a threshold. Sequence arrays are
+// pushed in ascending order, so the stale entries are always a prefix.
+f_evict_stale_sequences(array<int> sequences, int threshold) =>
+    int staleCount = 0
+    if array.size(sequences) > 0
+        for sequenceIndex = 0 to array.size(sequences) - 1
+            if staleCount == sequenceIndex and array.get(sequences, sequenceIndex) < threshold
+                staleCount += 1
+    if staleCount > 0
+        for staleIndex = 0 to staleCount - 1
+            array.shift(sequences)
+    staleCount
 
 f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string scannerTimeframe, int scannerSlot, array<int> scannerTimes, array<float> scannerOpens, array<float> scannerHighs, array<float> scannerLows, array<float> scannerCloses, array<float> scannerAtrs) =>
     if barstate.isconfirmed and scannerValid and array.size(scannerTimes) > 0
@@ -1778,7 +1610,7 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                 // Arm only on the first lower-timeframe candle that actually reaches
                 // a parent OB touched during this same host chart bar.
                 if scannerState.direction == 0 and array.size(firstLegEntryObIds) > 0
-                    for parentIndex = array.size(firstLegEntryObIds) - 1 to 0 by -1
+                    for parentIndex = array.size(firstLegEntryObIds) - 1 to 0
                         if scannerState.direction == 0
                             int parentState = array.get(firstLegEntryObStates, parentIndex)
                             int parentResolutionBar = array.get(firstLegEntryObResolutionBars, parentIndex)
@@ -1838,6 +1670,27 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                 if scannerState.direction != 0 and not scannerState.fPatternReady
                     scannerState.fSequence += 1
                     scannerState.ltfAge += 1
+                    // Retain evidence for as long as a pattern can still use it; event-count caps
+                    // could evict a valid first-leg event during a long but valid scan. A sweep is
+                    // judged by its age at p0, which may precede confirmation by the pattern span.
+                    int oldestEligiblePatternSequence = scannerState.fSequence - maxEntryTimeframePatternBars - entryTimeframePivotLength
+                    int oldestEligibleSweepSequence = oldestEligiblePatternSequence - maxEntryTimeframeSweepAgeBars
+                    f_evict_stale_sequences(scannerState.fBullSweepSequences, oldestEligibleSweepSequence)
+                    f_evict_stale_sequences(scannerState.fBearSweepSequences, oldestEligibleSweepSequence)
+                    f_evict_stale_sequences(scannerState.fBullBosSequences, oldestEligiblePatternSequence)
+                    f_evict_stale_sequences(scannerState.fBearBosSequences, oldestEligiblePatternSequence)
+                    f_evict_stale_sequences(scannerState.fBullMomentumSequences, oldestEligiblePatternSequence)
+                    f_evict_stale_sequences(scannerState.fBearMomentumSequences, oldestEligiblePatternSequence)
+                    int staleBullFvgs = f_evict_stale_sequences(scannerState.fBullFvgSequences, oldestEligiblePatternSequence)
+                    if staleBullFvgs > 0
+                        for staleFvgIndex = 0 to staleBullFvgs - 1
+                            array.shift(scannerState.fBullFvgTops)
+                            array.shift(scannerState.fBullFvgBottoms)
+                    int staleBearFvgs = f_evict_stale_sequences(scannerState.fBearFvgSequences, oldestEligiblePatternSequence)
+                    if staleBearFvgs > 0
+                        for staleFvgIndex = 0 to staleBearFvgs - 1
+                            array.shift(scannerState.fBearFvgTops)
+                            array.shift(scannerState.fBearFvgBottoms)
     
                     array.push(scannerState.fRecentHighs, intrabarHigh)
                     array.push(scannerState.fRecentLows, intrabarLow)
@@ -1867,23 +1720,15 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                     if lowerBullSweep
                         scannerState.fLastPivotLowSwept := true
                         array.push(scannerState.fBullSweepSequences, scannerState.fSequence)
-                        int _velaTrimCount14 = math.max(array.size(scannerState.fBullSweepSequences) - (200), 0)
-                        if _velaTrimCount14 > 0
-                            for _velaTrimIndex14 = 0 to _velaTrimCount14 - 1
-                                array.shift(scannerState.fBullSweepSequences)
                     if lowerBearSweep
                         scannerState.fLastPivotHighSwept := true
                         array.push(scannerState.fBearSweepSequences, scannerState.fSequence)
-                        int _velaTrimCount15 = math.max(array.size(scannerState.fBearSweepSequences) - (200), 0)
-                        if _velaTrimCount15 > 0
-                            for _velaTrimIndex15 = 0 to _velaTrimCount15 - 1
-                                array.shift(scannerState.fBearSweepSequences)
                     // Retire stale entry-side FVG boundaries before evaluating a new pattern.
                     // A bullish candidate is consumed when a later source candle first touches
                     // its upper boundary; a bearish candidate is consumed at its lower boundary.
                     // Remove all three parallel fields together, newest-first, to preserve indices.
                     if array.size(scannerState.fBullFvgSequences) > 0
-                        for bullishFvgIndex = array.size(scannerState.fBullFvgSequences) - 1 to 0 by -1
+                        for bullishFvgIndex = array.size(scannerState.fBullFvgSequences) - 1 to 0
                             int bullishCandidateSequence = array.get(scannerState.fBullFvgSequences, bullishFvgIndex)
                             float bullishCandidateEntryBoundary = array.get(scannerState.fBullFvgTops, bullishFvgIndex)
                             bool bullishEntryBoundaryTouched = scannerState.fSequence > bullishCandidateSequence and intrabarLow <= bullishCandidateEntryBoundary
@@ -1892,7 +1737,7 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                                 array.remove(scannerState.fBullFvgTops, bullishFvgIndex)
                                 array.remove(scannerState.fBullFvgBottoms, bullishFvgIndex)
                     if array.size(scannerState.fBearFvgSequences) > 0
-                        for bearishFvgIndex = array.size(scannerState.fBearFvgSequences) - 1 to 0 by -1
+                        for bearishFvgIndex = array.size(scannerState.fBearFvgSequences) - 1 to 0
                             int bearishCandidateSequence = array.get(scannerState.fBearFvgSequences, bearishFvgIndex)
                             float bearishCandidateEntryBoundary = array.get(scannerState.fBearFvgBottoms, bearishFvgIndex)
                             bool bearishEntryBoundaryTouched = scannerState.fSequence > bearishCandidateSequence and intrabarHigh >= bearishCandidateEntryBoundary
@@ -1905,7 +1750,7 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                     float intrabarBody = math.abs(intrabarClose - intrabarOpen)
                     float intrabarRange = math.max(intrabarHigh - intrabarLow, syminfo.mintick)
                     bool bullishDisplacement = scannerState.direction == 1 and intrabarClose > intrabarOpen and not na(intrabarAtr) and intrabarBody >= intrabarAtr * entryTimeframeDisplacementAtrMultiple and intrabarBody / intrabarRange >= entryTimeframeDisplacementBodyShare
-                    bool bearishDisplacement = scannerState.direction == -1 and intrabarClose < intrabarOpen and not na(intrabarAtr) and intrabarClose < intrabarOpen and intrabarBody >= intrabarAtr * entryTimeframeDisplacementAtrMultiple and intrabarBody / intrabarRange >= entryTimeframeDisplacementBodyShare
+                    bool bearishDisplacement = scannerState.direction == -1 and intrabarClose < intrabarOpen and not na(intrabarAtr) and intrabarBody >= intrabarAtr * entryTimeframeDisplacementAtrMultiple and intrabarBody / intrabarRange >= entryTimeframeDisplacementBodyShare
                     bool bullishLtfFvg = false
                     bool bearishLtfFvg = false
                     float twoBarsAgoHigh = na
@@ -1918,55 +1763,27 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                         bearishLtfFvg := twoBarsAgoLow > intrabarHigh
                     if scannerState.direction == 1 and (bullishDisplacement or bullishLtfFvg)
                         array.push(scannerState.fBullMomentumSequences, scannerState.fSequence)
-                        int _velaTrimCount16 = math.max(array.size(scannerState.fBullMomentumSequences) - (50), 0)
-                        if _velaTrimCount16 > 0
-                            for _velaTrimIndex16 = 0 to _velaTrimCount16 - 1
-                                array.shift(scannerState.fBullMomentumSequences)
                         if bullishLtfFvg
                             array.push(scannerState.fBullFvgSequences, scannerState.fSequence)
                             array.push(scannerState.fBullFvgTops, intrabarLow)
                             array.push(scannerState.fBullFvgBottoms, twoBarsAgoHigh)
-                            int _velaTrimCount17 = math.max(array.size(scannerState.fBullFvgSequences) - (200), 0)
-                            if _velaTrimCount17 > 0
-                                for _velaTrimIndex17 = 0 to _velaTrimCount17 - 1
-                                    array.shift(scannerState.fBullFvgSequences)
-                                    array.shift(scannerState.fBullFvgTops)
-                                    array.shift(scannerState.fBullFvgBottoms)
                     if scannerState.direction == -1 and (bearishDisplacement or bearishLtfFvg)
                         array.push(scannerState.fBearMomentumSequences, scannerState.fSequence)
-                        int _velaTrimCount18 = math.max(array.size(scannerState.fBearMomentumSequences) - (50), 0)
-                        if _velaTrimCount18 > 0
-                            for _velaTrimIndex18 = 0 to _velaTrimCount18 - 1
-                                array.shift(scannerState.fBearMomentumSequences)
                         if bearishLtfFvg
                             array.push(scannerState.fBearFvgSequences, scannerState.fSequence)
                             array.push(scannerState.fBearFvgTops, twoBarsAgoLow)
                             array.push(scannerState.fBearFvgBottoms, intrabarHigh)
-                            int _velaTrimCount19 = math.max(array.size(scannerState.fBearFvgSequences) - (200), 0)
-                            if _velaTrimCount19 > 0
-                                for _velaTrimIndex19 = 0 to _velaTrimCount19 - 1
-                                    array.shift(scannerState.fBearFvgSequences)
-                                    array.shift(scannerState.fBearFvgTops)
-                                    array.shift(scannerState.fBearFvgBottoms)
                     // Close-based BOS is separated from CHoCH using the lower-timeframe bias.
                     bool lowerBullBreak = not na(scannerState.fLastPivotHigh) and not scannerState.fLastPivotHighBroken and intrabarClose > scannerState.fLastPivotHigh
                     bool lowerBearBreak = not na(scannerState.fLastPivotLow) and not scannerState.fLastPivotLowBroken and intrabarClose < scannerState.fLastPivotLow
                     if lowerBullBreak
                         if scannerState.fBias != -1
                             array.push(scannerState.fBullBosSequences, scannerState.fSequence)
-                            int _velaTrimCount20 = math.max(array.size(scannerState.fBullBosSequences) - (50), 0)
-                            if _velaTrimCount20 > 0
-                                for _velaTrimIndex20 = 0 to _velaTrimCount20 - 1
-                                    array.shift(scannerState.fBullBosSequences)
                         scannerState.fBias := 1
                         scannerState.fLastPivotHighBroken := true
                     if lowerBearBreak
                         if scannerState.fBias != 1
                             array.push(scannerState.fBearBosSequences, scannerState.fSequence)
-                            int _velaTrimCount21 = math.max(array.size(scannerState.fBearBosSequences) - (50), 0)
-                            if _velaTrimCount21 > 0
-                                for _velaTrimIndex21 = 0 to _velaTrimCount21 - 1
-                                    array.shift(scannerState.fBearBosSequences)
                         scannerState.fBias := -1
                         scannerState.fLastPivotLowBroken := true
     
@@ -2063,14 +1880,14 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                             for sweepIndex = 0 to array.size(scannerState.fBullSweepSequences) - 1
                                 int candidateSequence = array.get(scannerState.fBullSweepSequences, sweepIndex)
                                 bool precedesBullLeg = candidateSequence <= p0Sequence
-                                bool bullSweepWithinAge = scannerState.fSequence >= candidateSequence and scannerState.fSequence - candidateSequence <= maxEntryTimeframeSweepAgeBars
+                                bool bullSweepWithinAge = p0Sequence >= candidateSequence and p0Sequence - candidateSequence <= maxEntryTimeframeSweepAgeBars
                                 if precedesBullLeg and bullSweepWithinAge and (na(matchedBullSweepSequence) or candidateSequence > matchedBullSweepSequence)
                                     matchedBullSweepSequence := candidateSequence
                         if array.size(scannerState.fBearSweepSequences) > 0
                             for sweepIndex = 0 to array.size(scannerState.fBearSweepSequences) - 1
                                 int candidateSequence = array.get(scannerState.fBearSweepSequences, sweepIndex)
                                 bool precedesBearLeg = candidateSequence <= p0Sequence
-                                bool bearSweepWithinAge = scannerState.fSequence >= candidateSequence and scannerState.fSequence - candidateSequence <= maxEntryTimeframeSweepAgeBars
+                                bool bearSweepWithinAge = p0Sequence >= candidateSequence and p0Sequence - candidateSequence <= maxEntryTimeframeSweepAgeBars
                                 if precedesBearLeg and bearSweepWithinAge and (na(matchedBearSweepSequence) or candidateSequence > matchedBearSweepSequence)
                                     matchedBearSweepSequence := candidateSequence
                         bool lowerBullSweepFresh = not na(matchedBullSweepSequence)
@@ -2190,8 +2007,6 @@ string htfBias3RequestTimeframe = enableHtfRegimeFilter and enableHtfBias3 and h
 HtfBiasResult htfBiasData1 = request.security(syminfo.tickerid, htfBias1RequestTimeframe, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 HtfBiasResult htfBiasData2 = request.security(syminfo.tickerid, htfBias2RequestTimeframe, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 HtfBiasResult htfBiasData3 = request.security(syminfo.tickerid, htfBias3RequestTimeframe, f_confirmed_htf_bias(htfBiasPivotLength, htfMomentumAtrMultiple, htfMomentumBodyShare, htfEvidenceLookback), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-HtfBiasResult htfBiasData4 = na
-HtfBiasResult htfBiasData5 = na
 array<int> htfBiasDirections = array.new<int>()
 bool htfBullishReversalEvidence = false
 bool htfBearishReversalEvidence = false
@@ -2238,9 +2053,14 @@ string htf2RequestTimeframe = htf2ContextEnabled and htf2IsHigher ? htf2Timefram
 bool htf3ContextEnabled = trackHtf3Liquidity or trackHtf3Structure or trackHtf3Fvgs
 string htf3RequestTimeframe = htf3ContextEnabled and htf3IsHigher ? htf3Timeframe : timeframe.period
 
-HtfContext htf1Data = request.security(syminfo.tickerid, htf1RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-HtfContext htf2Data = request.security(syminfo.tickerid, htf2RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-HtfContext htf3Data = request.security(syminfo.tickerid, htf3RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+HtfContext htf1Raw = request.security(syminfo.tickerid, htf1RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+HtfContext htf2Raw = request.security(syminfo.tickerid, htf2RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+HtfContext htf3Raw = request.security(syminfo.tickerid, htf3RequestTimeframe, f_confirmed_htf_context(htfLiquidityPivotLength), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+// A request can yield an na object (no source bar yet, or a same-timeframe fallback
+// in PineTS). Field access on na objects is a runtime error, so substitute an all-na record.
+HtfContext htf1Data = na(htf1Raw) ? HtfContext.new() : htf1Raw
+HtfContext htf2Data = na(htf2Raw) ? HtfContext.new() : htf2Raw
+HtfContext htf3Data = na(htf3Raw) ? HtfContext.new() : htf3Raw
 
 float htf1HighPrice = htf1Data.highPrice
 float htf1LowPrice = htf1Data.lowPrice
@@ -2317,10 +2137,32 @@ bool newDayPeriod = barstate.isfirst or timeframe.change("D")
 bool newWeekPeriod = barstate.isfirst or timeframe.change("W")
 bool newMonthPeriod = barstate.isfirst or timeframe.change("M")
 
+// Session aggregation uses only chart candles fully contained in the session. The
+// close-side check uses the session string rather than time_close(session), whose
+// end-boundary handling differs between TradingView and PineTS/Vela.
+f_session_containment(string sess, string days, string tz) =>
+    int sessionOpen = time(timeframe.period, sess + ":" + days, tz)
+    int startHm = int(str.tonumber(str.substring(sess, 0, 4)))
+    int endHm = int(str.tonumber(str.substring(sess, 5, 9)))
+    int startMinute = int(startHm / 100) * 60 + startHm % 100
+    int endMinute = int(endHm / 100) * 60 + endHm % 100
+    int openMinute = hour(time, tz) * 60 + minute(time, tz)
+    int barMinutes = int((time_close - time) / 60000)
+    int minutesToEnd = (endMinute - openMinute + 1440) % 1440
+    int minutesToStart = (startMinute - openMinute + 1440) % 1440
+    bool opened = not na(sessionOpen) and sessionOpen == time
+    bool contained = opened and barMinutes <= (minutesToEnd == 0 ? 1440 : minutesToEnd)
+    bool misaligned = (not na(sessionOpen) and not contained) or (na(sessionOpen) and minutesToStart > 0 and minutesToStart < barMinutes)
+    [contained, misaligned]
+
 bool sessionsAvailableOnChart = timeframe.isintraday
-bool inAsiaNow = sessionsAvailableOnChart and not na(time(timeframe.period, effectiveAsiaSession + ":" + effectiveSessionDays, effectiveAsiaTimezone))
-bool inLondonNow = sessionsAvailableOnChart and not na(time(timeframe.period, effectiveLondonSession + ":" + effectiveSessionDays, effectiveLondonTimezone))
-bool inNewYorkNow = sessionsAvailableOnChart and not na(time(timeframe.period, effectiveNewYorkSession + ":" + effectiveSessionDays, effectiveNewYorkTimezone))
+[asiaBarContained, asiaBarMisaligned] = f_session_containment(effectiveAsiaSession, effectiveSessionDays, effectiveAsiaTimezone)
+[londonBarContained, londonBarMisaligned] = f_session_containment(effectiveLondonSession, effectiveSessionDays, effectiveLondonTimezone)
+[newYorkBarContained, newYorkBarMisaligned] = f_session_containment(effectiveNewYorkSession, effectiveSessionDays, effectiveNewYorkTimezone)
+bool inAsiaNow = sessionsAvailableOnChart and asiaBarContained
+bool inLondonNow = sessionsAvailableOnChart and londonBarContained
+bool inNewYorkNow = sessionsAvailableOnChart and newYorkBarContained
+bool sessionBoundaryMisaligned = sessionsAvailableOnChart and (asiaBarMisaligned or londonBarMisaligned or newYorkBarMisaligned)
 bool inLondonNewYorkOverlap = inLondonNow and inNewYorkNow
 bool asiaSessionStart = inAsiaNow and (barstate.isfirst or not inAsiaNow[1])
 bool asiaSessionEnd = sessionsAvailableOnChart and not inAsiaNow and inAsiaNow[1]
@@ -2347,6 +2189,7 @@ var float overlapRunningHigh = na
 var float overlapRunningLow = na
 var float overlapOpeningPrice = na
 var int overlapStartBar = na
+var bool sessionBoundaryWarningShown = false
 
 bool bullishBreakerCreated = false
 bool bearishBreakerCreated = false
@@ -2374,7 +2217,7 @@ if oneMitigationSourcePivot
     array.push(mitigationPivotBars, bar_index - pivotLength)
     array.push(mitigationPivotTops, high[pivotLength])
     array.push(mitigationPivotBottoms, low[pivotLength])
-    int _velaTrimCount24 = math.max(array.size(mitigationPivotTypes) - (maxMitigationPivotHistory), 0)
+    int _velaTrimCount24 = math.max(array.size(mitigationPivotTypes) - (effectiveMitigationPivotHistory), 0)
     if _velaTrimCount24 > 0
         for _velaTrimIndex24 = 0 to _velaTrimCount24 - 1
             array.shift(mitigationPivotTypes)
@@ -2389,7 +2232,7 @@ if oneMitigationSourcePivot
     float currentPivotPrice = sourcePivotType == 1 ? pHigh : pLow
     int matchingPriorPivotIndex = -1
     if trackEqualHighLowPools and array.size(mitigationPivotTypes) > 1 and not na(equalPivotTolerance)
-        for priorPivotIndex = array.size(mitigationPivotTypes) - 2 to 0 by -1
+        for priorPivotIndex = array.size(mitigationPivotTypes) - 2 to 0
             if matchingPriorPivotIndex == -1
                 int priorPivotType = array.get(mitigationPivotTypes, priorPivotIndex)
                 int priorPivotBar = array.get(mitigationPivotBars, priorPivotIndex)
@@ -2598,7 +2441,7 @@ if barstate.isconfirmed and htf3IsHigher and not na(htf3FvgCreatedTime) and (na(
 
 
 if barstate.isconfirmed and array.size(htfFvgBoxes) > 0
-    for htfFvgIndex = array.size(htfFvgBoxes) - 1 to 0 by -1
+    for htfFvgIndex = array.size(htfFvgBoxes) - 1 to 0
         int zoneId = array.get(htfFvgIds, htfFvgIndex)
         int slot = array.get(htfFvgSlots, htfFvgIndex)
         int direction = array.get(htfFvgDirections, htfFvgIndex)
@@ -2715,6 +2558,9 @@ if barstate.isconfirmed and weeklyReferenceSupported and track52WeekRange and ne
         nextLiquidityLevelId += 1
 
 // Session opening prices are tracked from the first in-session chart bar.
+if barstate.isconfirmed and (trackSessionOpens or trackSessionExtremes or trackLondonNewYorkOverlap) and sessionBoundaryMisaligned and not sessionBoundaryWarningShown
+    f_add_label(bar_index, close, "Session boundary misalignment · only fully contained chart candles are included; align chart timeframe with session hours for exact opens/extremes", false, false)
+    sessionBoundaryWarningShown := true
 // Completed session highs/lows are added only after the session has ended.
 if barstate.isconfirmed
     if asiaSessionStart
@@ -2816,7 +2662,7 @@ bool bullishStructureBosNow = (swWickUpValid or swCloseUp) and biasBeforeCurrent
 bool bearishStructureBosNow = (swWickDownValid or swCloseDown) and biasBeforeCurrentBreaks != 1 or (inWickDownValid or inCloseDown) and internalBiasBeforeCurrentBreaks != 1
 
 if barstate.isconfirmed and array.size(liquidityLevelIds) > 0
-    for levelIndex = array.size(liquidityLevelIds) - 1 to 0 by -1
+    for levelIndex = array.size(liquidityLevelIds) - 1 to 0
         if array.get(liquidityLevelStates, levelIndex) == 0
             int levelId = array.get(liquidityLevelIds, levelIndex)
             float levelPrice = array.get(liquidityLevelPrices, levelIndex)
@@ -2848,6 +2694,32 @@ if barstate.isconfirmed and array.size(liquidityLevelIds) > 0
                 float sweepBottom = sweptAbove ? levelPrice : low
                 int sweepId = nextActionableSweepId
                 nextActionableSweepId += 1
+                // Only Intermediate/Long-term sweeps can anchor a parent setup.
+                if levelClass == "Intermediate" or levelClass == "Long-term"
+                    if sweepDirection == 1
+                        int lastBullAnchorIndex = array.size(bullishParentAnchorSweepIds) - 1
+                        if lastBullAnchorIndex >= 0 and array.get(bullishParentAnchorSweepBars, math.max(lastBullAnchorIndex, 0)) == bar_index
+                            array.set(bullishParentAnchorSweepIds, lastBullAnchorIndex, sweepId)
+                            array.set(bullishParentAnchorSweepTops, lastBullAnchorIndex, sweepTop)
+                            array.set(bullishParentAnchorSweepBottoms, lastBullAnchorIndex, sweepBottom)
+                        else
+                            array.push(bullishParentAnchorSweepIds, sweepId)
+                            array.push(bullishParentAnchorSweepBars, bar_index)
+                            array.push(bullishParentAnchorSweepTops, sweepTop)
+                            array.push(bullishParentAnchorSweepBottoms, sweepBottom)
+                            array.push(bullishParentAnchorSweepStates, 0)
+                    else
+                        int lastBearAnchorIndex = array.size(bearishParentAnchorSweepIds) - 1
+                        if lastBearAnchorIndex >= 0 and array.get(bearishParentAnchorSweepBars, math.max(lastBearAnchorIndex, 0)) == bar_index
+                            array.set(bearishParentAnchorSweepIds, lastBearAnchorIndex, sweepId)
+                            array.set(bearishParentAnchorSweepTops, lastBearAnchorIndex, sweepTop)
+                            array.set(bearishParentAnchorSweepBottoms, lastBearAnchorIndex, sweepBottom)
+                        else
+                            array.push(bearishParentAnchorSweepIds, sweepId)
+                            array.push(bearishParentAnchorSweepBars, bar_index)
+                            array.push(bearishParentAnchorSweepTops, sweepTop)
+                            array.push(bearishParentAnchorSweepBottoms, sweepBottom)
+                            array.push(bearishParentAnchorSweepStates, 0)
                 box newSweepBox = na
                 if showActionableSweepZones
                     color sweepColor = sweepDirection == 1 ? bullColor : bearColor
@@ -2903,7 +2775,7 @@ if barstate.isconfirmed and array.size(liquidityLevelIds) > 0
 // Actionable sweep zones remain extended after the reference level is consumed.
 // Their midpoint mitigation, far-boundary invalidation and age expiry are distinct.
 if barstate.isconfirmed and array.size(actionableSweepBoxes) > 0
-    for sweepIndex = array.size(actionableSweepBoxes) - 1 to 0 by -1
+    for sweepIndex = array.size(actionableSweepBoxes) - 1 to 0
         int sweepId = array.get(actionableSweepIds, sweepIndex)
         int sourceLevelId = array.get(actionableSweepSourceIds, sweepIndex)
         string sourceLevelKind = array.get(actionableSweepSourceKinds, sweepIndex)
@@ -3139,7 +3011,7 @@ if barstate.isconfirmed and array.size(breakerBoxes) > 0
 // Resolve pending target retests only after every pivot candidate preceding the retest
 // could have completed its right-side confirmation window.
 if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
-    for pendingIndex = array.size(pendingMitigationTargetIds) - 1 to 0 by -1
+    for pendingIndex = array.size(pendingMitigationTargetIds) - 1 to 0
         int targetId = array.get(pendingMitigationTargetIds, pendingIndex)
         string targetType = array.get(pendingMitigationTargetTypes, pendingIndex)
         int targetParentSetupId = array.get(pendingMitigationParentSetupIds, pendingIndex)
@@ -3155,7 +3027,7 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
             // target's break/create-to-mitigation interval and price must depart
             // beyond that full pivot-candle range in the direction of the target.
             if array.size(mitigationPivotTypes) > 0
-                for pivotIndex = array.size(mitigationPivotTypes) - 1 to 0 by -1
+                for pivotIndex = array.size(mitigationPivotTypes) - 1 to 0
                     if selectedPivotIndex == -1
                         int candidateType = array.get(mitigationPivotTypes, pivotIndex)
                         int candidateBar = array.get(mitigationPivotBars, pivotIndex)
@@ -3169,7 +3041,7 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                         bool candidateDeparted = false
                         bool candidateRevisitedBeforeTarget = false
                         if candidateType == requiredPivotType and candidateInCausalWindow and candidateWithinHistory and candidateWithinScan
-                            for checkOffset = candidateOffset - 1 to targetRetestOffset by -1
+                            for checkOffset = candidateOffset - 1 to targetRetestOffset
                                 bool sourceRangeLeft = approachDirection == 1 ? high[checkOffset] > candidateTop : low[checkOffset] < candidateBottom
                                 bool sourceRangeReentered = approachDirection == 1 ? low[checkOffset] <= candidateTop : high[checkOffset] >= candidateBottom
                                 if not candidateDeparted and sourceRangeLeft and sourceRangeReentered
@@ -3196,9 +3068,9 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
                 // after the target mitigation in chronological order so the first
                 // source-zone interaction determines its terminal state.
                 if targetRetestOffset > 0
-                    for postTargetOffset = targetRetestOffset - 1 to 0 by -1
+                    for postTargetOffset = targetRetestOffset - 1 to 0
                         if initialSourceState == 0
-                            bool invalidatedAfterTarget = approachDirection == 1 ? low[postTargetOffset] < sourceBottom : high[postTargetOffset] > sourceTop
+                            bool invalidatedAfterTarget = approachDirection == 1 ? (blockBreakRule == "Wick" ? low[postTargetOffset] < sourceBottom : close[postTargetOffset] < sourceBottom) : (blockBreakRule == "Wick" ? high[postTargetOffset] > sourceTop : close[postTargetOffset] > sourceTop)
                             bool mitigatedAfterTarget = approachDirection == 1 ? low[postTargetOffset] <= sourceTop : high[postTargetOffset] >= sourceBottom
                             if invalidatedAfterTarget
                                 initialSourceState := 2
@@ -3258,7 +3130,7 @@ if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
 // A causal mitigation source is a separate block with its own lifecycle.
 // Full far-boundary invalidation takes priority over a simple return into the zone.
 if barstate.isconfirmed and array.size(mitigationBoxes) > 0
-    for mitigationIndex = array.size(mitigationBoxes) - 1 to 0 by -1
+    for mitigationIndex = array.size(mitigationBoxes) - 1 to 0
         int sourceBlockId = array.get(mitigationIds, mitigationIndex)
         int targetBlockId = array.get(mitigationTargetIds, mitigationIndex)
         string targetBlockType = array.get(mitigationTargetTypes, mitigationIndex)
@@ -3351,6 +3223,11 @@ bool watchOptionBSupportLiquidity = input.bool(true, "Track liquidity below / ab
 var array<int> dlTypes = na
 var array<float> dlPrices = na
 var array<int> dlBars = na
+// Each confirmed pivot keeps the parent-anchor sweep that existed at its own bar.
+var array<int> dlBullAnchorSweepIds = na
+var array<int> dlBullAnchorSweepStates = na
+var array<int> dlBearAnchorSweepIds = na
+var array<int> dlBearAnchorSweepStates = na
 var int lastBullPatternEnd = na
 var int lastBearPatternEnd = na
 var int lastBullPatternSweepId = na
@@ -3405,6 +3282,10 @@ if barstate.isfirst
     dlTypes := array.new<int>()
     dlPrices := array.new<float>()
     dlBars := array.new<int>()
+    dlBullAnchorSweepIds := array.new<int>()
+    dlBullAnchorSweepStates := array.new<int>()
+    dlBearAnchorSweepIds := array.new<int>()
+    dlBearAnchorSweepStates := array.new<int>()
     nextLtfProjectedZoneId := array.new<int>(1, 1)
     ltfProjectedFvgBoxes := array.new<box>()
     ltfProjectedFvgIds := array.new<int>()
@@ -3448,6 +3329,57 @@ bool optionBSupportLiquidityTaken = false
 bool firstLegBullFvgCreated = false
 bool firstLegBearFvgCreated = false
 
+// Parent-anchor ledger lifecycle mirrors actionable-sweep state even after a visible zone
+// is evicted by the drawing cap. Linked pivots are marked terminal if their sweep
+// invalidates or expires before the parent pattern confirms.
+if barstate.isconfirmed
+    if array.size(bullishParentAnchorSweepIds) > 0
+        for anchorIndex = array.size(bullishParentAnchorSweepIds) - 1 to 0
+            int anchorId = array.get(bullishParentAnchorSweepIds, anchorIndex)
+            int anchorBar = array.get(bullishParentAnchorSweepBars, anchorIndex)
+            float anchorTop = array.get(bullishParentAnchorSweepTops, anchorIndex)
+            float anchorBottom = array.get(bullishParentAnchorSweepBottoms, anchorIndex)
+            int anchorState = array.get(bullishParentAnchorSweepStates, anchorIndex)
+            int anchorAge = bar_index - anchorBar
+            if anchorState == 0 and bar_index > anchorBar
+                int newAnchorState = low < anchorBottom ? 2 : anchorAge > maxSweepZoneLifeBars ? 3 : low <= anchorTop - (anchorTop - anchorBottom) * sweepMitigationRatio ? 1 : 0
+                if newAnchorState != 0
+                    array.set(bullishParentAnchorSweepStates, anchorIndex, newAnchorState)
+                if (newAnchorState == 2 or newAnchorState == 3) and array.size(dlBullAnchorSweepIds) > 0
+                    for pivotIndex = 0 to array.size(dlBullAnchorSweepIds) - 1
+                        if array.get(dlBullAnchorSweepIds, pivotIndex) == anchorId
+                            array.set(dlBullAnchorSweepStates, pivotIndex, newAnchorState)
+            int updatedAnchorState = array.get(bullishParentAnchorSweepStates, anchorIndex)
+            if updatedAnchorState == 2 or updatedAnchorState == 3 or (anchorAge > maxAnchorSweepAgeBars and updatedAnchorState != 0)
+                array.remove(bullishParentAnchorSweepIds, anchorIndex)
+                array.remove(bullishParentAnchorSweepBars, anchorIndex)
+                array.remove(bullishParentAnchorSweepTops, anchorIndex)
+                array.remove(bullishParentAnchorSweepBottoms, anchorIndex)
+                array.remove(bullishParentAnchorSweepStates, anchorIndex)
+    if array.size(bearishParentAnchorSweepIds) > 0
+        for anchorIndex = array.size(bearishParentAnchorSweepIds) - 1 to 0
+            int anchorId = array.get(bearishParentAnchorSweepIds, anchorIndex)
+            int anchorBar = array.get(bearishParentAnchorSweepBars, anchorIndex)
+            float anchorTop = array.get(bearishParentAnchorSweepTops, anchorIndex)
+            float anchorBottom = array.get(bearishParentAnchorSweepBottoms, anchorIndex)
+            int anchorState = array.get(bearishParentAnchorSweepStates, anchorIndex)
+            int anchorAge = bar_index - anchorBar
+            if anchorState == 0 and bar_index > anchorBar
+                int newAnchorState = high > anchorTop ? 2 : anchorAge > maxSweepZoneLifeBars ? 3 : high >= anchorBottom + (anchorTop - anchorBottom) * sweepMitigationRatio ? 1 : 0
+                if newAnchorState != 0
+                    array.set(bearishParentAnchorSweepStates, anchorIndex, newAnchorState)
+                if (newAnchorState == 2 or newAnchorState == 3) and array.size(dlBearAnchorSweepIds) > 0
+                    for pivotIndex = 0 to array.size(dlBearAnchorSweepIds) - 1
+                        if array.get(dlBearAnchorSweepIds, pivotIndex) == anchorId
+                            array.set(dlBearAnchorSweepStates, pivotIndex, newAnchorState)
+            int updatedAnchorState = array.get(bearishParentAnchorSweepStates, anchorIndex)
+            if updatedAnchorState == 2 or updatedAnchorState == 3 or (anchorAge > maxAnchorSweepAgeBars and updatedAnchorState != 0)
+                array.remove(bearishParentAnchorSweepIds, anchorIndex)
+                array.remove(bearishParentAnchorSweepBars, anchorIndex)
+                array.remove(bearishParentAnchorSweepTops, anchorIndex)
+                array.remove(bearishParentAnchorSweepBottoms, anchorIndex)
+                array.remove(bearishParentAnchorSweepStates, anchorIndex)
+
 // Projection source ledgers are processed only on confirmed host bars. This avoids
 // committing provisional intrabar state during realtime rollback; feed revisions
 // across reloads remain possible and are documented separately.
@@ -3462,15 +3394,41 @@ if oneNewPivot
     int newType = not na(pHigh) ? 1 : -1
     float newPrice = not na(pHigh) ? pHigh : pLow
     int newBar = bar_index - pivotLength
+    int newBullParentAnchorId = na
+    int newBearParentAnchorId = na
+    int newBullParentAnchorState = na
+    int newBearParentAnchorState = na
+    if newType == -1 and array.size(bullishParentAnchorSweepIds) > 0
+        for anchorIndex = array.size(bullishParentAnchorSweepIds) - 1 to 0
+            int candidateBar = array.get(bullishParentAnchorSweepBars, anchorIndex)
+            int candidateState = array.get(bullishParentAnchorSweepStates, anchorIndex)
+            if na(newBullParentAnchorId) and candidateBar <= newBar and newBar - candidateBar <= maxAnchorSweepAgeBars and (candidateState == 0 or candidateState == 1)
+                newBullParentAnchorId := array.get(bullishParentAnchorSweepIds, anchorIndex)
+                newBullParentAnchorState := candidateState
+    if newType == 1 and array.size(bearishParentAnchorSweepIds) > 0
+        for anchorIndex = array.size(bearishParentAnchorSweepIds) - 1 to 0
+            int candidateBar = array.get(bearishParentAnchorSweepBars, anchorIndex)
+            int candidateState = array.get(bearishParentAnchorSweepStates, anchorIndex)
+            if na(newBearParentAnchorId) and candidateBar <= newBar and newBar - candidateBar <= maxAnchorSweepAgeBars and (candidateState == 0 or candidateState == 1)
+                newBearParentAnchorId := array.get(bearishParentAnchorSweepIds, anchorIndex)
+                newBearParentAnchorState := candidateState
     array.push(dlTypes, newType)
     array.push(dlPrices, newPrice)
     array.push(dlBars, newBar)
+    array.push(dlBullAnchorSweepIds, newBullParentAnchorId)
+    array.push(dlBullAnchorSweepStates, newBullParentAnchorState)
+    array.push(dlBearAnchorSweepIds, newBearParentAnchorId)
+    array.push(dlBearAnchorSweepStates, newBearParentAnchorState)
     int _velaTrimCount27 = math.max(array.size(dlTypes) - (maxPivotMemory), 0)
     if _velaTrimCount27 > 0
         for _velaTrimIndex27 = 0 to _velaTrimCount27 - 1
             array.shift(dlTypes)
             array.shift(dlPrices)
             array.shift(dlBars)
+            array.shift(dlBullAnchorSweepIds)
+            array.shift(dlBullAnchorSweepStates)
+            array.shift(dlBearAnchorSweepIds)
+            array.shift(dlBearAnchorSweepStates)
     int n = array.size(dlTypes)
     if n >= 4
         int t0 = array.get(dlTypes, n - 4)
@@ -3491,26 +3449,14 @@ if oneNewPivot
         // The parent pattern must begin at/after a sweep of intermediate- or
         // long-term sell-side liquidity for bullish setups, or buy-side liquidity
         // for bearish setups. Newest eligible raid is used; array indices are not stored.
-        int bullishAnchorSweepId = na
-        int bearishAnchorSweepId = na
-        if array.size(actionableSweepIds) > 0
-            for sweepIndex = array.size(actionableSweepIds) - 1 to 0 by -1
-                int candidateSweepId = array.get(actionableSweepIds, sweepIndex)
-                string candidateSweepKind = array.get(actionableSweepSourceKinds, sweepIndex)
-                int candidateSweepDirection = array.get(actionableSweepDirections, sweepIndex)
-                int candidateSweepBar = array.get(actionableSweepCreatedBars, sweepIndex)
-                int candidateSweepState = array.get(actionableSweepStates, sweepIndex)
-                bool candidateSweepFresh = b0 >= candidateSweepBar and b0 - candidateSweepBar <= maxAnchorSweepAgeBars and candidateSweepState != 2 and candidateSweepState != 3
-                bool bullishIntermediateLow = candidateSweepKind == "PDL" or (str.contains(candidateSweepKind, "Intermediate") and str.contains(candidateSweepKind, "Low"))
-                bool bearishIntermediateHigh = candidateSweepKind == "PDH" or (str.contains(candidateSweepKind, "Intermediate") and str.contains(candidateSweepKind, "High"))
-                bool bullishLongTermLow = candidateSweepKind == "PWL" or candidateSweepKind == "PML" or candidateSweepKind == "52WL" or (str.contains(candidateSweepKind, "Long-term") and str.contains(candidateSweepKind, "Low"))
-                bool bearishLongTermHigh = candidateSweepKind == "PWH" or candidateSweepKind == "PMH" or candidateSweepKind == "52WH" or (str.contains(candidateSweepKind, "Long-term") and str.contains(candidateSweepKind, "High"))
-                bool bullishTermLow = bullishIntermediateLow or bullishLongTermLow
-                bool bearishTermHigh = bearishIntermediateHigh or bearishLongTermHigh
-                if na(bullishAnchorSweepId) and bullishTermLow and candidateSweepDirection == 1 and candidateSweepFresh
-                    bullishAnchorSweepId := candidateSweepId
-                if na(bearishAnchorSweepId) and bearishTermHigh and candidateSweepDirection == -1 and candidateSweepFresh
-                    bearishAnchorSweepId := candidateSweepId
+        // The first pivot carries the latest qualifying sweep that existed at its own bar;
+        // the ledger is independent of the capped drawing-zone store.
+        int bullishAnchorSweepId = array.get(dlBullAnchorSweepIds, n - 4)
+        int bearishAnchorSweepId = array.get(dlBearAnchorSweepIds, n - 4)
+        int bullishAnchorSweepState = array.get(dlBullAnchorSweepStates, n - 4)
+        int bearishAnchorSweepState = array.get(dlBearAnchorSweepStates, n - 4)
+        bool bullishAnchorSweepValid = not na(bullishAnchorSweepId) and bullishAnchorSweepState != 2 and bullishAnchorSweepState != 3
+        bool bearishAnchorSweepValid = not na(bearishAnchorSweepId) and bearishAnchorSweepState != 2 and bearishAnchorSweepState != 3
 
         [bullFirstLegHasFvg, bullFirstLegHasDisplacement] = f_first_leg_momentum(b0, b1, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
         [bearFirstLegHasFvg, bearFirstLegHasDisplacement] = f_first_leg_momentum(b0, b1, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
@@ -3525,38 +3471,16 @@ if oneNewPivot
         [bullSecondObOriginBar, bullSecondObTop, bullSecondObBottom] = f_find_first_leg_origin_ob(b2, b3, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
         [bearSecondObOriginBar, bearSecondObTop, bearSecondObBottom] = f_find_first_leg_origin_ob(b2, b3, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
 
-        bool bullBreakInFirstLeg = false
-        bool bullBreakInSecondLeg = false
-        bool bearBreakInFirstLeg = false
-        bool bearBreakInSecondLeg = false
-        if array.size(bullBreakBars) > 0
-            for breakIndex = 0 to array.size(bullBreakBars) - 1
-                int breakBar = array.get(bullBreakBars, breakIndex)
-                if breakBar >= b0 and breakBar <= b1
-                    bullBreakInFirstLeg := true
-                if breakBar >= b2 and breakBar <= b3
-                    bullBreakInSecondLeg := true
-        if array.size(bearBreakBars) > 0
-            for breakIndex = 0 to array.size(bearBreakBars) - 1
-                int breakBar = array.get(bearBreakBars, breakIndex)
-                if breakBar >= b0 and breakBar <= b1
-                    bearBreakInFirstLeg := true
-                if breakBar >= b2 and breakBar <= b3
-                    bearBreakInSecondLeg := true
-        if array.size(internalBullBreakBars) > 0
-            for breakIndex = 0 to array.size(internalBullBreakBars) - 1
-                int breakBar = array.get(internalBullBreakBars, breakIndex)
-                if breakBar >= b0 and breakBar <= b1
-                    bullBreakInFirstLeg := true
-                if breakBar >= b2 and breakBar <= b3
-                    bullBreakInSecondLeg := true
-        if array.size(internalBearBreakBars) > 0
-            for breakIndex = 0 to array.size(internalBearBreakBars) - 1
-                int breakBar = array.get(internalBearBreakBars, breakIndex)
-                if breakBar >= b0 and breakBar <= b1
-                    bearBreakInFirstLeg := true
-                if breakBar >= b2 and breakBar <= b3
-                    bearBreakInSecondLeg := true
+        int firstLegEndOffset = bar_index - b1
+        int secondLegEndOffset = bar_index - b3
+        int bullBosAgeAtFirstLegEnd = firstLegEndOffset >= 0 and firstLegEndOffset <= 4999 ? barsSinceBullishParentBos[firstLegEndOffset] : na
+        int bullBosAgeAtSecondLegEnd = secondLegEndOffset >= 0 and secondLegEndOffset <= 4999 ? barsSinceBullishParentBos[secondLegEndOffset] : na
+        int bearBosAgeAtFirstLegEnd = firstLegEndOffset >= 0 and firstLegEndOffset <= 4999 ? barsSinceBearishParentBos[firstLegEndOffset] : na
+        int bearBosAgeAtSecondLegEnd = secondLegEndOffset >= 0 and secondLegEndOffset <= 4999 ? barsSinceBearishParentBos[secondLegEndOffset] : na
+        bool bullBreakInFirstLeg = not na(bullBosAgeAtFirstLegEnd) and bullBosAgeAtFirstLegEnd <= b1 - b0
+        bool bullBreakInSecondLeg = not na(bullBosAgeAtSecondLegEnd) and bullBosAgeAtSecondLegEnd <= b3 - b2
+        bool bearBreakInFirstLeg = not na(bearBosAgeAtFirstLegEnd) and bearBosAgeAtFirstLegEnd <= b1 - b0
+        bool bearBreakInSecondLeg = not na(bearBosAgeAtSecondLegEnd) and bearBosAgeAtSecondLegEnd <= b3 - b2
         bool bullBreakInEitherLeg = bullBreakInFirstLeg or bullBreakInSecondLeg
         bool bearBreakInEitherLeg = bearBreakInFirstLeg or bearBreakInSecondLeg
 
@@ -3578,10 +3502,10 @@ if oneNewPivot
 
         bool optionAEnabled = setupQualificationPath != "Option B only"
         bool optionBEnabled = setupQualificationPath != "Option A only"
-        bool bullOptionAQualified = optionAEnabled and bullishSequence and not na(bullishAnchorSweepId) and bullFirstLegMomentumOk and not na(bullEntryObOriginBar) and bullBreakInEitherLeg
-        bool bearOptionAQualified = optionAEnabled and bearishSequence and not na(bearishAnchorSweepId) and bearFirstLegMomentumOk and not na(bearEntryObOriginBar) and bearBreakInEitherLeg
-        bool bullOptionBQualified = optionBEnabled and bullishSequence and not na(bullishAnchorSweepId) and not bullFirstLegMomentumOk and not bullBreakInFirstLeg and bullBreakInSecondLeg and bullSecondLegMomentumOk and not na(bullSecondObOriginBar) and bullSecondLegProtected
-        bool bearOptionBQualified = optionBEnabled and bearishSequence and not na(bearishAnchorSweepId) and not bearFirstLegMomentumOk and not bearBreakInFirstLeg and bearBreakInSecondLeg and bearSecondLegMomentumOk and not na(bearSecondObOriginBar) and bearSecondLegProtected
+        bool bullOptionAQualified = optionAEnabled and bullishSequence and bullishAnchorSweepValid and bullFirstLegMomentumOk and not na(bullEntryObOriginBar) and bullBreakInEitherLeg
+        bool bearOptionAQualified = optionAEnabled and bearishSequence and bearishAnchorSweepValid and bearFirstLegMomentumOk and not na(bearEntryObOriginBar) and bearBreakInEitherLeg
+        bool bullOptionBQualified = optionBEnabled and bullishSequence and bullishAnchorSweepValid and not bullFirstLegMomentumOk and not bullBreakInFirstLeg and bullBreakInSecondLeg and bullSecondLegMomentumOk and not na(bullSecondObOriginBar) and bullSecondLegProtected
+        bool bearOptionBQualified = optionBEnabled and bearishSequence and bearishAnchorSweepValid and not bearFirstLegMomentumOk and not bearBreakInFirstLeg and bearBreakInSecondLeg and bearSecondLegMomentumOk and not na(bearSecondObOriginBar) and bearSecondLegProtected
         bool bullSetupQualifiedRaw = bullOptionAQualified or bullOptionBQualified
         bool bearSetupQualifiedRaw = bearOptionAQualified or bearOptionBQualified
         bool htfBiasConfigurationValid = not enableHtfRegimeFilter or htfBiasIsHigher
@@ -3632,7 +3556,7 @@ if oneNewPivot
             int bullObResolutionBar = na
             if bullEntryObOffset > 0
                 int bullObScanOffset = math.min(bullEntryObOffset - 1, maxFirstLegEntryBlockLifeBars)
-                for obOffset = bullObScanOffset to 0 by -1
+                for obOffset = bullObScanOffset to 0
                     if bullObInitialState == 0
                         bool bullObInvalidated = blockBreakRule == "Wick" ? low[obOffset] < bullChosenObBottom : close[obOffset] < bullChosenObBottom
                         bool bullObTouched = low[obOffset] <= bullChosenObTop and high[obOffset] >= bullChosenObBottom
@@ -3642,7 +3566,7 @@ if oneNewPivot
                         else if bullObTouched
                             bullObInitialState := 1
                             bullObResolutionBar := bar_index - obOffset
-            if bullEntryObOffset > maxFirstLegEntryBlockLifeBars
+            if bullEntryObOffset > maxFirstLegEntryBlockLifeBars and bullObInitialState == 0
                 bullObInitialState := 3
                 bullObResolutionBar := bar_index
             int bullEntryObId = nextFirstLegEntryObId
@@ -3749,7 +3673,7 @@ if oneNewPivot
             int bearObResolutionBar = na
             if bearEntryObOffset > 0
                 int bearObScanOffset = math.min(bearEntryObOffset - 1, maxFirstLegEntryBlockLifeBars)
-                for obOffset = bearObScanOffset to 0 by -1
+                for obOffset = bearObScanOffset to 0
                     if bearObInitialState == 0
                         bool bearObInvalidated = blockBreakRule == "Wick" ? high[obOffset] > bearChosenObTop : close[obOffset] > bearChosenObTop
                         bool bearObTouched = high[obOffset] >= bearChosenObBottom and low[obOffset] <= bearChosenObTop
@@ -3759,7 +3683,7 @@ if oneNewPivot
                         else if bearObTouched
                             bearObInitialState := 1
                             bearObResolutionBar := bar_index - obOffset
-            if bearEntryObOffset > maxFirstLegEntryBlockLifeBars
+            if bearEntryObOffset > maxFirstLegEntryBlockLifeBars and bearObInitialState == 0
                 bearObInitialState := 3
                 bearObResolutionBar := bar_index
             int bearEntryObId = nextFirstLegEntryObId
@@ -3838,7 +3762,7 @@ if oneNewPivot
 // First-leg origin order blocks remain active until a price return, far-boundary
 // invalidation or expiry. The source sweep ID is retained independently.
 if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
-    for entryObIndex = array.size(firstLegEntryObBoxes) - 1 to 0 by -1
+    for entryObIndex = array.size(firstLegEntryObBoxes) - 1 to 0
         int entryObState = array.get(firstLegEntryObStates, entryObIndex)
         int entryObId = array.get(firstLegEntryObIds, entryObIndex)
         int entryObLegNumber = array.get(firstLegEntryObLegNumbers, entryObIndex)
@@ -3869,7 +3793,16 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
             bool optionBProtectedBroken = entryObLegNumber == 2 and not na(entryObProtectedExtreme) and (entryObDirection == 1 ? low < entryObProtectedExtreme : high > entryObProtectedExtreme)
             bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? low < entryObBottom : close < entryObBottom) : (blockBreakRule == "Wick" ? high > entryObTop : close > entryObTop)
             bool entryObTouched = low <= entryObTop and high >= entryObBottom
-            if optionBProtectedBroken
+            if entryObExpired
+                // After its configured lifetime the block is no longer eligible for a late retest or invalidation event.
+                array.set(firstLegEntryObStates, entryObIndex, 3)
+                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
+                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                firstLegEntryObExpired := true
+                if showDoubleLegs
+                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · expired without a timely retest · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+            else if optionBProtectedBroken
                 array.set(firstLegEntryObStates, entryObIndex, 2)
                 array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
                 box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
@@ -3898,14 +3831,6 @@ if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
                 mitigationPendingOverflow := mitigationPendingOverflow or entryObQueueOverflow
                 if showDoubleLegs
                     f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
-            else if entryObExpired
-                array.set(firstLegEntryObStates, entryObIndex, 3)
-                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
-                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
-                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
-                firstLegEntryObExpired := true
-                if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · expired · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
 
 // Each slot runs the shared engine with its own persistent state.
 f_process_entry_scanner(entryScanner1, entryTimeframeValid1, entryLowerTimeframe1, 1, entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr)
@@ -3933,7 +3858,7 @@ if barstate.isfirst
 // confirmation and cannot be used as post-association mitigation evidence.
 bool ltfProjectedFvgMitigated = false
 if barstate.isconfirmed and array.size(ltfProjectedFvgBoxes) > 0
-    for projectedIndex = array.size(ltfProjectedFvgBoxes) - 1 to 0 by -1
+    for projectedIndex = array.size(ltfProjectedFvgBoxes) - 1 to 0
         int projectedCreatedBar = array.get(ltfProjectedFvgCreatedBars, projectedIndex)
         int projectedDirection = array.get(ltfProjectedFvgDirections, projectedIndex)
         float projectedMidpoint = array.get(ltfProjectedFvgMidpoints, projectedIndex)
@@ -3969,7 +3894,7 @@ bool firstLegFvgMitigated = false
 // Active first-leg FVG zones remain visible until 50% mitigation. Delete in reverse
 // index order so array removals do not shift entries that are still to be checked.
 if barstate.isconfirmed and array.size(firstLegFvgBoxes) > 0
-    for zoneIndex = array.size(firstLegFvgBoxes) - 1 to 0 by -1
+    for zoneIndex = array.size(firstLegFvgBoxes) - 1 to 0
         float midpoint = array.get(firstLegFvgMidpoints, zoneIndex)
         int direction = array.get(firstLegFvgDirections, zoneIndex)
         int targetFvgId = array.get(firstLegFvgIds, zoneIndex)
@@ -3991,7 +3916,7 @@ if barstate.isconfirmed and array.size(firstLegFvgBoxes) > 0
 
 // Option B second-leg FVGs use independent IDs and lifecycle arrays.
 if barstate.isconfirmed and array.size(secondLegFvgBoxes) > 0
-    for secondZoneIndex = array.size(secondLegFvgBoxes) - 1 to 0 by -1
+    for secondZoneIndex = array.size(secondLegFvgBoxes) - 1 to 0
         float secondMidpoint = array.get(secondLegFvgMidpoints, secondZoneIndex)
         int secondDirection = array.get(secondLegFvgDirections, secondZoneIndex)
         int secondZoneId = array.get(secondLegFvgIds, secondZoneIndex)

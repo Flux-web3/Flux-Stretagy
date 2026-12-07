@@ -139,9 +139,9 @@ The branch `fix/cross-runtime-pine-compatibility` makes the canonical source mor
 - The 29 Pine `while` loops are replaced by bounded `for` loops with equivalent array trimming and bounded binary-search behaviour.
 - The six lower-timeframe tuple requests cast `time` and `time_close` to integer values.
 - Three HTF bias requests are top-level calls; disabled or invalid slots use neutral chart-timeframe fallbacks and remain excluded by the existing validity gates.
-- 195 persistent arrays and three scanner UDTs are allocated once on the first chart bar.
+- 161 persistent arrays and three scanner UDTs are allocated once on the first chart bar.
 
-The generated Vela export is 186,450 characters, below the reported 200,000-character limit. The readable canonical source is 316,120 characters and must not be pasted into Vela. Use the generated `pine/liquidity_structure_engine_vela.pine` export there.
+The generated Vela export is 185,526 characters, below the reported 200,000-character limit. The readable canonical source is 318,279 characters and must not be pasted into Vela. Use the generated `pine/liquidity_structure_engine_vela.pine` export there.
 
 Automated PineTS smoke testing is a compatibility check only. TradingView Pine Editor compilation and Vela save/run/chart inspection remain separate acceptance gates.
 

@@ -38,7 +38,7 @@ class PineTsCompatibilityTests(unittest.TestCase):
         )
         declared = {name: element_type for element_type, name in declarations}
         initialized = {name: element_type for name, element_type in initializers}
-        self.assertEqual(len(declared), 195)
+        self.assertEqual(len(declared), 161)
         self.assertEqual(declared, initialized)
         self.assertEqual(
             count_first_bar_array_init_blocks(self.masked),
@@ -94,7 +94,7 @@ class PineTsCompatibilityTests(unittest.TestCase):
         self.assertEqual(count_calls(self.masked, r"\balert\s*\("), 6)
         self.assertEqual(count_calls(self.masked, r"\brequest\.security\s*\("), 14)
         self.assertEqual(count_calls(self.masked, r"\brequest\.security_lower_tf\s*\("), 6)
-        self.assertEqual(count_calls(self.masked, r"\binput\.(?:bool|color|float|int|price|session|string|timeframe)\s*\("), 194)
+        self.assertEqual(count_calls(self.masked, r"\binput\.(?:bool|color|float|int|price|session|string|timeframe)\s*\("), 181)
 
     def test_strategy_rule_engines_remain_present(self):
         required = (

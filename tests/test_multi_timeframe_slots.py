@@ -242,9 +242,11 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
             self.assertIn(f'trackHtf{slot}Liquidity = input.bool(', source)
             self.assertIn(f'trackHtf{slot}Structure = input.bool(', source)
             self.assertIn(f'trackHtf{slot}Fvgs = input.bool(', source)
-            self.assertIn(f'HtfContext htf{slot}Data = request.security(', source)
+            self.assertIn(f'HtfContext htf{slot}Raw = request.security(', source)
+            # PineTS returns na for a same-timeframe UDT request; a field-wise na object is substituted.
+            self.assertIn(f'HtfContext htf{slot}Data = na(htf{slot}Raw) ? HtfContext.new() : htf{slot}Raw', source)
             self.assertIn(f'lastHtf{slot}FvgCreatedTime', source)
-        self.assertEqual(source.count("HtfContext htf"), 3)
+        self.assertEqual(len(re.findall(r"HtfContext htf\dRaw = request\.security\(", source)), 3)
 
     def test_three_ltf_projection_streams_keep_independent_ledgers(self):
         source = self._source()

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from scripts.build_vela_compact import MAX_CHARS, OUTPUT, SOURCE, minify
+from scripts.build_vela_compact import MAX_CHARS, OUTPUT, SOURCE, TRADINGVIEW_OUTPUT, minify
 
 
 class VelaCompactBuildTests(unittest.TestCase):
@@ -43,6 +43,14 @@ class VelaCompactBuildTests(unittest.TestCase):
         compact = minify(source)
         self.assertLessEqual(len(compact), MAX_CHARS)
         self.assertEqual(OUTPUT.read_text(encoding="utf-8"), compact)
+
+
+    def test_tradingview_script_is_verbatim_canonical_source(self):
+        # TradingView limits compiled tokens, not identifier length: keep it readable.
+        self.assertEqual(
+            TRADINGVIEW_OUTPUT.read_text(encoding="utf-8"),
+            SOURCE.read_text(encoding="utf-8"),
+        )
 
 
 if __name__ == "__main__":

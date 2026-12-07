@@ -236,7 +236,7 @@ Refactor the three LTF entry scanners to use one shared `f_process_entry_scanner
 ## ADR-040 — Vela/PineTS cross-runtime compatibility hardening
 
 **Date:** 2026-12-03  
-**Status:** Implemented on `fix/cross-runtime-pine-compatibility`. The branch includes static source guards and an offline PineTS 0.13.1 runtime smoke test. CI and platform results must be recorded separately; TradingView compilation and Vela chart execution are not yet verified.
+**Status:** Implemented on `fix/cross-runtime-pine-compatibility`; amended by ADR-041 (two further PineTS defects, current array/size figures). The branch includes static source guards and an offline PineTS 0.13.1 runtime smoke test. CI and platform results must be recorded separately; TradingView compilation and Vela chart execution are not yet verified.
 
 **Context:** Vela's Pine addon executes Pine Script through PineTS, not TradingView's Pine runtime. PineTS's published language-coverage table currently marks `while` as unsupported. Its open issues also document tuple `request.security_lower_tf()` timestamp handling, repeated evaluation of `var` initializer expressions, and a failure case for `request.security()` calls inside timeframe-dependent `if` blocks. These differences can make a script fail in Vela even when the source is valid Pine v6. References: [Vela scripting engines](https://docs.luxalgo.com/vela/user/scripting-engines), [PineTS language coverage](https://docs.luxalgo.com/developers/pinets/language-coverage), [issue #337](https://github.com/LuxAlgo/PineTS/issues/337), [issue #425](https://github.com/LuxAlgo/PineTS/issues/425), [issue #503](https://github.com/LuxAlgo/PineTS/issues/503).
 
@@ -252,4 +252,32 @@ No Option A/Option B predicate, sweep/BOS/momentum sequence, HTF regime/reversal
 **Build and test rules:** The readable source remains authoritative. Regenerate `pine/liquidity_structure_engine_vela.pine` with `python scripts/build_vela_compact.py`; verify it with `--check`. The export is 186,450 characters (13,550 below the reported 200,000-character Vela limit). The static audit and compatibility regression suite guard the loop count, array initialization, scanner state, timestamp tuple casts, HTF request scope, request footprint and alert footprint. GitHub Actions additionally runs the canonical source on deterministic synthetic data with PineTS 0.13.1.
 
 **Validation boundary:** A successful PineTS smoke test proves only that the tested source executes on that PineTS version and synthetic fixture. It does not prove Vela renderer/addon integration, TradingView compiler acceptance, broker-feed parity, alert delivery, historical/realtime equivalence, non-repainting behaviour or performance across the full chart history. Those remain separate release gates. If a runtime discrepancy appears, fix it without changing strategy rules and restart the complete source, export, regression and platform audit.
+
+## ADR-041 — Branch reconciliation, PineTS runtime defects and two platform deliverables
+
+**Date:** 2026-12-07  
+**Status:** Implemented on `ccr-70b24faf-om38p3`. Static audit, 207 Python tests and offline PineTS 0.13.1 runs pass locally. **TradingView compilation and Vela chart execution are not verified.**
+
+**Context:** The scripts did not run on TradingView or Vela, and fixes were spread across unmerged branches. A branch audit found: `fix/cross-runtime-pine-compatibility` (ADR-040) unmerged; the timestamp-cast branch already contained in it; and `audit/full-pinescript-review` holding lifecycle and retention corrections absent from the three-slot source. Running the ADR-040 source on PineTS 0.13.1 also failed. Two defects were found (they are not in PineTS's published coverage table):
+
+1. A UDT-returning `request.security()` whose requested timeframe equals the chart timeframe (the neutral fallback used for disabled HTF slots) returns `na` in PineTS. Reading a field of that `na` object raises a runtime error.
+2. An explicit negative loop step (`for i = a to b by -1`) is mis-transpiled: the loop increments, giving out-of-bounds indices or non-termination; `0 to 0 by -1` also never ends. An implicit descending loop (`for i = a to b` with `a > b`) works and is equivalent Pine.
+
+A third difference was found while porting: PineTS treats the session end as exclusive in `time_close(timeframe, session, tz)`, so the last chart candle of every session returns `na`; TradingView returns its close.
+
+**Decision:**
+
+1. **Runtime fixes (no rule change):** each HTF context request is read into `htfNRaw`, and `htfNData = na(htfNRaw) ? HtfContext.new() : htfNRaw` supplies an all-`na` object for downstream validity gates. All 20 `by -1` loops became implicit descending loops; each was confirmed guarded so that start ≥ end. A regression test forbids negative explicit steps.
+2. **Ported `audit/full-pinescript-review` corrections**, rewritten for the three-slot UDT scanner, bounded `for` loops and first-bar array allocation:
+   - HTF bias: a same-candle wick-and-reclaim is a sweep and is classified before BOS/CHoCH, so it cannot flip bias or refresh BOS evidence.
+   - Parent BOS: the capped break-bar arrays (`maxBreakMemory`) are replaced by `ta.barssince()` of the swing/internal BOS event sampled at each leg's endpoint (age ≤ leg span ⇔ a BOS inside the leg). This is equivalent without event-count eviction; the dead input is removed.
+   - Parent anchor: a per-direction Intermediate/Long-term sweep ledger independent of the 50-zone drawing cap; each confirmed pivot stores the sweep valid at its own bar, and is marked terminal if that sweep later invalidates or expires. The same class definition as before is used (PDH/PDL intermediate; PW/PM/52W long-term).
+   - Entry OB: retrospective expiry applies only to an unresolved block; in the live lifecycle, expiry takes priority over a late touch or invalidation.
+   - Mitigation source: retrospective post-target invalidation honours `blockBreakRule`; stored pivot history auto-expands to the larger of the equal-pool lookback and origin scan (≤ 5,000).
+   - LTF scanner: fixed 50/200 event caps replaced by age-based eviction (pattern span plus pivot delay; sweeps additionally the sweep-age window); sweep age is measured at p0, not at p3 confirmation.
+   - Sessions: only chart candles fully inside a session are aggregated, with a one-time misalignment label. Containment is computed from the session string (minutes-of-day arithmetic), **not** from `time_close(session)`, because of the PineTS end-boundary difference above.
+3. **Dead code removed** (no behaviour change): 44 never-read slot 2/3 scanner arrays superseded by the `LtfEntryScanner` UDT, empty slot 4/5 remnants, 12 HTF slot 4/5 inputs that appeared in Settings but had no effect, and unused flags. Persistent arrays: 195 → 161 (−44 dead, −4 break-bar, +14 anchor ledger/lineage). Inputs: 194 → 181. Request, alert and drawing footprints are unchanged (14 / 6 / 64 / 6).
+4. **Two deliverables from one source:** `scripts/build_vela_compact.py` writes `pine/liquidity_structure_engine_tradingview.pine` (verbatim canonical source, 318,279 characters) and `pine/liquidity_structure_engine_vela.pine` (minified, 185,526 characters, 14,474 below Vela's reported 200,000-character limit). `--check` fails if either is stale. TradingView's binding size limit is compiled IL tokens (documented as 100,256), which identifier length and comments do not affect, so the TradingView file is not minified. The CI PineTS smoke test now runs both files.
+
+**Consequences and risks:** A setup can now be rejected because its first pivot's anchor sweep later invalidated, where the old code could silently fall back to an older sweep; this follows the audited rule. Session extremes on charts whose bars straddle session boundaries now exclude the straddling candle (previously included). PineTS memory grows by about 3 MB per chart bar, mostly from lower-timeframe requests: 3,000 15-minute bars exhausted 8 GB in a local Node run. On Vela, keep unused LTF slots disabled and load moderate history. The TradingView token count, the reported removal of the 550-local-scope limit (645 block-introducing constructs counted), execution time and object budgets remain unverified until compiled in the Pine Editor.
 

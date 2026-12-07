@@ -24,7 +24,7 @@ EXPECTED_ENTRY_SCANNER_STATES = 3
 EXPECTED_ENTRY_SCANNER_CALLS = 3  # One shared processor call per isolated state.
 EXPECTED_ALERTCONDITION_CALL_SITES = 64
 EXPECTED_DYNAMIC_ALERT_CALL_SITES = 6
-EXPECTED_PERSISTENT_ARRAYS = 195
+EXPECTED_PERSISTENT_ARRAYS = 161
 EXPECTED_FIRST_BAR_ARRAY_INIT_BLOCKS = 4
 EXPECTED_LAZY_SCANNER_STATES = 3
 MAX_PLOT_CALL_SITES = 64
@@ -162,7 +162,7 @@ def main() -> int:
     request_sites = security + lower_tf
     tuple_elements = count_tuple_fields(masked)
     htf_bias_requests = count_calls(masked, r"\bHtfBiasResult\s+htfBiasData\d\s*=\s*request\.security\s*\(")
-    htf_context_requests = count_calls(masked, r"\bHtfContext\s+htf\dData\s*=\s*request\.security\s*\(")
+    htf_context_requests = count_calls(masked, r"\bHtfContext\s+htf\dRaw\s*=\s*request\.security\s*\(")
     entry_ltf_requests = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*entrySlot\d")
     projection_ltf_requests = count_calls(masked, r"request\.security_lower_tf\s*\(\s*syminfo\.tickerid\s*,\s*ltf\dProjectionRequestTimeframe")
     alertconditions = count_calls(masked, r"\balertcondition\s*\(")

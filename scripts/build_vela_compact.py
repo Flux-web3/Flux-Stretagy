@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Build the size-limited Vela export from the readable canonical Pine source.
+"""Build the two platform deliverables from the readable canonical Pine source.
 
-This is a lexical identifier minifier, not a Pine compiler. It preserves
-string literals and the //@version directive, renames declared user symbols,
-and removes comments/blank lines. The canonical source remains authoritative.
+* TradingView: pine/liquidity_structure_engine_tradingview.pine, a verbatim copy
+  of the canonical source. TradingView limits compiled IL tokens, which
+  identifier length and comments do not affect, so it stays readable.
+* Vela: pine/liquidity_structure_engine_vela.pine, the size-limited export.
+  This is a lexical identifier minifier, not a Pine compiler. It preserves
+  string literals and the //@version directive, renames declared user symbols,
+  and removes comments/blank lines.
+
+The canonical source remains authoritative; never edit either output by hand.
 """
 from __future__ import annotations
 
@@ -15,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "pine" / "liquidity_structure_engine.pine"
 OUTPUT = ROOT / "pine" / "liquidity_structure_engine_vela.pine"
+TRADINGVIEW_OUTPUT = ROOT / "pine" / "liquidity_structure_engine_tradingview.pine"
 ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 MAX_CHARS = 200_000
 
@@ -214,21 +221,28 @@ def main() -> int:
         print(f"ERROR: canonical source not found: {SOURCE}", file=sys.stderr)
         return 1
 
-    compact = minify(SOURCE.read_text(encoding="utf-8"))
+    source = SOURCE.read_text(encoding="utf-8")
+    compact = minify(source)
 
     if args.check:
-        if not OUTPUT.is_file():
-            print(f"ERROR: compact export not found: {OUTPUT}", file=sys.stderr)
-            return 1
-        current = OUTPUT.read_text(encoding="utf-8")
-        if current != compact:
-            print("ERROR: Vela export is stale; run python scripts/build_vela_compact.py")
-            return 1
-        print(f"OK: Vela export is current ({len(compact):,} characters).")
+        for path, expected, label in (
+            (OUTPUT, compact, "Vela export"),
+            (TRADINGVIEW_OUTPUT, source, "TradingView script"),
+        ):
+            if not path.is_file():
+                print(f"ERROR: {label} not found: {path}", file=sys.stderr)
+                return 1
+            if path.read_text(encoding="utf-8") != expected:
+                print(f"ERROR: {label} is stale; run python scripts/build_vela_compact.py")
+                return 1
+        print(f"OK: Vela export is current ({len(compact):,} characters; limit {MAX_CHARS:,}).")
+        print(f"OK: TradingView script matches the canonical source ({len(source):,} characters).")
         return 0
 
     OUTPUT.write_text(compact, encoding="utf-8")
+    TRADINGVIEW_OUTPUT.write_text(source, encoding="utf-8")
     print(f"Wrote {OUTPUT.relative_to(ROOT)} ({len(compact):,} characters).")
+    print(f"Wrote {TRADINGVIEW_OUTPUT.relative_to(ROOT)} ({len(source):,} characters).")
     return 0
 
 
