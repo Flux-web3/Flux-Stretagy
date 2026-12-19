@@ -193,10 +193,16 @@ class SyntheticForexProvider extends BaseProvider {
 // The readable canonical source (TradingView deliverable) and the minified Vela
 // export are both executed: Vela runs the export, not the readable source.
 const provider = new SyntheticForexProvider();
-for (const file of [
-  "liquidity_structure_engine.pine",
-  "liquidity_structure_engine_vela.pine",
-]) {
+const compactOnly = process.argv.includes("--compact-only");
+const smokeFiles = compactOnly
+  ? ["liquidity_structure_engine_vela.pine"]
+  : ["liquidity_structure_engine.pine", "liquidity_structure_engine_vela.pine"];
+
+if (compactOnly) {
+  console.log("MODE: compact VELA export only (PineTS 0.14.0 source-size ceiling).");
+}
+
+for (const file of smokeFiles) {
   const source = await readFile(new URL(`../pine/${file}`, import.meta.url), "utf8");
   assert.ok(source.startsWith("//@version=6\n"), `${file} must target Pine v6`);
 
