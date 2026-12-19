@@ -2211,56 +2211,71 @@ if barstate.isconfirmed and not na(pLow)
     bullBlockCreatedForHigh := false
 
 bool oneMitigationSourcePivot = barstate.isconfirmed and ((not na(pHigh) and na(pLow)) or (not na(pLow) and na(pHigh)))
-if oneMitigationSourcePivot
-    int sourcePivotType = not na(pHigh) ? 1 : -1
-    array.push(mitigationPivotTypes, sourcePivotType)
-    array.push(mitigationPivotBars, bar_index - pivotLength)
-    array.push(mitigationPivotTops, high[pivotLength])
-    array.push(mitigationPivotBottoms, low[pivotLength])
-    int _velaTrimCount24 = math.max(array.size(mitigationPivotTypes) - (effectiveMitigationPivotHistory), 0)
-    if _velaTrimCount24 > 0
-        for _velaTrimIndex24 = 0 to _velaTrimCount24 - 1
-            array.shift(mitigationPivotTypes)
-            array.shift(mitigationPivotBars)
-            array.shift(mitigationPivotTops)
-            array.shift(mitigationPivotBottoms)
-    // Equal pools are derived only from confirmed pivots. Tolerance and the
-    // term-classification chosen by the user determine whether they are contextual
-    // or eligible intermediate/long-term parent liquidity.
-    float equalPivotTolerance = equalLiquidityToleranceMode == "ATR fraction" ? engineAtr14[pivotLength] * equalLiquidityAtrFraction : syminfo.mintick * equalLiquidityTicks
-    int currentPivotBar = bar_index - pivotLength
-    float currentPivotPrice = sourcePivotType == 1 ? pHigh : pLow
-    int matchingPriorPivotIndex = -1
-    if trackEqualHighLowPools and array.size(mitigationPivotTypes) > 1 and not na(equalPivotTolerance)
-        for priorPivotIndex = array.size(mitigationPivotTypes) - 2 to 0
-            if matchingPriorPivotIndex == -1
-                int priorPivotType = array.get(mitigationPivotTypes, priorPivotIndex)
-                int priorPivotBar = array.get(mitigationPivotBars, priorPivotIndex)
-                float priorPivotPrice = priorPivotType == 1 ? array.get(mitigationPivotTops, priorPivotIndex) : array.get(mitigationPivotBottoms, priorPivotIndex)
-                bool priorPivotInLookback = currentPivotBar > priorPivotBar and currentPivotBar - priorPivotBar <= equalLiquidityLookbackBars
-                bool sameSidePivot = priorPivotType == sourcePivotType
-                bool withinEqualTolerance = math.abs(currentPivotPrice - priorPivotPrice) <= equalPivotTolerance
-                if sameSidePivot and priorPivotInLookback and withinEqualTolerance
-                    matchingPriorPivotIndex := priorPivotIndex
-    if matchingPriorPivotIndex >= 0
-        float matchingPriorPrice = sourcePivotType == 1 ? array.get(mitigationPivotTops, matchingPriorPivotIndex) : array.get(mitigationPivotBottoms, matchingPriorPivotIndex)
-        float equalPoolPrice = (currentPivotPrice + matchingPriorPrice) / 2.0
-        string equalClassPrefix = equalLiquidityClass == "Context only" ? "" : equalLiquidityClass + " "
-        string equalPoolKind = equalClassPrefix + (sourcePivotType == 1 ? "Equal High" : "Equal Low")
-        bool equalPoolAlreadyTracked = false
-        if array.size(liquidityLevelIds) > 0
-            for existingLevelIndex = 0 to array.size(liquidityLevelIds) - 1
-                string existingLevelKind = array.get(liquidityLevelKinds, existingLevelIndex)
-                bool samePoolType = existingLevelKind == equalPoolKind
-                bool existingActive = array.get(liquidityLevelStates, existingLevelIndex) == 0
-                bool samePoolPrice = math.abs(array.get(liquidityLevelPrices, existingLevelIndex) - equalPoolPrice) <= equalPivotTolerance
-                if samePoolType and existingActive and samePoolPrice
-                    equalPoolAlreadyTracked := true
-        if not equalPoolAlreadyTracked
-            color equalPoolColor = sourcePivotType == 1 ? bearColor : bullColor
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index - pivotLength, equalPoolPrice, sourcePivotType, equalPoolKind, equalPoolColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-            equalLiquidityPoolCreated := true
+f_process_equal_liquidity_pools(int initial_nextLiquidityLevelId, bool initial_equalLiquidityPoolCreated) =>
+    int equalPoolOut_nextLiquidityLevelId = initial_nextLiquidityLevelId
+    bool equalPoolOut_equalLiquidityPoolCreated = initial_equalLiquidityPoolCreated
+    if oneMitigationSourcePivot
+        int sourcePivotType = not na(pHigh) ? 1 : -1
+        array.push(mitigationPivotTypes, sourcePivotType)
+        array.push(mitigationPivotBars, bar_index - pivotLength)
+        array.push(mitigationPivotTops, high[pivotLength])
+        array.push(mitigationPivotBottoms, low[pivotLength])
+        int _velaTrimCount24 = math.max(array.size(mitigationPivotTypes) - (effectiveMitigationPivotHistory), 0)
+        if _velaTrimCount24 > 0
+            for _velaTrimIndex24 = 0 to _velaTrimCount24 - 1
+                array.shift(mitigationPivotTypes)
+                array.shift(mitigationPivotBars)
+                array.shift(mitigationPivotTops)
+                array.shift(mitigationPivotBottoms)
+        // Equal pools are derived only from confirmed pivots. Tolerance and the
+        // term-classification chosen by the user determine whether they are contextual
+        // or eligible intermediate/long-term parent liquidity.
+        float equalPivotTolerance = equalLiquidityToleranceMode == "ATR fraction" ? engineAtr14[pivotLength] * equalLiquidityAtrFraction : syminfo.mintick * equalLiquidityTicks
+        int currentPivotBar = bar_index - pivotLength
+        float currentPivotPrice = sourcePivotType == 1 ? pHigh : pLow
+        int matchingPriorPivotIndex = -1
+        if trackEqualHighLowPools and array.size(mitigationPivotTypes) > 1 and not na(equalPivotTolerance)
+            for priorPivotIndex = array.size(mitigationPivotTypes) - 2 to 0
+                if matchingPriorPivotIndex == -1
+                    int priorPivotType = array.get(mitigationPivotTypes, priorPivotIndex)
+                    int priorPivotBar = array.get(mitigationPivotBars, priorPivotIndex)
+                    float priorPivotPrice = priorPivotType == 1 ? array.get(mitigationPivotTops, priorPivotIndex) : array.get(mitigationPivotBottoms, priorPivotIndex)
+                    bool priorPivotInLookback = currentPivotBar > priorPivotBar and currentPivotBar - priorPivotBar <= equalLiquidityLookbackBars
+                    bool sameSidePivot = priorPivotType == sourcePivotType
+                    bool withinEqualTolerance = math.abs(currentPivotPrice - priorPivotPrice) <= equalPivotTolerance
+                    if sameSidePivot and priorPivotInLookback and withinEqualTolerance
+                        matchingPriorPivotIndex := priorPivotIndex
+        if matchingPriorPivotIndex >= 0
+            float matchingPriorPrice = sourcePivotType == 1 ? array.get(mitigationPivotTops, matchingPriorPivotIndex) : array.get(mitigationPivotBottoms, matchingPriorPivotIndex)
+            float equalPoolPrice = (currentPivotPrice + matchingPriorPrice) / 2.0
+            string equalClassPrefix = equalLiquidityClass == "Context only" ? "" : equalLiquidityClass + " "
+            string equalPoolKind = equalClassPrefix + (sourcePivotType == 1 ? "Equal High" : "Equal Low")
+            bool equalPoolAlreadyTracked = false
+            if array.size(liquidityLevelIds) > 0
+                for existingLevelIndex = 0 to array.size(liquidityLevelIds) - 1
+                    string existingLevelKind = array.get(liquidityLevelKinds, existingLevelIndex)
+                    bool samePoolType = existingLevelKind == equalPoolKind
+                    bool existingActive = array.get(liquidityLevelStates, existingLevelIndex) == 0
+                    bool samePoolPrice = math.abs(array.get(liquidityLevelPrices, existingLevelIndex) - equalPoolPrice) <= equalPivotTolerance
+                    if samePoolType and existingActive and samePoolPrice
+                        equalPoolAlreadyTracked := true
+            if not equalPoolAlreadyTracked
+                color equalPoolColor = sourcePivotType == 1 ? bearColor : bullColor
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, equalPoolOut_nextLiquidityLevelId, bar_index - pivotLength, equalPoolPrice, sourcePivotType, equalPoolKind, equalPoolColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                equalPoolOut_nextLiquidityLevelId += 1
+                equalPoolOut_equalLiquidityPoolCreated := true
+
+    [equalPoolOut_nextLiquidityLevelId, equalPoolOut_equalLiquidityPoolCreated]
+
+[
+    equalPoolNext_nextLiquidityLevelId,
+    equalPoolNext_equalLiquidityPoolCreated
+] = f_process_equal_liquidity_pools(
+    nextLiquidityLevelId,
+    equalLiquidityPoolCreated
+)
+nextLiquidityLevelId := equalPoolNext_nextLiquidityLevelId
+equalLiquidityPoolCreated := equalPoolNext_equalLiquidityPoolCreated
 
 // Project only the latest confirmed pivot from each selected higher timeframe.
 // A pivot is registered once by its originating HTF timestamp. The request helper
@@ -2880,60 +2895,87 @@ actionableSweepOverflow := liquidityLifecycleNext_actionableSweepOverflow
 liquidityCloseBreakout := liquidityLifecycleNext_liquidityCloseBreakout
 liquidityWickBreakHold := liquidityLifecycleNext_liquidityWickBreakHold
 
-if barstate.isconfirmed and array.size(actionableSweepBoxes) > 0
-    for sweepIndex = array.size(actionableSweepBoxes) - 1 to 0
-        int sweepId = array.get(actionableSweepIds, sweepIndex)
-        int sourceLevelId = array.get(actionableSweepSourceIds, sweepIndex)
-        string sourceLevelKind = array.get(actionableSweepSourceKinds, sweepIndex)
-        int sweepDirection = array.get(actionableSweepDirections, sweepIndex)
-        float sweepTop = array.get(actionableSweepTops, sweepIndex)
-        float sweepBottom = array.get(actionableSweepBottoms, sweepIndex)
-        int sweepCreatedBar = array.get(actionableSweepCreatedBars, sweepIndex)
-        int sweepState = array.get(actionableSweepStates, sweepIndex)
-        if sweepState == 0 and bar_index > sweepCreatedBar
-            int sweepAge = bar_index - sweepCreatedBar
-            bool sweepInvalidated = sweepDirection == 1 ? low < sweepBottom : high > sweepTop
-            bool sweepExpired = sweepAge > maxSweepZoneLifeBars
-            float sweepHeight = sweepTop - sweepBottom
-            float sweepMitigationPrice = sweepDirection == 1 ? sweepTop - sweepHeight * sweepMitigationRatio : sweepBottom + sweepHeight * sweepMitigationRatio
-            bool sweepMitigated = sweepDirection == 1 ? low <= sweepMitigationPrice : high >= sweepMitigationPrice
-            bool directionalDisplacement = liquidityCandleBody >= liquidityAtr * displacementAtrMultiple and liquidityCandleBody / liquidityCandleRange >= displacementBodyShare and (sweepDirection == 1 ? close > open : close < open)
-            bool matchingStructureBos = sweepDirection == 1 ? bullishStructureBosNow : bearishStructureBosNow
-            if not array.get(actionableSweepFollowThroughDone, sweepIndex)
-                if sweepAge <= maxSweepFollowThroughBars and (directionalDisplacement or matchingStructureBos)
-                    array.set(actionableSweepFollowThroughDone, sweepIndex, true)
-                    liquiditySweepFollowThrough := true
-                else if sweepAge > maxSweepFollowThroughBars
-                    array.set(actionableSweepFollowThroughDone, sweepIndex, true)
-            if sweepInvalidated
-                array.set(actionableSweepStates, sweepIndex, 2)
-                box sweepBox = array.get(actionableSweepBoxes, sweepIndex)
-                if not na(sweepBox)
-                    box.set_extend(sweepBox, extend.none)
-                    box.set_right(sweepBox, bar_index)
-                actionableSweepInvalidated := true
-                if showLiquidityLabels
-                    f_add_label(bar_index, sweepDirection == 1 ? sweepBottom : sweepTop, "Sweep zone #" + str.tostring(sweepId) + " · invalidated · source " + sourceLevelKind + " #" + str.tostring(sourceLevelId), sweepDirection == 1, false)
-            else if sweepExpired
-                array.set(actionableSweepStates, sweepIndex, 3)
-                box sweepBox = array.get(actionableSweepBoxes, sweepIndex)
-                if not na(sweepBox)
-                    box.set_extend(sweepBox, extend.none)
-                    box.set_right(sweepBox, bar_index)
-                actionableSweepExpired := true
-                if showLiquidityLabels
-                    f_add_label(bar_index, sweepDirection == 1 ? sweepBottom : sweepTop, "Sweep zone #" + str.tostring(sweepId) + " · expired · source " + sourceLevelKind + " #" + str.tostring(sourceLevelId), sweepDirection == 1, false)
-            else if sweepMitigated
-                array.set(actionableSweepStates, sweepIndex, 1)
-                box sweepBox = array.get(actionableSweepBoxes, sweepIndex)
-                if not na(sweepBox)
-                    box.set_extend(sweepBox, extend.none)
-                    box.set_right(sweepBox, bar_index)
-                actionableSweepMitigated := true
-                bool sweepQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, sweepId, "Sweep", na, sweepCreatedBar, bar_index, -sweepDirection, maxPendingMitigationTargets)
-                mitigationPendingOverflow := mitigationPendingOverflow or sweepQueueOverflow
-                if showLiquidityLabels
-                    f_add_label(bar_index, sweepMitigationPrice, "Sweep zone #" + str.tostring(sweepId) + " · mitigated · source " + sourceLevelKind + " #" + str.tostring(sourceLevelId), sweepDirection == 1, false)
+f_process_actionable_sweep_lifecycle(bool initial_liquiditySweepFollowThrough, bool initial_actionableSweepInvalidated, bool initial_actionableSweepExpired, bool initial_actionableSweepMitigated, bool initial_mitigationPendingOverflow) =>
+    bool sweepLifecycleOut_liquiditySweepFollowThrough = initial_liquiditySweepFollowThrough
+    bool sweepLifecycleOut_actionableSweepInvalidated = initial_actionableSweepInvalidated
+    bool sweepLifecycleOut_actionableSweepExpired = initial_actionableSweepExpired
+    bool sweepLifecycleOut_actionableSweepMitigated = initial_actionableSweepMitigated
+    bool sweepLifecycleOut_mitigationPendingOverflow = initial_mitigationPendingOverflow
+    if barstate.isconfirmed and array.size(actionableSweepBoxes) > 0
+        for sweepIndex = array.size(actionableSweepBoxes) - 1 to 0
+            int sweepId = array.get(actionableSweepIds, sweepIndex)
+            int sourceLevelId = array.get(actionableSweepSourceIds, sweepIndex)
+            string sourceLevelKind = array.get(actionableSweepSourceKinds, sweepIndex)
+            int sweepDirection = array.get(actionableSweepDirections, sweepIndex)
+            float sweepTop = array.get(actionableSweepTops, sweepIndex)
+            float sweepBottom = array.get(actionableSweepBottoms, sweepIndex)
+            int sweepCreatedBar = array.get(actionableSweepCreatedBars, sweepIndex)
+            int sweepState = array.get(actionableSweepStates, sweepIndex)
+            if sweepState == 0 and bar_index > sweepCreatedBar
+                int sweepAge = bar_index - sweepCreatedBar
+                bool sweepInvalidated = sweepDirection == 1 ? low < sweepBottom : high > sweepTop
+                bool sweepExpired = sweepAge > maxSweepZoneLifeBars
+                float sweepHeight = sweepTop - sweepBottom
+                float sweepMitigationPrice = sweepDirection == 1 ? sweepTop - sweepHeight * sweepMitigationRatio : sweepBottom + sweepHeight * sweepMitigationRatio
+                bool sweepMitigated = sweepDirection == 1 ? low <= sweepMitigationPrice : high >= sweepMitigationPrice
+                bool directionalDisplacement = liquidityCandleBody >= liquidityAtr * displacementAtrMultiple and liquidityCandleBody / liquidityCandleRange >= displacementBodyShare and (sweepDirection == 1 ? close > open : close < open)
+                bool matchingStructureBos = sweepDirection == 1 ? bullishStructureBosNow : bearishStructureBosNow
+                if not array.get(actionableSweepFollowThroughDone, sweepIndex)
+                    if sweepAge <= maxSweepFollowThroughBars and (directionalDisplacement or matchingStructureBos)
+                        array.set(actionableSweepFollowThroughDone, sweepIndex, true)
+                        sweepLifecycleOut_liquiditySweepFollowThrough := true
+                    else if sweepAge > maxSweepFollowThroughBars
+                        array.set(actionableSweepFollowThroughDone, sweepIndex, true)
+                if sweepInvalidated
+                    array.set(actionableSweepStates, sweepIndex, 2)
+                    box sweepBox = array.get(actionableSweepBoxes, sweepIndex)
+                    if not na(sweepBox)
+                        box.set_extend(sweepBox, extend.none)
+                        box.set_right(sweepBox, bar_index)
+                    sweepLifecycleOut_actionableSweepInvalidated := true
+                    if showLiquidityLabels
+                        f_add_label(bar_index, sweepDirection == 1 ? sweepBottom : sweepTop, "Sweep zone #" + str.tostring(sweepId) + " · invalidated · source " + sourceLevelKind + " #" + str.tostring(sourceLevelId), sweepDirection == 1, false)
+                else if sweepExpired
+                    array.set(actionableSweepStates, sweepIndex, 3)
+                    box sweepBox = array.get(actionableSweepBoxes, sweepIndex)
+                    if not na(sweepBox)
+                        box.set_extend(sweepBox, extend.none)
+                        box.set_right(sweepBox, bar_index)
+                    sweepLifecycleOut_actionableSweepExpired := true
+                    if showLiquidityLabels
+                        f_add_label(bar_index, sweepDirection == 1 ? sweepBottom : sweepTop, "Sweep zone #" + str.tostring(sweepId) + " · expired · source " + sourceLevelKind + " #" + str.tostring(sourceLevelId), sweepDirection == 1, false)
+                else if sweepMitigated
+                    array.set(actionableSweepStates, sweepIndex, 1)
+                    box sweepBox = array.get(actionableSweepBoxes, sweepIndex)
+                    if not na(sweepBox)
+                        box.set_extend(sweepBox, extend.none)
+                        box.set_right(sweepBox, bar_index)
+                    sweepLifecycleOut_actionableSweepMitigated := true
+                    bool sweepQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, sweepId, "Sweep", na, sweepCreatedBar, bar_index, -sweepDirection, maxPendingMitigationTargets)
+                    sweepLifecycleOut_mitigationPendingOverflow := sweepLifecycleOut_mitigationPendingOverflow or sweepQueueOverflow
+                    if showLiquidityLabels
+                        f_add_label(bar_index, sweepMitigationPrice, "Sweep zone #" + str.tostring(sweepId) + " · mitigated · source " + sourceLevelKind + " #" + str.tostring(sourceLevelId), sweepDirection == 1, false)
+
+    [sweepLifecycleOut_liquiditySweepFollowThrough, sweepLifecycleOut_actionableSweepInvalidated, sweepLifecycleOut_actionableSweepExpired, sweepLifecycleOut_actionableSweepMitigated, sweepLifecycleOut_mitigationPendingOverflow]
+
+[
+    sweepLifecycleNext_liquiditySweepFollowThrough,
+    sweepLifecycleNext_actionableSweepInvalidated,
+    sweepLifecycleNext_actionableSweepExpired,
+    sweepLifecycleNext_actionableSweepMitigated,
+    sweepLifecycleNext_mitigationPendingOverflow
+] = f_process_actionable_sweep_lifecycle(
+    liquiditySweepFollowThrough,
+    actionableSweepInvalidated,
+    actionableSweepExpired,
+    actionableSweepMitigated,
+    mitigationPendingOverflow
+)
+liquiditySweepFollowThrough := sweepLifecycleNext_liquiditySweepFollowThrough
+actionableSweepInvalidated := sweepLifecycleNext_actionableSweepInvalidated
+actionableSweepExpired := sweepLifecycleNext_actionableSweepExpired
+actionableSweepMitigated := sweepLifecycleNext_actionableSweepMitigated
+mitigationPendingOverflow := sweepLifecycleNext_mitigationPendingOverflow
 
 // One block per latest confirmed swing-origin level. Swing or internal structure breaks qualify; wick and close events on one bar create once.
 // max_bars_back is 5000; keep source-candle history offsets within a conservative 4997-bar window.
@@ -4016,78 +4058,109 @@ nextFirstLegEntryObId := doubleLegNext_nextFirstLegEntryObId
 
 // First-leg origin order blocks remain active until a price return, far-boundary
 // invalidation or expiry. The source sweep ID is retained independently.
-if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
-    for entryObIndex = array.size(firstLegEntryObBoxes) - 1 to 0
-        int entryObState = array.get(firstLegEntryObStates, entryObIndex)
-        int entryObId = array.get(firstLegEntryObIds, entryObIndex)
-        int entryObLegNumber = array.get(firstLegEntryObLegNumbers, entryObIndex)
-        float entryObProtectedExtreme = array.get(firstLegEntryObProtectedExtremes, entryObIndex)
-        int entryObSupportLiquidityId = array.get(firstLegEntryObSupportLiquidityIds, entryObIndex)
-        bool entryObSupportAlreadyConsumed = array.get(firstLegEntryObSupportConsumed, entryObIndex)
-        string entryObSupportLiquidityKind = array.get(firstLegEntryObSupportLiquidityKinds, entryObIndex)
-        float entryObSupportLiquidityPrice = array.get(firstLegEntryObSupportLiquidityPrices, entryObIndex)
-        int entryObSweepId = array.get(firstLegEntryObParentSweepIds, entryObIndex)
-        int entryObParentSetupId = array.get(firstLegEntryObParentSetupIds, entryObIndex)
-        int entryObDirection = array.get(firstLegEntryObDirections, entryObIndex)
-        int entryObCreatedBar = array.get(firstLegEntryObCreatedBars, entryObIndex)
-        int entryObResolutionBar = array.get(firstLegEntryObResolutionBars, entryObIndex)
-        float entryObTop = array.get(firstLegEntryObTops, entryObIndex)
-        float entryObBottom = array.get(firstLegEntryObBottoms, entryObIndex)
-        if entryObState == 0 and bar_index > entryObCreatedBar
-            bool supportReferenceConsumed = false
-            if entryObLegNumber == 2 and not entryObSupportAlreadyConsumed and not na(entryObSupportLiquidityId) and array.size(liquidityLevelIds) > 0
-                for liquidityIndex = 0 to array.size(liquidityLevelIds) - 1
-                    if array.get(liquidityLevelIds, liquidityIndex) == entryObSupportLiquidityId and array.get(liquidityLevelStates, liquidityIndex) != 0
-                        supportReferenceConsumed := true
-            if supportReferenceConsumed
-                array.set(firstLegEntryObSupportConsumed, entryObIndex, true)
-                optionBSupportLiquidityTaken := true
-                if showDoubleLegs
-                    f_add_label(bar_index, entryObSupportLiquidityPrice, "Option B watched liquidity taken · " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " · setup #" + str.tostring(entryObParentSetupId), entryObDirection == 1, false)
-            bool entryObExpired = bar_index - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
-            bool optionBProtectedBroken = entryObLegNumber == 2 and not na(entryObProtectedExtreme) and (entryObDirection == 1 ? low < entryObProtectedExtreme : high > entryObProtectedExtreme)
-            bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? low < entryObBottom : close < entryObBottom) : (blockBreakRule == "Wick" ? high > entryObTop : close > entryObTop)
-            bool entryObTouched = low <= entryObTop and high >= entryObBottom
-            if entryObExpired
-                // After its configured lifetime the block is no longer eligible for a late retest or invalidation event.
-                array.set(firstLegEntryObStates, entryObIndex, 3)
-                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
-                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
-                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
-                firstLegEntryObExpired := true
-                if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · expired without a timely retest · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
-            else if optionBProtectedBroken
-                array.set(firstLegEntryObStates, entryObIndex, 2)
-                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
-                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
-                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
-                firstLegEntryObInvalidated := true
-                optionBProtectedExtremeBroken := true
-                if showDoubleLegs
-                    string protectedKind = entryObDirection == 1 ? "protected higher low" : "protected lower high"
-                    string supportContext = not na(entryObSupportLiquidityId) ? " · watched " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " at " + str.tostring(entryObSupportLiquidityPrice, format.mintick) : " · no nearby open/overlap reference"
-                    f_add_label(bar_index, entryObProtectedExtreme, "Option B invalidated · " + protectedKind + " broken · OB #" + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + supportContext, entryObDirection == 1, false)
-            else if entryObInvalidated
-                array.set(firstLegEntryObStates, entryObIndex, 2)
-                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
-                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
-                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
-                firstLegEntryObInvalidated := true
-                if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · invalidated · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
-            else if entryObTouched
-                array.set(firstLegEntryObStates, entryObIndex, 1)
-                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
-                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
-                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
-                firstLegEntryObRetested := true
-                bool entryObQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, entryObId, "Entry OB", entryObParentSetupId, entryObCreatedBar, bar_index, -entryObDirection, maxPendingMitigationTargets)
-                mitigationPendingOverflow := mitigationPendingOverflow or entryObQueueOverflow
-                if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+f_process_first_leg_entry_ob_lifecycle(bool initial_optionBSupportLiquidityTaken, bool initial_firstLegEntryObExpired, bool initial_firstLegEntryObInvalidated, bool initial_optionBProtectedExtremeBroken, bool initial_firstLegEntryObRetested, bool initial_mitigationPendingOverflow) =>
+    bool entryObLifecycleOut_optionBSupportLiquidityTaken = initial_optionBSupportLiquidityTaken
+    bool entryObLifecycleOut_firstLegEntryObExpired = initial_firstLegEntryObExpired
+    bool entryObLifecycleOut_firstLegEntryObInvalidated = initial_firstLegEntryObInvalidated
+    bool entryObLifecycleOut_optionBProtectedExtremeBroken = initial_optionBProtectedExtremeBroken
+    bool entryObLifecycleOut_firstLegEntryObRetested = initial_firstLegEntryObRetested
+    bool entryObLifecycleOut_mitigationPendingOverflow = initial_mitigationPendingOverflow
+    if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
+        for entryObIndex = array.size(firstLegEntryObBoxes) - 1 to 0
+            int entryObState = array.get(firstLegEntryObStates, entryObIndex)
+            int entryObId = array.get(firstLegEntryObIds, entryObIndex)
+            int entryObLegNumber = array.get(firstLegEntryObLegNumbers, entryObIndex)
+            float entryObProtectedExtreme = array.get(firstLegEntryObProtectedExtremes, entryObIndex)
+            int entryObSupportLiquidityId = array.get(firstLegEntryObSupportLiquidityIds, entryObIndex)
+            bool entryObSupportAlreadyConsumed = array.get(firstLegEntryObSupportConsumed, entryObIndex)
+            string entryObSupportLiquidityKind = array.get(firstLegEntryObSupportLiquidityKinds, entryObIndex)
+            float entryObSupportLiquidityPrice = array.get(firstLegEntryObSupportLiquidityPrices, entryObIndex)
+            int entryObSweepId = array.get(firstLegEntryObParentSweepIds, entryObIndex)
+            int entryObParentSetupId = array.get(firstLegEntryObParentSetupIds, entryObIndex)
+            int entryObDirection = array.get(firstLegEntryObDirections, entryObIndex)
+            int entryObCreatedBar = array.get(firstLegEntryObCreatedBars, entryObIndex)
+            int entryObResolutionBar = array.get(firstLegEntryObResolutionBars, entryObIndex)
+            float entryObTop = array.get(firstLegEntryObTops, entryObIndex)
+            float entryObBottom = array.get(firstLegEntryObBottoms, entryObIndex)
+            if entryObState == 0 and bar_index > entryObCreatedBar
+                bool supportReferenceConsumed = false
+                if entryObLegNumber == 2 and not entryObSupportAlreadyConsumed and not na(entryObSupportLiquidityId) and array.size(liquidityLevelIds) > 0
+                    for liquidityIndex = 0 to array.size(liquidityLevelIds) - 1
+                        if array.get(liquidityLevelIds, liquidityIndex) == entryObSupportLiquidityId and array.get(liquidityLevelStates, liquidityIndex) != 0
+                            supportReferenceConsumed := true
+                if supportReferenceConsumed
+                    array.set(firstLegEntryObSupportConsumed, entryObIndex, true)
+                    entryObLifecycleOut_optionBSupportLiquidityTaken := true
+                    if showDoubleLegs
+                        f_add_label(bar_index, entryObSupportLiquidityPrice, "Option B watched liquidity taken · " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " · setup #" + str.tostring(entryObParentSetupId), entryObDirection == 1, false)
+                bool entryObExpired = bar_index - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
+                bool optionBProtectedBroken = entryObLegNumber == 2 and not na(entryObProtectedExtreme) and (entryObDirection == 1 ? low < entryObProtectedExtreme : high > entryObProtectedExtreme)
+                bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? low < entryObBottom : close < entryObBottom) : (blockBreakRule == "Wick" ? high > entryObTop : close > entryObTop)
+                bool entryObTouched = low <= entryObTop and high >= entryObBottom
+                if entryObExpired
+                    // After its configured lifetime the block is no longer eligible for a late retest or invalidation event.
+                    array.set(firstLegEntryObStates, entryObIndex, 3)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                    entryObLifecycleOut_firstLegEntryObExpired := true
+                    if showDoubleLegs
+                        f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · expired without a timely retest · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                else if optionBProtectedBroken
+                    array.set(firstLegEntryObStates, entryObIndex, 2)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                    entryObLifecycleOut_firstLegEntryObInvalidated := true
+                    entryObLifecycleOut_optionBProtectedExtremeBroken := true
+                    if showDoubleLegs
+                        string protectedKind = entryObDirection == 1 ? "protected higher low" : "protected lower high"
+                        string supportContext = not na(entryObSupportLiquidityId) ? " · watched " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " at " + str.tostring(entryObSupportLiquidityPrice, format.mintick) : " · no nearby open/overlap reference"
+                        f_add_label(bar_index, entryObProtectedExtreme, "Option B invalidated · " + protectedKind + " broken · OB #" + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + supportContext, entryObDirection == 1, false)
+                else if entryObInvalidated
+                    array.set(firstLegEntryObStates, entryObIndex, 2)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                    entryObLifecycleOut_firstLegEntryObInvalidated := true
+                    if showDoubleLegs
+                        f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · invalidated · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                else if entryObTouched
+                    array.set(firstLegEntryObStates, entryObIndex, 1)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                    entryObLifecycleOut_firstLegEntryObRetested := true
+                    bool entryObQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, entryObId, "Entry OB", entryObParentSetupId, entryObCreatedBar, bar_index, -entryObDirection, maxPendingMitigationTargets)
+                    entryObLifecycleOut_mitigationPendingOverflow := entryObLifecycleOut_mitigationPendingOverflow or entryObQueueOverflow
+                    if showDoubleLegs
+                        f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
 
-// Each slot runs the shared engine with its own persistent state.
+    // Each slot runs the shared engine with its own persistent state.
+    [entryObLifecycleOut_optionBSupportLiquidityTaken, entryObLifecycleOut_firstLegEntryObExpired, entryObLifecycleOut_firstLegEntryObInvalidated, entryObLifecycleOut_optionBProtectedExtremeBroken, entryObLifecycleOut_firstLegEntryObRetested, entryObLifecycleOut_mitigationPendingOverflow]
+
+[
+    entryObLifecycleNext_optionBSupportLiquidityTaken,
+    entryObLifecycleNext_firstLegEntryObExpired,
+    entryObLifecycleNext_firstLegEntryObInvalidated,
+    entryObLifecycleNext_optionBProtectedExtremeBroken,
+    entryObLifecycleNext_firstLegEntryObRetested,
+    entryObLifecycleNext_mitigationPendingOverflow
+] = f_process_first_leg_entry_ob_lifecycle(
+    optionBSupportLiquidityTaken,
+    firstLegEntryObExpired,
+    firstLegEntryObInvalidated,
+    optionBProtectedExtremeBroken,
+    firstLegEntryObRetested,
+    mitigationPendingOverflow
+)
+optionBSupportLiquidityTaken := entryObLifecycleNext_optionBSupportLiquidityTaken
+firstLegEntryObExpired := entryObLifecycleNext_firstLegEntryObExpired
+firstLegEntryObInvalidated := entryObLifecycleNext_firstLegEntryObInvalidated
+optionBProtectedExtremeBroken := entryObLifecycleNext_optionBProtectedExtremeBroken
+firstLegEntryObRetested := entryObLifecycleNext_firstLegEntryObRetested
+mitigationPendingOverflow := entryObLifecycleNext_mitigationPendingOverflow
+
 f_process_entry_scanner(entryScanner1, entryTimeframeValid1, entryLowerTimeframe1, 1, entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr)
 f_process_entry_scanner(entryScanner2, entryTimeframeValid2, entryLowerTimeframe2, 2, entryLtf2Times, entryLtf2Opens, entryLtf2Highs, entryLtf2Lows, entryLtf2Closes, entryLtf2Atr)
 f_process_entry_scanner(entryScanner3, entryTimeframeValid3, entryLowerTimeframe3, 3, entryLtf3Times, entryLtf3Opens, entryLtf3Highs, entryLtf3Lows, entryLtf3Closes, entryLtf3Atr)
