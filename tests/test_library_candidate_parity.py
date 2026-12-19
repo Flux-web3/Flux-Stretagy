@@ -110,7 +110,11 @@ class LibraryCandidateParityTests(unittest.TestCase):
                 header = function.splitlines()[0]
                 parameters = header[header.index("(") + 1:header.rindex(") =>")]
                 self.assertTrue(parameters.strip())
-                self.assertNotRegex(parameters, r"(?<![A-Za-z0-9_])(?:,\\s*)?[A-Za-z_]\\w*\\s*(?=,|$)")
+                for parameter in parameters.split(","):
+                    self.assertRegex(
+                        parameter.strip(),
+                        r"^(?:(?:simple|series)\\s+)?(?:int|float|bool|string|color|line|label|box|array<[^>]+>)\\s+[A-Za-z_]\\w*(?:\\s*=.*)?$",
+                    )
 
     def test_library_candidates_are_pine_v6_libraries(self):
         candidates = (
