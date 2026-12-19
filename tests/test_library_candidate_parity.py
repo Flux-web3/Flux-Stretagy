@@ -144,6 +144,82 @@ class LibraryCandidateParityTests(unittest.TestCase):
             candidate = extract_top_level_function(library, candidate_name)
             self.assertEqual(candidate, expected, candidate_name)
 
+    def test_pending_mitigation_library_candidate_matches_canonical_with_explicit_dependencies(self):
+        canonical = (ROOT / "pine/liquidity_structure_engine.pine").read_text()
+        library = (ROOT / "pine/library_candidate_state_core.pine").read_text()
+        original = extract_top_level_function(canonical, "f_process_pending_mitigation_targets(")
+        candidate = extract_top_level_function(library, "export processPendingMitigationTargets(")
+        expected_parameters = (
+            "int initial_nextMitigationId, bool initial_mitigationBlockCreated, "
+            "bool initial_mitigationBlockInvalidated, bool initial_mitigationBlockMitigated, "
+            "bool initial_mitigationSourceUnavailable, "
+            "array<int> pendingMitigationTargetIds, array<string> pendingMitigationTargetTypes, "
+            "array<int> pendingMitigationParentSetupIds, array<int> pendingMitigationBreakBars, "
+            "array<int> pendingMitigationRetestBars, array<int> pendingMitigationDirections, "
+            "array<int> mitigationPivotTypes, array<int> mitigationPivotBars, "
+            "array<float> mitigationPivotTops, array<float> mitigationPivotBottoms, "
+            "array<box> mitigationBoxes, array<int> mitigationIds, array<int> mitigationTargetIds, "
+            "array<string> mitigationTargetTypes, array<int> mitigationTargetParentSetupIds, "
+            "array<int> mitigationDirections, array<float> mitigationTops, array<float> mitigationBottoms, "
+            "array<int> mitigationSourcePivotBars, array<int> mitigationCreatedBars, "
+            "array<int> mitigationStates, int pivotLength, int maxMitigationOriginScanBars, "
+            "string blockBreakRule, color bullColor, color bearColor, bool showMitigationBlocks, "
+            "int maxActiveMitigationBlocks, bool showBlockLifecycleLabels, array<label> managedLabels, "
+            "int maxLabels, string labelSizeChoice, color pivotColor, series int currentBarIndex, "
+            "series bool isConfirmed, series float sourceHigh, series float sourceLow, series float sourceClose"
+        )
+        self.assertEqual(len(expected_parameters.split(", ")), 43)
+        self.assertEqual(candidate.splitlines()[0],
+                         f"export processPendingMitigationTargets({expected_parameters}) =>")
+        transformed = original.splitlines()[1:]
+        expected_body = []
+        for line in transformed:
+            line = line.replace("barstate.isconfirmed", "isConfirmed")
+            line = line.replace(
+                "f_add_label(",
+                "f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, ",
+            )
+            line = line.replace("xloc.bar_index", "xloc.__PRESERVE_BAR_INDEX__")
+            import re
+            for old_name, new_name in (
+                ("bar_index", "currentBarIndex"),
+                ("high", "sourceHigh"),
+                ("low", "sourceLow"),
+                ("close", "sourceClose"),
+            ):
+                line = re.sub(rf"\b{old_name}\b", new_name, line)
+            line = line.replace("xloc.__PRESERVE_BAR_INDEX__", "xloc.bar_index")
+            expected_body.append(line)
+        self.assertEqual(candidate, candidate.splitlines()[0] + "\n" + "\n".join(expected_body))
+        for required in (
+            "array<int> pendingMitigationTargetIds", "array<int> mitigationPivotTypes",
+            "array<box> mitigationBoxes", "array<label> managedLabels",
+            "series int currentBarIndex", "series bool isConfirmed",
+            "series float sourceHigh", "series float sourceLow", "series float sourceClose",
+        ):
+            self.assertIn(required, candidate.splitlines()[0])
+        for forbidden in ("barstate.isconfirmed", "bar_index", "high[", "low[", "close["):
+            self.assertNotIn(forbidden, candidate.replace("xloc.bar_index", ""))
+
+    def test_pending_mitigation_library_label_helpers_preserve_main_label_style_and_retention(self):
+        library = (ROOT / "pine/library_candidate_state_core.pine").read_text()
+        self.assertIn(
+            'choice == "Tiny" ? size.tiny : choice == "Normal" ? size.normal : choice == "Large" ? size.large : size.small',
+            library,
+        )
+        helper = extract_top_level_function(library, "f_library_add_label(")
+        for expected in (
+            "label.style_label_up", "label.style_label_down",
+            "color.new(pivotColor, 82)",
+            "color.new(isBull ? bullColor : bearColor, 15)",
+            "array.push(managedLabels, newLabel)",
+            "label.delete(array.shift(managedLabels))",
+        ):
+            self.assertIn(expected, helper)
+        self.assertEqual(library.count(
+            "f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, "
+        ), 4)
+
     def test_library_candidates_are_pine_v6_libraries(self):
         candidates = (
             ("pine/library_candidate_fvg_core.pine", "LiquidityFvgCore"),

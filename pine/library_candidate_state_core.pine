@@ -66,3 +66,143 @@ export findProtectedLiquidity(array<int> ids, array<float> prices, array<string>
                     selectedPrice := candidatePrice
                     selectedKind := candidateKind
     [selectedId, selectedPrice, selectedKind]
+
+f_library_size(string choice) =>
+    choice == "Tiny" ? size.tiny : choice == "Normal" ? size.normal : choice == "Large" ? size.large : size.small
+
+f_library_add_label(array<label> managedLabels, int maxLabels, string labelSizeChoice, color pivotColor, color bullColor, color bearColor, int x, float y, string txt, bool isBull, bool isPivot) =>
+    label labelStyle = isBull ? label.style_label_up : label.style_label_down
+    color labelBackground = isPivot ? color.new(pivotColor, 82) : color.new(isBull ? bullColor : bearColor, 15)
+    color labelForeground = isPivot ? pivotColor : (isBull ? color.black : color.white)
+    label newLabel = label.new(x, y, txt, style=labelStyle, color=labelBackground, textcolor=labelForeground, size=f_library_size(labelSizeChoice))
+    array.push(managedLabels, newLabel)
+    int trimCount = math.max(array.size(managedLabels) - maxLabels, 0)
+    if trimCount > 0
+        for trimIndex = 0 to trimCount - 1
+            label.delete(array.shift(managedLabels))
+
+export processPendingMitigationTargets(int initial_nextMitigationId, bool initial_mitigationBlockCreated, bool initial_mitigationBlockInvalidated, bool initial_mitigationBlockMitigated, bool initial_mitigationSourceUnavailable, array<int> pendingMitigationTargetIds, array<string> pendingMitigationTargetTypes, array<int> pendingMitigationParentSetupIds, array<int> pendingMitigationBreakBars, array<int> pendingMitigationRetestBars, array<int> pendingMitigationDirections, array<int> mitigationPivotTypes, array<int> mitigationPivotBars, array<float> mitigationPivotTops, array<float> mitigationPivotBottoms, array<box> mitigationBoxes, array<int> mitigationIds, array<int> mitigationTargetIds, array<string> mitigationTargetTypes, array<int> mitigationTargetParentSetupIds, array<int> mitigationDirections, array<float> mitigationTops, array<float> mitigationBottoms, array<int> mitigationSourcePivotBars, array<int> mitigationCreatedBars, array<int> mitigationStates, int pivotLength, int maxMitigationOriginScanBars, string blockBreakRule, color bullColor, color bearColor, bool showMitigationBlocks, int maxActiveMitigationBlocks, bool showBlockLifecycleLabels, array<label> managedLabels, int maxLabels, string labelSizeChoice, color pivotColor, series int currentBarIndex, series bool isConfirmed, series float sourceHigh, series float sourceLow, series float sourceClose) =>
+    int pendingMitigationOut_nextMitigationId = initial_nextMitigationId
+    bool pendingMitigationOut_mitigationBlockCreated = initial_mitigationBlockCreated
+    bool pendingMitigationOut_mitigationBlockInvalidated = initial_mitigationBlockInvalidated
+    bool pendingMitigationOut_mitigationBlockMitigated = initial_mitigationBlockMitigated
+    bool pendingMitigationOut_mitigationSourceUnavailable = initial_mitigationSourceUnavailable
+    if isConfirmed and array.size(pendingMitigationTargetIds) > 0
+        for pendingIndex = array.size(pendingMitigationTargetIds) - 1 to 0
+            int targetId = array.get(pendingMitigationTargetIds, pendingIndex)
+            string targetType = array.get(pendingMitigationTargetTypes, pendingIndex)
+            int targetParentSetupId = array.get(pendingMitigationParentSetupIds, pendingIndex)
+            int targetBreakBar = array.get(pendingMitigationBreakBars, pendingIndex)
+            int targetRetestBar = array.get(pendingMitigationRetestBars, pendingIndex)
+            int approachDirection = array.get(pendingMitigationDirections, pendingIndex)
+            if currentBarIndex >= targetRetestBar + pivotLength
+                int requiredPivotType = approachDirection == 1 ? -1 : 1
+                int targetRetestOffset = currentBarIndex - targetRetestBar
+                int selectedPivotIndex = -1
+                int selectedPivotBar = na
+                // Search newest-to-oldest. The candidate must originate inside the
+                // target's break/create-to-mitigation interval and price must depart
+                // beyond that full pivot-candle range in the direction of the target.
+                if array.size(mitigationPivotTypes) > 0
+                    for pivotIndex = array.size(mitigationPivotTypes) - 1 to 0
+                        if selectedPivotIndex == -1
+                            int candidateType = array.get(mitigationPivotTypes, pivotIndex)
+                            int candidateBar = array.get(mitigationPivotBars, pivotIndex)
+                            bool candidateInCausalWindow = candidateBar > targetBreakBar and candidateBar < targetRetestBar
+                            int candidateOffset = currentBarIndex - candidateBar
+                            int moveBars = targetRetestBar - candidateBar
+                            bool candidateWithinHistory = candidateOffset <= 4997 and candidateOffset > targetRetestOffset
+                            bool candidateWithinScan = moveBars <= maxMitigationOriginScanBars
+                            float candidateTop = array.get(mitigationPivotTops, pivotIndex)
+                            float candidateBottom = array.get(mitigationPivotBottoms, pivotIndex)
+                            bool candidateDeparted = false
+                            bool candidateRevisitedBeforeTarget = false
+                            if candidateType == requiredPivotType and candidateInCausalWindow and candidateWithinHistory and candidateWithinScan
+                                for checkOffset = candidateOffset - 1 to targetRetestOffset
+                                    bool sourceRangeLeft = approachDirection == 1 ? sourceHigh[checkOffset] > candidateTop : sourceLow[checkOffset] < candidateBottom
+                                    bool sourceRangeReentered = approachDirection == 1 ? sourceLow[checkOffset] <= candidateTop : sourceHigh[checkOffset] >= candidateBottom
+                                    if not candidateDeparted and sourceRangeLeft and sourceRangeReentered
+                                        // One OHLC candle cannot prove whether price left first
+                                        // and re-entered second; reject this ambiguous source path.
+                                        candidateRevisitedBeforeTarget := true
+                                    else if not candidateDeparted and sourceRangeLeft
+                                        candidateDeparted := true
+                                    else if candidateDeparted and sourceRangeReentered
+                                        candidateRevisitedBeforeTarget := true
+                            if candidateType == requiredPivotType and candidateInCausalWindow and candidateWithinHistory and candidateWithinScan and candidateDeparted and not candidateRevisitedBeforeTarget
+                                selectedPivotIndex := pivotIndex
+                                selectedPivotBar := candidateBar
+                if selectedPivotIndex >= 0
+                    float sourceTop = array.get(mitigationPivotTops, selectedPivotIndex)
+                    float sourceBottom = array.get(mitigationPivotBottoms, selectedPivotIndex)
+                    int sourceBlockId = pendingMitigationOut_nextMitigationId
+                    pendingMitigationOut_nextMitigationId += 1
+                    color sourceColor = approachDirection == 1 ? bullColor : bearColor
+                    box sourceBox = box.new(left=selectedPivotBar, top=sourceTop, right=currentBarIndex, bottom=sourceBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=showMitigationBlocks ? color.new(sourceColor, 88) : color.new(sourceColor, 100), border_color=showMitigationBlocks ? color.new(sourceColor, 30) : color.new(sourceColor, 100))
+                    int initialSourceState = 0
+                    int initialSourceResolutionBar = na
+                    // The pivot is only known after the right-side wait. Inspect bars
+                    // after the target mitigation in chronological order so the first
+                    // source-zone interaction determines its terminal state.
+                    if targetRetestOffset > 0
+                        for postTargetOffset = targetRetestOffset - 1 to 0
+                            if initialSourceState == 0
+                                bool invalidatedAfterTarget = approachDirection == 1 ? (blockBreakRule == "Wick" ? sourceLow[postTargetOffset] < sourceBottom : sourceClose[postTargetOffset] < sourceBottom) : (blockBreakRule == "Wick" ? sourceHigh[postTargetOffset] > sourceTop : sourceClose[postTargetOffset] > sourceTop)
+                                bool mitigatedAfterTarget = approachDirection == 1 ? sourceLow[postTargetOffset] <= sourceTop : sourceHigh[postTargetOffset] >= sourceBottom
+                                if invalidatedAfterTarget
+                                    initialSourceState := 2
+                                    initialSourceResolutionBar := currentBarIndex - postTargetOffset
+                                else if mitigatedAfterTarget
+                                    initialSourceState := 1
+                                    initialSourceResolutionBar := currentBarIndex - postTargetOffset
+                    if initialSourceState != 0
+                        box.set_extend(sourceBox, extend.none)
+                        box.set_right(sourceBox, initialSourceResolutionBar)
+                    array.push(mitigationBoxes, sourceBox)
+                    array.push(mitigationIds, sourceBlockId)
+                    array.push(mitigationTargetIds, targetId)
+                    array.push(mitigationTargetTypes, targetType)
+                    array.push(mitigationTargetParentSetupIds, targetParentSetupId)
+                    array.push(mitigationDirections, approachDirection)
+                    array.push(mitigationTops, sourceTop)
+                    array.push(mitigationBottoms, sourceBottom)
+                    array.push(mitigationSourcePivotBars, selectedPivotBar)
+                    array.push(mitigationCreatedBars, currentBarIndex)
+                    array.push(mitigationStates, initialSourceState)
+                    int _velaTrimCount26 = math.max(array.size(mitigationBoxes) - (maxActiveMitigationBlocks), 0)
+                    if _velaTrimCount26 > 0
+                        for _velaTrimIndex26 = 0 to _velaTrimCount26 - 1
+                            box.delete(array.shift(mitigationBoxes))
+                            array.shift(mitigationIds)
+                            array.shift(mitigationTargetIds)
+                            array.shift(mitigationTargetTypes)
+                            array.shift(mitigationTargetParentSetupIds)
+                            array.shift(mitigationDirections)
+                            array.shift(mitigationTops)
+                            array.shift(mitigationBottoms)
+                            array.shift(mitigationSourcePivotBars)
+                            array.shift(mitigationCreatedBars)
+                            array.shift(mitigationStates)
+                    pendingMitigationOut_mitigationBlockCreated := true
+                    pendingMitigationOut_mitigationBlockInvalidated := pendingMitigationOut_mitigationBlockInvalidated or initialSourceState == 2
+                    pendingMitigationOut_mitigationBlockMitigated := pendingMitigationOut_mitigationBlockMitigated or initialSourceState == 1
+                    if showBlockLifecycleLabels
+                        string parentSetupLabel = not na(targetParentSetupId) ? " · parent setup #" + str.tostring(targetParentSetupId) : ""
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, selectedPivotBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · source for " + targetType + " #" + str.tostring(targetId) + parentSetupLabel, approachDirection == 1, false)
+                        if initialSourceState == 2
+                            f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, initialSourceResolutionBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · already invalidated after target mitigation", approachDirection == 1, false)
+                        if initialSourceState == 1
+                            f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, initialSourceResolutionBar, approachDirection == 1 ? sourceTop : sourceBottom, "Mitigation #" + str.tostring(sourceBlockId) + " · already mitigated after target mitigation", approachDirection == 1, false)
+                else
+                    pendingMitigationOut_mitigationSourceUnavailable := true
+                    if showBlockLifecycleLabels
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, currentBarIndex, sourceClose, "Target " + targetType + " #" + str.tostring(targetId) + " mitigated · no confirmed departed source pivot in the bounded causal interval", approachDirection == 1, false)
+                array.remove(pendingMitigationTargetIds, pendingIndex)
+                array.remove(pendingMitigationTargetTypes, pendingIndex)
+                array.remove(pendingMitigationParentSetupIds, pendingIndex)
+                array.remove(pendingMitigationBreakBars, pendingIndex)
+                array.remove(pendingMitigationRetestBars, pendingIndex)
+                array.remove(pendingMitigationDirections, pendingIndex)
+
+    [pendingMitigationOut_nextMitigationId, pendingMitigationOut_mitigationBlockCreated, pendingMitigationOut_mitigationBlockInvalidated, pendingMitigationOut_mitigationBlockMitigated, pendingMitigationOut_mitigationSourceUnavailable]
+
