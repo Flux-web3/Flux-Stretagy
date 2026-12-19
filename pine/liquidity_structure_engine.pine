@@ -4136,7 +4136,6 @@ f_process_first_leg_entry_ob_lifecycle(bool initial_optionBSupportLiquidityTaken
                     if showDoubleLegs
                         f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
 
-    // Each slot runs the shared engine with its own persistent state.
     [entryObLifecycleOut_optionBSupportLiquidityTaken, entryObLifecycleOut_firstLegEntryObExpired, entryObLifecycleOut_firstLegEntryObInvalidated, entryObLifecycleOut_optionBProtectedExtremeBroken, entryObLifecycleOut_firstLegEntryObRetested, entryObLifecycleOut_mitigationPendingOverflow]
 
 [
@@ -4161,6 +4160,7 @@ optionBProtectedExtremeBroken := entryObLifecycleNext_optionBProtectedExtremeBro
 firstLegEntryObRetested := entryObLifecycleNext_firstLegEntryObRetested
 mitigationPendingOverflow := entryObLifecycleNext_mitigationPendingOverflow
 
+// Each slot runs the shared engine with its own persistent state.
 f_process_entry_scanner(entryScanner1, entryTimeframeValid1, entryLowerTimeframe1, 1, entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr)
 f_process_entry_scanner(entryScanner2, entryTimeframeValid2, entryLowerTimeframe2, 2, entryLtf2Times, entryLtf2Opens, entryLtf2Highs, entryLtf2Lows, entryLtf2Closes, entryLtf2Atr)
 f_process_entry_scanner(entryScanner3, entryTimeframeValid3, entryLowerTimeframe3, 3, entryLtf3Times, entryLtf3Opens, entryLtf3Highs, entryLtf3Lows, entryLtf3Closes, entryLtf3Atr)
