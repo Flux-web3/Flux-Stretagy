@@ -13,7 +13,7 @@ import { PineEngine } from "@luxalgo/vela-pinets";
 const SYMBOL = "EURUSD";
 const CHART_TIMEFRAME = "60";
 const HISTORY_DAYS = 90;
-const CHART_BARS = 500;
+const CHART_BARS = 120;
 const START_TIME = Date.UTC(2026, 7, 1, 0, 0, 0);
 const MINUTE_MS = 60_000;
 
