@@ -64,5 +64,61 @@ class LiquidityLevelStoreContextTests(unittest.TestCase):
         self.assertNotIn("f_store_liquidity_level(liquidityLines,", self.source)
 
 
+    def test_ltf_projection_contexts_preserve_all_parallel_arrays(self):
+        expected = {
+            "LtfFvgCandidateStore": [
+                "array<int> directions", "array<float> tops", "array<float> bottoms",
+                "array<float> midpoints", "array<int> startTimes",
+                "array<int> confirmedTimes", "array<bool> mitigated",
+            ],
+            "LtfProjectedFvgStore": [
+                "array<box> boxes", "array<int> ids", "array<int> slots",
+                "array<string> timeframes", "array<int> directions",
+                "array<float> tops", "array<float> bottoms", "array<float> midpoints",
+                "array<int> parentIds", "array<int> sourceStartTimes",
+                "array<int> sourceConfirmedTimes", "array<int> createdBars",
+                "array<int> nextId",
+            ],
+        }
+        for type_name, fields in expected.items():
+            match = re.search(
+                rf"type {type_name}\\n(?P<body>(?:    .*\\n)+)", self.source
+            )
+            self.assertIsNotNone(match, type_name)
+            for field in fields:
+                self.assertIn(field, match.group("body"))
+
+    def test_ltf_projection_contexts_wrap_existing_arrays(self):
+        expected = [
+            "ltf1CandidateStore := LtfFvgCandidateStore.new(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated)",
+            "ltf2CandidateStore := LtfFvgCandidateStore.new(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated)",
+            "ltf3CandidateStore := LtfFvgCandidateStore.new(ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated)",
+            "ltfProjectedFvgStore := LtfProjectedFvgStore.new(ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId)",
+        ]
+        for line in expected:
+            self.assertIn(line, self.source)
+
+    def test_ltf_projection_helper_and_all_six_calls_use_contexts(self):
+        signature = (
+            "f_associate_ltf_fvgs(LtfFvgCandidateStore candidates, int slot, "
+            "string sourceTimeframe, int parentDirection, int parentSetupId, "
+            "int parentLegNumber, int legStartTime, int legEndTime, bool visible, "
+            "LtfProjectedFvgStore projected, int maxZones, bool sendAlerts) =>"
+        )
+        self.assertIn(signature, self.source)
+        self.assertIn("candidates.directions", self.source)
+        self.assertIn("projected.boxes", self.source)
+        calls = [
+            line for line in self.source.splitlines()
+            if "f_associate_ltf_fvgs(" in line
+            and not line.startswith("f_associate_ltf_fvgs(")
+        ]
+        self.assertEqual(len(calls), 6)
+        self.assertTrue(all("ltfProjectedFvgStore" in line for line in calls))
+        self.assertTrue(all("CandidateStore" in line for line in calls))
+        self.assertNotIn("f_associate_ltf_fvgs(ltf1CandidateDirections", self.source)
+
+
+
 if __name__ == "__main__":
     unittest.main()
