@@ -83,4 +83,3 @@ export associateLtfFvgs(LtfFvgCandidateStore candidates, int slot, string source
                     string projectionMessage = (parentDirection == 1 ? "Bullish" : "Bearish") + " projected LTF FVG created | " + syminfo.ticker + " | slot " + str.tostring(slot) + " | source timeframe " + sourceTimeframe + " | zone #" + str.tostring(projectedId) + " | parent setup #" + str.tostring(parentSetupId) + " | parent leg " + str.tostring(parentLegNumber) + " | bounds " + str.tostring(zoneBottom, format.mintick) + "–" + str.tostring(zoneTop, format.mintick) + " | source " + str.format_time(candidateStartTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + " to " + str.format_time(candidateConfirmedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | analytical annotation only."
                     alert(projectionMessage, alert.freq_all)
     createdCount
-
