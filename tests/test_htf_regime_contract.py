@@ -231,6 +231,18 @@ class HtfRegimeContractTests(unittest.TestCase):
         self.assertIn("BULLISH OPTION ", source)
         self.assertIn("BEARISH OPTION ", source)
 
+    def test_htf_fvg_slots_share_source_event_processor_without_losing_slot_inputs(self):
+        source_path = Path(__file__).resolve().parents[1] / "pine" / "liquidity_structure_engine.pine"
+        source = source_path.read_text(encoding="utf-8")
+        self.assertEqual(source.count("f_process_htf_fvg_source_event("), 4)
+        for slot in (1, 2, 3):
+            self.assertIn(f"f_process_htf_fvg_source_event(htfFvgStore, {slot}, htf{slot}IsHigher", source)
+            self.assertIn(f"lastHtf{slot}FvgCreatedTime", source)
+            self.assertIn(f"trackHtf{slot}Fvgs", source)
+            self.assertIn(f"showHtf{slot}FvgZones", source)
+        self.assertIn("sourceCreatedTime != previousCreatedTime", source)
+        self.assertIn("updatedNextZoneId += 1", source)
+
     def test_invalid_direction_is_rejected(self):
         with self.assertRaises(ValueError):
             classify_setup(0, HtfEvidence(strong_bias=0))

@@ -711,6 +711,23 @@ f_store_htf_fvg(HtfFvgStore store, int zoneId, int slot, int direction, float to
             array.shift(store.sourceCreatedTimes)
     newZone
 
+f_process_htf_fvg_source_event(HtfFvgStore store, int slot, bool timeframeValid, int sourceCreatedTime, int previousCreatedTime, bool trackingEnabled, float sourceTop, float sourceBottom, int sourceDirection, int sourceLeftTime, string sourceTimeframe, bool zoneVisible, int nextZoneId) =>
+    int updatedCreatedTime = previousCreatedTime
+    int updatedNextZoneId = nextZoneId
+    string alertMessage = ""
+    bool newConfirmedSource = barstate.isconfirmed and timeframeValid and not na(sourceCreatedTime) and (na(previousCreatedTime) or sourceCreatedTime != previousCreatedTime)
+    if newConfirmedSource
+        if trackingEnabled and not na(sourceTop) and not na(sourceBottom) and (sourceDirection == 1 or sourceDirection == -1)
+            int zoneId = updatedNextZoneId
+            updatedNextZoneId += 1
+            f_store_htf_fvg(store, zoneId, slot, sourceDirection, sourceTop, sourceBottom, sourceLeftTime, sourceCreatedTime, time, zoneVisible, maxActiveHtfFvgZones)
+            if showHtfFvgLabels
+                f_add_label(bar_index, (sourceTop + sourceBottom) / 2.0, "HTF " + str.tostring(slot) + " · " + sourceTimeframe + " " + (sourceDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(zoneId), sourceDirection == 1, false)
+            if enableHtfFvgAlerts
+                alertMessage := "HTF " + str.tostring(slot) + " " + sourceTimeframe + " " + (sourceDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(zoneId) + " created; bounds " + str.tostring(sourceBottom, format.mintick) + "–" + str.tostring(sourceTop, format.mintick) + "; source close " + str.format_time(sourceCreatedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
+        updatedCreatedTime := sourceCreatedTime
+    [updatedNextZoneId, updatedCreatedTime, alertMessage]
+
 f_store_liquidity_level(LiquidityLevelStore store, int levelId, int leftBar, float price, int direction, string kind, color lineColor, bool visible, bool showLabel, int maxCount) =>
     line newLine = na
     if visible
@@ -2438,41 +2455,18 @@ if barstate.isconfirmed and trackHtf3Structure and htf3IsHigher
         lastHtf3StructureEventTime := htf3StructureEventTime
 
 
-// Consume each confirmed HTF FVG source event once per slot. Tracking is separate
-// from rendering: transparent boxes retain lifecycle state when a slot's zones are hidden.
-if barstate.isconfirmed and htf1IsHigher and not na(htf1FvgCreatedTime) and (na(lastHtf1FvgCreatedTime) or htf1FvgCreatedTime != lastHtf1FvgCreatedTime)
-    if trackHtf1Fvgs and not na(htf1FvgTop) and not na(htf1FvgBottom) and (htf1FvgDirection == 1 or htf1FvgDirection == -1)
-        int htf1FvgId = nextHtfFvgId
-        nextHtfFvgId += 1
-        f_store_htf_fvg(htfFvgStore, htf1FvgId, 1, htf1FvgDirection, htf1FvgTop, htf1FvgBottom, htf1FvgLeftTime, htf1FvgCreatedTime, time, showHtf1FvgZones, maxActiveHtfFvgZones)
-        if showHtfFvgLabels
-            f_add_label(bar_index, (htf1FvgTop + htf1FvgBottom) / 2.0, "HTF 1 · " + htf1Timeframe + " " + (htf1FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf1FvgId), htf1FvgDirection == 1, false)
-        if enableHtfFvgAlerts
-            htfContextAlertMessages += "HTF 1 " + htf1Timeframe + " " + (htf1FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf1FvgId) + " created; bounds " + str.tostring(htf1FvgBottom, format.mintick) + "–" + str.tostring(htf1FvgTop, format.mintick) + "; source close " + str.format_time(htf1FvgCreatedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
-    lastHtf1FvgCreatedTime := htf1FvgCreatedTime
-
-if barstate.isconfirmed and htf2IsHigher and not na(htf2FvgCreatedTime) and (na(lastHtf2FvgCreatedTime) or htf2FvgCreatedTime != lastHtf2FvgCreatedTime)
-    if trackHtf2Fvgs and not na(htf2FvgTop) and not na(htf2FvgBottom) and (htf2FvgDirection == 1 or htf2FvgDirection == -1)
-        int htf2FvgId = nextHtfFvgId
-        nextHtfFvgId += 1
-        f_store_htf_fvg(htfFvgStore, htf2FvgId, 2, htf2FvgDirection, htf2FvgTop, htf2FvgBottom, htf2FvgLeftTime, htf2FvgCreatedTime, time, showHtf2FvgZones, maxActiveHtfFvgZones)
-        if showHtfFvgLabels
-            f_add_label(bar_index, (htf2FvgTop + htf2FvgBottom) / 2.0, "HTF 2 · " + htf2Timeframe + " " + (htf2FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf2FvgId), htf2FvgDirection == 1, false)
-        if enableHtfFvgAlerts
-            htfContextAlertMessages += "HTF 2 " + htf2Timeframe + " " + (htf2FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf2FvgId) + " created; bounds " + str.tostring(htf2FvgBottom, format.mintick) + "–" + str.tostring(htf2FvgTop, format.mintick) + "; source close " + str.format_time(htf2FvgCreatedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
-    lastHtf2FvgCreatedTime := htf2FvgCreatedTime
-
-if barstate.isconfirmed and htf3IsHigher and not na(htf3FvgCreatedTime) and (na(lastHtf3FvgCreatedTime) or htf3FvgCreatedTime != lastHtf3FvgCreatedTime)
-    if trackHtf3Fvgs and not na(htf3FvgTop) and not na(htf3FvgBottom) and (htf3FvgDirection == 1 or htf3FvgDirection == -1)
-        int htf3FvgId = nextHtfFvgId
-        nextHtfFvgId += 1
-        f_store_htf_fvg(htfFvgStore, htf3FvgId, 3, htf3FvgDirection, htf3FvgTop, htf3FvgBottom, htf3FvgLeftTime, htf3FvgCreatedTime, time, showHtf3FvgZones, maxActiveHtfFvgZones)
-        if showHtfFvgLabels
-            f_add_label(bar_index, (htf3FvgTop + htf3FvgBottom) / 2.0, "HTF 3 · " + htf3Timeframe + " " + (htf3FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf3FvgId), htf3FvgDirection == 1, false)
-        if enableHtfFvgAlerts
-            htfContextAlertMessages += "HTF 3 " + htf3Timeframe + " " + (htf3FvgDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(htf3FvgId) + " created; bounds " + str.tostring(htf3FvgBottom, format.mintick) + "–" + str.tostring(htf3FvgTop, format.mintick) + "; source close " + str.format_time(htf3FvgCreatedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
-    lastHtf3FvgCreatedTime := htf3FvgCreatedTime
-
+// Each confirmed HTF FVG slot uses the same source-event lifecycle. The helper
+// retains per-slot timestamp deduplication and shares the global zone-ID sequence.
+[htf1FvgNextId, htf1FvgNextCreatedTime, htf1FvgAlertMessage] = f_process_htf_fvg_source_event(htfFvgStore, 1, htf1IsHigher, htf1FvgCreatedTime, lastHtf1FvgCreatedTime, trackHtf1Fvgs, htf1FvgTop, htf1FvgBottom, htf1FvgDirection, htf1FvgLeftTime, htf1Timeframe, showHtf1FvgZones, nextHtfFvgId)
+nextHtfFvgId := htf1FvgNextId
+lastHtf1FvgCreatedTime := htf1FvgNextCreatedTime
+[htf2FvgNextId, htf2FvgNextCreatedTime, htf2FvgAlertMessage] = f_process_htf_fvg_source_event(htfFvgStore, 2, htf2IsHigher, htf2FvgCreatedTime, lastHtf2FvgCreatedTime, trackHtf2Fvgs, htf2FvgTop, htf2FvgBottom, htf2FvgDirection, htf2FvgLeftTime, htf2Timeframe, showHtf2FvgZones, nextHtfFvgId)
+nextHtfFvgId := htf2FvgNextId
+lastHtf2FvgCreatedTime := htf2FvgNextCreatedTime
+[htf3FvgNextId, htf3FvgNextCreatedTime, htf3FvgAlertMessage] = f_process_htf_fvg_source_event(htfFvgStore, 3, htf3IsHigher, htf3FvgCreatedTime, lastHtf3FvgCreatedTime, trackHtf3Fvgs, htf3FvgTop, htf3FvgBottom, htf3FvgDirection, htf3FvgLeftTime, htf3Timeframe, showHtf3FvgZones, nextHtfFvgId)
+nextHtfFvgId := htf3FvgNextId
+lastHtf3FvgCreatedTime := htf3FvgNextCreatedTime
+htfContextAlertMessages += htf1FvgAlertMessage + htf2FvgAlertMessage + htf3FvgAlertMessage
 
 if barstate.isconfirmed and array.size(htfFvgBoxes) > 0
     for htfFvgIndex = array.size(htfFvgBoxes) - 1 to 0
