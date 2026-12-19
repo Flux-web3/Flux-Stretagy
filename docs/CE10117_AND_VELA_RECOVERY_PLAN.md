@@ -21,6 +21,18 @@ Do not make TinyFish or another paid browser automation wallet a project depende
 3. **Optional public-page browser smoke test:** a GitHub Actions Playwright job may inspect whether the VELA public application loads and whether a public editor is available without authentication. It must stop at any login wall. It cannot use the user's authenticated session and is not a substitute for the user's native chart run.
 4. **Local browser automation:** Playwright can be run on the user's own PC at no additional service cost, but it should only be added after confirming the app's editor workflow and any authentication requirements. Do not store TradingView/VELA credentials in GitHub or commit browser profiles/cookies.
 
+### VELA `n.size` source-trace result
+
+The VELA minifier's alias mapping was reconstructed using the same symbol collection and alias allocation rules as `scripts/build_vela_compact.py`:
+
+- Canonical source contains 1,880 declared symbols in the current alias map.
+- Every generated user-symbol alias is two characters; `n` is not a generated alias.
+- The compact VELA export contains **zero** occurrences of `n.size`.
+- The canonical source contains 114 `array.size(...)` calls, but no direct instance-style `.size()` calls.
+- The source contains no `label.all`, `line.all`, `box.all`, `linefill.all`, `polyline.all`, or `table.all` references.
+
+Therefore the screenshot's `n.size is not a function` cannot currently be mapped to a literal Pine expression or a minifier alias. It is more likely being emitted inside the transpiler/runtime or the browser chart-rendering layer. This is a narrowing result, not proof of which internal component is responsible. The isolated baseline/array/drawing probes are designed to separate those possibilities.
+
 ### Minimal VELA diagnostic scripts
 
 Three small scripts have been added so the hosted editor can be tested without loading the full strategy:
