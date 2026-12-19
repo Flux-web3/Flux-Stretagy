@@ -16,7 +16,7 @@ jobs:
   python-reference-and-static:
     name: Python reference tests and Pine static audit
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -42,8 +42,21 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install current PineTS runtime and Vela addon
-        run: npm install --no-save --no-package-lock pinets@0.14.0 @luxalgo/vela-pinets@0.3.6 @luxalgo/vela@0.11.4
+      - name: Check out PineTS 0.14.0 source
+        uses: actions/checkout@v7
+        with:
+          repository: LuxAlgo/PineTS
+          ref: 7b6a48e1abbb3a15768fdb7978cec09fb3f6e299
+          path: pinets-runtime
+
+      - name: Build PineTS 0.14.0
+        working-directory: pinets-runtime
+        run: |
+          npm ci
+          npm run build:dev:all
+
+      - name: Install Vela addon against built PineTS 0.14.0
+        run: npm install --no-save --no-package-lock ./pinets-runtime @luxalgo/vela-pinets@0.3.6 @luxalgo/vela@0.11.4
 
       - name: Verify installed Vela runtime versions
         run: npm ls --depth=0 pinets @luxalgo/vela-pinets @luxalgo/vela
