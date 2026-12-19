@@ -94,8 +94,7 @@ class LibraryCandidateParityTests(unittest.TestCase):
         library = (ROOT / "pine/library_candidate_entry_core.pine").read_text()
         for signature in (
             "export scanFirstLeg(",
-            "export firstLegMomentum(",
-            "export firstLegOriginOb(",
+            "export analyzeFirstLeg(",
         ):
             with self.subTest(signature=signature):
                 function = extract_top_level_function(library, signature)
