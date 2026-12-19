@@ -77,6 +77,10 @@ These functions use chart series and drawing APIs, which the official Pine libra
 
 A fourth prototype, `pine/library_candidate_projection_core.pine`, contains the 5.4 KB canonical `f_associate_ltf_fvgs` function. It receives the two original color globals as explicit parameters and otherwise preserves its array mutations, box creation/deletion, alert text, and return value. This is called at six production call sites (three LTF slots for each parent direction), so a later import would need six call-site rewrites. Exact function-body parity is now tested. The function's use of `alert()` is permitted in an exported library function; the consuming indicator must call it to expose the alert trigger. Native TradingView compilation remains mandatory.
 
+### Fifth isolated library prototype: deterministic state helpers
+
+A fifth prototype, `pine/library_candidate_state_core.pine`, groups four low-coupling functions: mitigation-target queueing, session containment, stale-sequence eviction, and protected-liquidity selection. They have no dependencies on indicator-global variables; their array inputs and scalar configuration are explicit parameters. The combined prototype is approximately 4.0 KB and is guarded by exact function-body parity tests. These are lower-priority token-reduction candidates than the larger entry, projection, and HTF modules, but they provide clean reusable boundaries.
+
 ### First extraction candidates
 
 | Function | Source size | Global references in function body | Assessment |
