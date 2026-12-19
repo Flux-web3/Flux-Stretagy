@@ -61,10 +61,62 @@ class LibraryCandidateParityTests(unittest.TestCase):
         self.assertIn("export confirmedContext(", library)
         self.assertIn("export confirmedBias(", library)
 
+    def test_entry_library_candidate_matches_canonical_helpers(self):
+        canonical = (ROOT / "pine/liquidity_structure_engine.pine").read_text()
+        library = (ROOT / "pine/library_candidate_entry_core.pine").read_text()
+
+        original_scan = extract_top_level_function(
+            canonical, "f_scan_first_leg("
+        )
+        expected_scan = original_scan.replace(
+            "f_scan_first_leg(",
+            "export scanFirstLeg(",
+            1,
+        ).replace(
+            "bool drawZones) =>",
+            "bool drawZones, color bullZoneColor, color bearZoneColor) =>",
+            1,
+        ).replace("bullColor", "bullZoneColor").replace(
+            "bearColor", "bearZoneColor"
+        )
+        candidate_scan = extract_top_level_function(
+            library, "export scanFirstLeg("
+        )
+        self.assertEqual(candidate_scan, expected_scan)
+
+        for original_name, candidate_name in (
+            ("f_first_leg_momentum(", "export firstLegMomentum("),
+            ("f_find_first_leg_origin_ob(", "export firstLegOriginOb("),
+        ):
+            original = extract_top_level_function(canonical, original_name)
+            expected = original.replace(original_name, candidate_name, 1)
+            expected = expected.replace(
+                "float minBodyShare) =>",
+                "float minBodyShare, float atrSeries) =>",
+                1,
+            ).replace("engineAtr14", "atrSeries")
+            candidate = extract_top_level_function(library, candidate_name)
+            self.assertEqual(candidate, expected, candidate_name)
+
+    def test_entry_library_candidate_has_explicit_export_parameter_types(self):
+        library = (ROOT / "pine/library_candidate_entry_core.pine").read_text()
+        for signature in (
+            "export scanFirstLeg(",
+            "export firstLegMomentum(",
+            "export firstLegOriginOb(",
+        ):
+            with self.subTest(signature=signature):
+                function = extract_top_level_function(library, signature)
+                header = function.splitlines()[0]
+                parameters = header[header.index("(") + 1:header.rindex(") =>")]
+                self.assertTrue(parameters.strip())
+                self.assertNotRegex(parameters, r"(?<![A-Za-z0-9_])(?:,\\s*)?[A-Za-z_]\\w*\\s*(?=,|$)")
+
     def test_library_candidates_are_pine_v6_libraries(self):
         candidates = (
             ("pine/library_candidate_fvg_core.pine", "LiquidityFvgCore"),
             ("pine/library_candidate_htf_core.pine", "LiquidityHtfCore"),
+            ("pine/library_candidate_entry_core.pine", "LiquidityEntryCore"),
         )
         for path, title in candidates:
             with self.subTest(path=path):
