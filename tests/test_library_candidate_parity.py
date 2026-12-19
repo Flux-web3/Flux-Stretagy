@@ -39,6 +39,28 @@ class LibraryCandidateParityTests(unittest.TestCase):
         )
         self.assertEqual(candidate_function, expected_candidate)
 
+    def test_htf_library_candidate_matches_canonical_types_and_functions(self):
+        canonical = (ROOT / "pine/liquidity_structure_engine.pine").read_text()
+        library = (ROOT / "pine/library_candidate_htf_core.pine").read_text()
+
+        for original, candidate in (
+            ("type HtfBiasResult", "export type HtfBiasResult"),
+            ("type HtfContext", "export type HtfContext"),
+            ("f_confirmed_htf_context(", "export confirmedContext("),
+            ("f_confirmed_htf_bias(", "export confirmedBias("),
+        ):
+            original_block = extract_top_level_function(canonical, original)
+            candidate_block = extract_top_level_function(library, candidate)
+            expected = original_block.replace(original, candidate, 1)
+            self.assertEqual(candidate_block, expected, candidate)
+
+    def test_htf_library_candidate_declares_both_exported_udts(self):
+        library = (ROOT / "pine/library_candidate_htf_core.pine").read_text()
+        self.assertIn("export type HtfBiasResult", library)
+        self.assertIn("export type HtfContext", library)
+        self.assertIn("export confirmedContext(", library)
+        self.assertIn("export confirmedBias(", library)
+
     def test_library_candidate_is_a_pine_v6_library(self):
         library = (ROOT / "pine/library_candidate_fvg_core.pine").read_text()
         self.assertTrue(library.startswith("//@version=6\n"))
