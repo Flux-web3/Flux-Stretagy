@@ -249,7 +249,7 @@ class HtfRegimeContractTests(unittest.TestCase):
         self.assertEqual(source.count("showHtf2FvgZones, showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
         self.assertEqual(source.count("showHtf3FvgZones, showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
         self.assertIn("bool showLifecycleLabels, bool sendAlerts, int nextZoneId", source)
-        self.assertEqual(source.count("showHtfFvgLabels, nextHtfFvgId, maxActiveHtfFvgZones)"), 3)
+        self.assertEqual(source.count("showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)"), 3)
         helper = source.split("f_process_htf_fvg_source_event(", 1)[1].split("\nf_store_liquidity_level", 1)[0]
         self.assertIn("if showLifecycleLabels", helper)
         self.assertNotIn("if showHtfFvgLabels", helper)
