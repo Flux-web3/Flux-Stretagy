@@ -35,9 +35,9 @@ def transform_library_body(source: str, *, rename_queue_helper: bool = False) ->
                 index += 1
                 if escaped:
                     escaped = False
-                elif char == "\\\\":
+                elif char == chr(92):
                     escaped = True
-                elif char == '"':
+                elif char == chr(92):
                     in_string = False
                 continue
             if line.startswith("//", index):
@@ -83,7 +83,7 @@ def transform_library_body(source: str, *, rename_queue_helper: bool = False) ->
             result.append(char)
             index += 1
         output.append("".join(result))
-    return "\\n".join(output)
+    return chr(10).join(output)
 
 
 class LibraryCandidateParityTests(unittest.TestCase):
@@ -237,8 +237,8 @@ class LibraryCandidateParityTests(unittest.TestCase):
         self.assertEqual(len(expected_parameters.split(", ")), 43)
         self.assertEqual(candidate.splitlines()[0],
                          f"export processPendingMitigationTargets({expected_parameters}) =>")
-        expected_body = transform_library_body("\\n".join(original.splitlines()[1:]))
-        self.assertEqual(candidate, candidate.splitlines()[0] + "\\n" + expected_body)
+        expected_body = transform_library_body(chr(10).join(original.splitlines()[1:]))
+        self.assertEqual(candidate, candidate.splitlines()[0] + chr(10) + expected_body)
         for required in (
             "array<int> pendingMitigationTargetIds", "array<int> mitigationPivotTypes",
             "array<box> mitigationBoxes", "array<label> managedLabels",
@@ -300,10 +300,10 @@ class LibraryCandidateParityTests(unittest.TestCase):
             candidate.splitlines()[0],
             f"export processFirstLegEntryObLifecycle({expected_parameters}) =>",
         )
-        expected_body = transform_library_body(
+        expected_body = transform_library_body(chr(10).join(original.splitlines()[1:]))
             "\\n".join(original.splitlines()[1:]), rename_queue_helper=True
         )
-        self.assertEqual(candidate, candidate.splitlines()[0] + "\\n" + expected_body)
+        self.assertEqual(candidate, candidate.splitlines()[0] + chr(10) + expected_body)
         self.assertEqual(candidate.count("queueMitigationTarget("), 1)
         self.assertEqual(candidate.count("f_library_add_label("), 5)
         self.assertNotIn("f_queue_mitigation_target(", candidate)
