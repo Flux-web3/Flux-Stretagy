@@ -1,0 +1,77 @@
+# Pine compiler and VELA recovery plan
+
+**Status:** investigation / implementation plan. No library extraction is claimed complete.
+
+## Current verified baseline
+
+- Canonical Pine v6 source: `pine/liquidity_structure_engine.pine`.
+- TradingView export is byte-for-byte identical to canonical source.
+- VELA export is generated from canonical source by `scripts/build_vela_compact.py`; current export is 187,349 characters, below the 200,000-character source ceiling previously reported for VELA.
+- Latest published-runtime CI passed on PineTS 0.13.1: 209 Python tests, static audit, export reproducibility, canonical and compact PineTS smoke tests over 120 synthetic bars, and Vela PineEngine adapter smoke test with 0 runtime warnings.
+- These tests do not prove TradingView compilation or hosted VELA browser rendering.
+- The reported TradingView result remains CE10117 at 134,860 compiled tokens against a 100,256 limit (34,604 over).
+- The reported hosted VELA runtime error remains `n.size is not a function`. It has not reproduced in the Node adapter. Native browser verification is still required.
+
+## No-cost VELA verification paths
+
+Do not make TinyFish or another paid browser automation wallet a project dependency.
+
+1. **User's own browser (primary native check):** open `https://vela.luxalgo.com`, load the compact export from this branch, and run it on a chart. Share the complete error panel and chart/editor screenshot through ChatGPT screen sharing or an uploaded screenshot. This tests the actual hosted VELA runtime and browser renderer without paying for automation.
+2. **Repository CI (automated regression):** retain the pinned, published PineTS 0.13.1 + VELA PineEngine adapter smoke tests. They are repeatable, free within available GitHub Actions quota, and useful for catching source/runtime regressions, but must not be labelled native VELA verification.
+3. **Optional public-page browser smoke test:** a GitHub Actions Playwright job may inspect whether the VELA public application loads and whether a public editor is available without authentication. It must stop at any login wall. It cannot use the user's authenticated session and is not a substitute for the user's native chart run.
+4. **Local browser automation:** Playwright can be run on the user's own PC at no additional service cost, but it should only be added after confirming the app's editor workflow and any authentication requirements. Do not store TradingView/VELA credentials in GitHub or commit browser profiles/cookies.
+
+## CE10117: library extraction feasibility
+
+TradingView's official library model is the only currently identified route that can remove substantial implementation code from the importing indicator's compiled token budget. Imported library code is compiled separately; the importing indicator remains subject to its own 100,256-token limit. The total imported-library compiled size is subject to a separate aggregate limit. See the official [Pine libraries documentation](https://www.tradingview.com/pine-script-docs/concepts/libraries/) and [script limitations](https://www.tradingview.com/pine-script-docs/writing/limitations/).
+
+A library must be published before it can be imported. A personal/private indicator can import a private library. A public indicator must import a public library. All published libraries are open-source, so publishing a library publicly exposes its source. Confirm publication/privacy before making a library publication part of the release plan.
+
+### First extraction candidates
+
+| Function | Source size | Global references in function body | Assessment |
+|---|---:|---:|---|
+| `f_process_ltf_fvg_candidates` | 6,731 chars | 0 | Best first extraction. Array-based algorithm, no drawing API, no script-global dependencies. |
+| `f_confirmed_htf_context` | 5,549 chars | 0 | Good candidate. Uses chart series and persistent local state; preserve call-site/request.security semantics exactly. |
+| `f_confirmed_htf_bias` | 5,416 chars | 0 | Good candidate. Uses chart series, ta functions, and persistent local state; preserve its existing HTF request and one-bar confirmation offset. |
+| `f_process_entry_scanner` | 39,726 chars | 34 | High-value candidate but not a direct move. It depends on arrays, input/config values, series state, drawing helpers, and several other functions. Requires explicit context/config UDTs and typed exported parameters. |
+| `f_process_double_leg` | 38,738 chars | 119 | Highest complexity. It depends on many state collections, config values, series values, drawing objects, and helper functions. Requires multiple grouped UDTs and careful sequencing. |
+
+The dependency counts above were obtained from a top-level declaration/reference audit of the current canonical source. They are planning data, not compiled-token savings estimates.
+
+### Proposed extraction sequence
+
+1. **Create a versioned library prototype from pure/low-coupling helpers first.** Move the LTF FVG candidate processor and the confirmed HTF context/bias functions into a candidate Pine v6 library. Keep all call sites, request.security expressions, offsets, and output UDT fields unchanged.
+2. **Native-compile the library and a minimal importing harness.** A PineTS pass is not sufficient. Record the library's own compile result and the importer result in TradingView.
+3. **Measure the importer token count.** Do not infer savings from source characters or moved lines. The compiler's CE10117 report is the measurement.
+4. **If the first extraction is insufficient, group entry-scanner state.** Define exported UDTs for entry OB state, liquidity state, trade-plan drawing handles, and scanner configuration. Move the large scanner body and its private helpers into the library; pass series/config values explicitly.
+5. **Then assess double-leg state.** Group its projection FVG, first-/second-leg FVG, first-leg OB, liquidity, setup, and regime state into cohesive UDTs. Keep the original per-bar call order and mutation semantics.
+6. **Keep platform builds distinct but generated from one canonical implementation.** TradingView uses the published library import. VELA must receive a self-contained flattened source bundle before compact minification; it must not be given an unresolved TradingView import.
+
+### Library constraints to enforce
+
+- Every exported function parameter must have an explicit type.
+- Any UDT exposed by an exported parameter/return type must itself be exported.
+- Exported functions cannot silently read the importing indicator's input variables or global state; pass required values through typed parameters or UDT fields.
+- Do not move `input.*()` declarations, indicator declaration, plot/alert output orchestration, or chart-specific rendering responsibilities into the library without verifying the applicable Pine restriction.
+- Preserve stateful `var` semantics and the current request.security evaluation context. A change in call location or request context can alter results even when the function body looks identical.
+- Library publication and version pinning are release dependencies. Do not change the production import path until a library version has been published and verified.
+
+## Regression requirements
+
+For each extraction stage:
+
+- Compare the old and new source logic, including function call order and all array/drawing mutations.
+- Run static audits and Python reference tests.
+- Run PineTS and Vela PineEngine adapter smoke tests on canonical and VELA-flattened outputs.
+- Compare signals, alert conditions/messages, labels, boxes, lines, and state transitions on identical historical fixtures.
+- Run native TradingView compile and native VELA chart execution before accepting the stage.
+- Keep the PR draft and unmerged until all release gates pass.
+
+## Decision needed before library publication
+
+Choose the TradingView publication model:
+- **Private library:** recommended while the indicator is for personal/private use. It avoids public source exposure, but the importing indicator must also remain private/personal.
+- **Public library:** required if the importing indicator is to be published as a public script. The library source becomes public/open-source under TradingView's library rules.
+
+Do not publish either form until the library source has passed native compilation and the intended publication model is confirmed.
