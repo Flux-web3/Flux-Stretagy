@@ -228,6 +228,7 @@ const chartBars = provider.marketData.get(CHART_TIMEFRAME)
     volume: bar.volume,
   }));
 const engine = new PineEngine();
+const symbolInfo = await provider.getSymbolInfo(SYMBOL);
 const prepared = await engine.prepare(
   await readFile(new URL("../pine/liquidity_structure_engine_vela.pine", import.meta.url), "utf8"),
   "vela-runtime-smoke",
@@ -259,7 +260,7 @@ const engineRun = new Promise((resolve, reject) => {
       market: {
         symbol: SYMBOL,
         timeframe: CHART_TIMEFRAME,
-        symbolInfo: await provider.getSymbolInfo(SYMBOL),
+        symbolInfo,
       },
       bars: chartBars,
       fetchSeries,
