@@ -46,6 +46,7 @@ class LibraryCandidateParityTests(unittest.TestCase):
         for original, candidate in (
             ("type HtfBiasResult", "export type HtfBiasResult"),
             ("type HtfContext", "export type HtfContext"),
+            ("f_htf_structure_event_mask(", "f_htf_structure_event_mask("),
             ("f_confirmed_htf_context(", "export confirmedContext("),
             ("f_confirmed_htf_bias(", "export confirmedBias("),
         ):
