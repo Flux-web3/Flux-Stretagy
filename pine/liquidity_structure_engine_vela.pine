@@ -637,7 +637,7 @@ eW(EK eX, int eY, int ew, int a6, float eZ, float e0, int e1, int e2, int e3, bo
             array.shift(eX.fM)
             array.shift(eX.Fl)
     e6
-e9(EK eX, int ew, bool fa, int e2, int fb, bool fc, float fd, float fe, int ff, int fg, string dq, bool fh, bool fi, int fj, int fk) =>
+e9(EK eX, int ew, bool fa, int e2, int fb, bool fc, float fd, float fe, int ff, int fg, string dq, bool fh, bool fi, bool eE, int fj, int fk) =>
     int fl = fb
     int fm = fj
     string fn = ""
@@ -649,7 +649,7 @@ e9(EK eX, int ew, bool fa, int e2, int fb, bool fc, float fd, float fe, int ff, 
             eW(eX, eY, ew, ff, fd, fe, fg, e2, time, fh, fk)
             if fi
                 aP(bar_index, (fd + fe) / 2.0, "HTF " + str.tostring(ew) + " · " + dq + " " + (ff == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(eY), ff == 1, false)
-            if kn
+            if eE
                 fn := "HTF " + str.tostring(ew) + " " + dq + " " + (ff == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(eY) + " created; bounds " + str.tostring(fe, format.mintick) + "–" + str.tostring(fd, format.mintick) + "; source close " + str.format_time(e2, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
         fl := e2
     [fm, fl, fn]
@@ -2188,13 +2188,13 @@ if barstate.isconfirmed and kb and q0
             m9 += "HTF 3 " + j1 + " source-time " + str.format_time(sa, "yyyy-MM-dd HH:mm", syminfo.timezone) + ": "
             m9 += us + ut
         mT := sa
-[uu, uv, uw] = e9(mY, 1, qY, rz, mU, kg, rv, rw, rx, ry, jT, kh, km, mX, ko)
+[uu, uv, uw] = e9(mY, 1, qY, rz, mU, kg, rv, rw, rx, ry, jT, kh, km, kn, mX, ko)
 mX := uu
 mU := uv
-[ux, uy, uz] = e9(mY, 2, qZ, rV, mV, ki, rR, rS, rT, rU, jX, kj, km, mX, ko)
+[ux, uy, uz] = e9(mY, 2, qZ, rV, mV, ki, rR, rS, rT, rU, jX, kj, km, kn, mX, ko)
 mX := ux
 mV := uy
-[uA, uB, uC] = e9(mY, 3, q0, sh, mW, kk, sd, se, sf, sg, j1, kl, km, mX, ko)
+[uA, uB, uC] = e9(mY, 3, q0, sh, mW, kk, sd, se, sf, sg, j1, kl, km, kn, mX, ko)
 mX := uA
 mW := uB
 m9 += uw + uz + uC

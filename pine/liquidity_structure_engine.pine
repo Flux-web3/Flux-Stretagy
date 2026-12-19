@@ -711,7 +711,7 @@ f_store_htf_fvg(HtfFvgStore store, int zoneId, int slot, int direction, float to
             array.shift(store.sourceCreatedTimes)
     newZone
 
-f_process_htf_fvg_source_event(HtfFvgStore store, int slot, bool timeframeValid, int sourceCreatedTime, int previousCreatedTime, bool trackingEnabled, float sourceTop, float sourceBottom, int sourceDirection, int sourceLeftTime, string sourceTimeframe, bool zoneVisible, bool showLifecycleLabels, int nextZoneId, int maxActiveZones) =>
+f_process_htf_fvg_source_event(HtfFvgStore store, int slot, bool timeframeValid, int sourceCreatedTime, int previousCreatedTime, bool trackingEnabled, float sourceTop, float sourceBottom, int sourceDirection, int sourceLeftTime, string sourceTimeframe, bool zoneVisible, bool showLifecycleLabels, bool sendAlerts, int nextZoneId, int maxActiveZones) =>
     int updatedCreatedTime = previousCreatedTime
     int updatedNextZoneId = nextZoneId
     string alertMessage = ""
@@ -723,7 +723,7 @@ f_process_htf_fvg_source_event(HtfFvgStore store, int slot, bool timeframeValid,
             f_store_htf_fvg(store, zoneId, slot, sourceDirection, sourceTop, sourceBottom, sourceLeftTime, sourceCreatedTime, time, zoneVisible, maxActiveZones)
             if showLifecycleLabels
                 f_add_label(bar_index, (sourceTop + sourceBottom) / 2.0, "HTF " + str.tostring(slot) + " · " + sourceTimeframe + " " + (sourceDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(zoneId), sourceDirection == 1, false)
-            if enableHtfFvgAlerts
+            if sendAlerts
                 alertMessage := "HTF " + str.tostring(slot) + " " + sourceTimeframe + " " + (sourceDirection == 1 ? "bullish" : "bearish") + " FVG #" + str.tostring(zoneId) + " created; bounds " + str.tostring(sourceBottom, format.mintick) + "–" + str.tostring(sourceTop, format.mintick) + "; source close " + str.format_time(sourceCreatedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + ". "
         updatedCreatedTime := sourceCreatedTime
     [updatedNextZoneId, updatedCreatedTime, alertMessage]
@@ -2454,13 +2454,13 @@ if barstate.isconfirmed and trackHtf3Structure and htf3IsHigher
 
 // Each confirmed HTF FVG slot uses the same source-event lifecycle. The helper
 // retains per-slot timestamp deduplication and shares the global zone-ID sequence.
-[htf1FvgNextId, htf1FvgNextCreatedTime, htf1FvgAlertMessage] = f_process_htf_fvg_source_event(htfFvgStore, 1, htf1IsHigher, htf1FvgCreatedTime, lastHtf1FvgCreatedTime, trackHtf1Fvgs, htf1FvgTop, htf1FvgBottom, htf1FvgDirection, htf1FvgLeftTime, htf1Timeframe, showHtf1FvgZones, showHtfFvgLabels, nextHtfFvgId, maxActiveHtfFvgZones)
+[htf1FvgNextId, htf1FvgNextCreatedTime, htf1FvgAlertMessage] = f_process_htf_fvg_source_event(htfFvgStore, 1, htf1IsHigher, htf1FvgCreatedTime, lastHtf1FvgCreatedTime, trackHtf1Fvgs, htf1FvgTop, htf1FvgBottom, htf1FvgDirection, htf1FvgLeftTime, htf1Timeframe, showHtf1FvgZones, showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)
 nextHtfFvgId := htf1FvgNextId
 lastHtf1FvgCreatedTime := htf1FvgNextCreatedTime
-[htf2FvgNextId, htf2FvgNextCreatedTime, htf2FvgAlertMessage] = f_process_htf_fvg_source_event(htfFvgStore, 2, htf2IsHigher, htf2FvgCreatedTime, lastHtf2FvgCreatedTime, trackHtf2Fvgs, htf2FvgTop, htf2FvgBottom, htf2FvgDirection, htf2FvgLeftTime, htf2Timeframe, showHtf2FvgZones, showHtfFvgLabels, nextHtfFvgId, maxActiveHtfFvgZones)
+[htf2FvgNextId, htf2FvgNextCreatedTime, htf2FvgAlertMessage] = f_process_htf_fvg_source_event(htfFvgStore, 2, htf2IsHigher, htf2FvgCreatedTime, lastHtf2FvgCreatedTime, trackHtf2Fvgs, htf2FvgTop, htf2FvgBottom, htf2FvgDirection, htf2FvgLeftTime, htf2Timeframe, showHtf2FvgZones, showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)
 nextHtfFvgId := htf2FvgNextId
 lastHtf2FvgCreatedTime := htf2FvgNextCreatedTime
-[htf3FvgNextId, htf3FvgNextCreatedTime, htf3FvgAlertMessage] = f_process_htf_fvg_source_event(htfFvgStore, 3, htf3IsHigher, htf3FvgCreatedTime, lastHtf3FvgCreatedTime, trackHtf3Fvgs, htf3FvgTop, htf3FvgBottom, htf3FvgDirection, htf3FvgLeftTime, htf3Timeframe, showHtf3FvgZones, showHtfFvgLabels, nextHtfFvgId, maxActiveHtfFvgZones)
+[htf3FvgNextId, htf3FvgNextCreatedTime, htf3FvgAlertMessage] = f_process_htf_fvg_source_event(htfFvgStore, 3, htf3IsHigher, htf3FvgCreatedTime, lastHtf3FvgCreatedTime, trackHtf3Fvgs, htf3FvgTop, htf3FvgBottom, htf3FvgDirection, htf3FvgLeftTime, htf3Timeframe, showHtf3FvgZones, showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)
 nextHtfFvgId := htf3FvgNextId
 lastHtf3FvgCreatedTime := htf3FvgNextCreatedTime
 htfContextAlertMessages += htf1FvgAlertMessage + htf2FvgAlertMessage + htf3FvgAlertMessage

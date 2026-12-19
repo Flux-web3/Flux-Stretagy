@@ -245,14 +245,16 @@ class HtfRegimeContractTests(unittest.TestCase):
         self.assertIn("updatedNextZoneId += 1", source)
         self.assertIn("int maxActiveZones) =>", source)
         self.assertIn("zoneVisible, maxActiveZones)", source)
-        self.assertEqual(source.count("showHtf1FvgZones, showHtfFvgLabels, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
-        self.assertEqual(source.count("showHtf2FvgZones, showHtfFvgLabels, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
-        self.assertEqual(source.count("showHtf3FvgZones, showHtfFvgLabels, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
-        self.assertIn("bool showLifecycleLabels, int nextZoneId", source)
+        self.assertEqual(source.count("showHtf1FvgZones, showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
+        self.assertEqual(source.count("showHtf2FvgZones, showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
+        self.assertEqual(source.count("showHtf3FvgZones, showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
+        self.assertIn("bool showLifecycleLabels, bool sendAlerts, int nextZoneId", source)
         self.assertEqual(source.count("showHtfFvgLabels, nextHtfFvgId, maxActiveHtfFvgZones)"), 3)
         helper = source.split("f_process_htf_fvg_source_event(", 1)[1].split("\nf_store_liquidity_level", 1)[0]
         self.assertIn("if showLifecycleLabels", helper)
         self.assertNotIn("if showHtfFvgLabels", helper)
+        self.assertIn("if sendAlerts", helper)
+        self.assertNotIn("if enableHtfFvgAlerts", helper)
 
     def test_invalid_direction_is_rejected(self):
         with self.assertRaises(ValueError):
