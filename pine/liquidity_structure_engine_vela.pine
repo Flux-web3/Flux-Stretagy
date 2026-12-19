@@ -139,7 +139,7 @@ color ak = input.color(color.lime, "Bullish", group=aj)
 color al = input.color(color.red, "Bearish", group=aj)
 color am = input.color(color.gray, "Pivot text", group=aj)
 string ao = input.string("Small", "Label size", options=["Tiny", "Small", "Normal", "Large"], group=aj)
-float ap = ta.cW(14)
+float ap = ta.atr(14)
 string aq = "03 · Resource Limits"
 int ar = input.int(120, "Maximum managed labels", minval=20, maxval=280, group=aq)
 au(string av) =>
@@ -382,7 +382,7 @@ cB(int bK, float cC, float cD, int cE) =>
         cF := -1
     float cU = math.abs(close - open)
     float cV = math.max(high - low, syminfo.mintick)
-    float cW = ta.cW(14)
+    float cW = ta.atr(14)
     bool cX = close > open and not na(cW) and cU >= cW * cC and cU / cV >= cD
     bool cY = close < open and not na(cW) and cU >= cW * cC and cU / cV >= cD
     int cZ = ta.barssince(cL)
@@ -1141,18 +1141,18 @@ bool kt = i7 and kp and not kr
 string ku = kn ? i4 : timeframe.period
 string kv = ks ? i6 : timeframe.period
 string kw = kt ? i8 : timeframe.period
-[kx, ky, kz, kA, kB, kC] = request.security_lower_tf(syminfo.tickerid, ku, [int(time), open, high, low, close, ta.cW(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[kD, kE, kF, kG, kH, kI] = request.security_lower_tf(syminfo.tickerid, kv, [int(time), open, high, low, close, ta.cW(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[kJ, kK, kL, kM, kN, kO] = request.security_lower_tf(syminfo.tickerid, kw, [int(time), open, high, low, close, ta.cW(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[kx, ky, kz, kA, kB, kC] = request.security_lower_tf(syminfo.tickerid, ku, [int(time), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[kD, kE, kF, kG, kH, kI] = request.security_lower_tf(syminfo.tickerid, kv, [int(time), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[kJ, kK, kL, kM, kN, kO] = request.security_lower_tf(syminfo.tickerid, kw, [int(time), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 bool kP = not na(timeframe.in_seconds(kb)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(kb) < timeframe.in_seconds(timeframe.period)
 string kQ = ka and kP ? kb : timeframe.period
 bool kR = not na(timeframe.in_seconds(ke)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(ke) < timeframe.in_seconds(timeframe.period)
 string kS = kd and kR ? ke : timeframe.period
 bool kT = not na(timeframe.in_seconds(kh)) and not na(timeframe.in_seconds(timeframe.period)) and timeframe.in_seconds(kh) < timeframe.in_seconds(timeframe.period)
 string kU = kg and kT ? kh : timeframe.period
-[kV, kW, kX, kY, kZ, k0, k1] = request.security_lower_tf(syminfo.tickerid, kQ, [int(time), int(time_close), open, high, low, close, ta.cW(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[k2, k3, k4, k5, k6, k7, k8] = request.security_lower_tf(syminfo.tickerid, kS, [int(time), int(time_close), open, high, low, close, ta.cW(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
-[k9, la, lb, lc, ld, le, lf] = request.security_lower_tf(syminfo.tickerid, kU, [int(time), int(time_close), open, high, low, close, ta.cW(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[kV, kW, kX, kY, kZ, k0, k1] = request.security_lower_tf(syminfo.tickerid, kQ, [int(time), int(time_close), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[k2, k3, k4, k5, k6, k7, k8] = request.security_lower_tf(syminfo.tickerid, kS, [int(time), int(time_close), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
+[k9, la, lb, lc, ld, le, lf] = request.security_lower_tf(syminfo.tickerid, kU, [int(time), int(time_close), open, high, low, close, ta.atr(14)], ignore_invalid_timeframe=true, calc_bars_count=100000)
 var array<int> lg = na
 var array<int> lh = na
 var array<int> li = na
@@ -2473,7 +2473,7 @@ sU := sessionLiquidityNext_overlapRunningLow
 sV := sessionLiquidityNext_overlapOpeningPrice
 sW := sessionLiquidityNext_overlapStartBar
 mh := sessionLiquidityNext_nextLiquidityLevelId
-float u9 = ta.cW(14)
+float u9 = ta.atr(14)
 float va = math.abs(close - open)
 float vb = math.max(high - low, syminfo.mintick)
 bool vc = (gx or gt) and gw != -1 or (gR or gN) and gQ != -1
