@@ -129,3 +129,26 @@ Choose the TradingView publication model:
 - **Public library:** required if the importing indicator is to be published as a public script. The library source is publicly available/open-source under TradingView's library rules.
 
 Do not publish either form until the library source has passed native compilation and the intended publication model is confirmed.
+
+
+## Single-indicator, in-script token-reduction build (2026-12-19)
+
+The current direction is to retain one self-contained TradingView indicator. No second indicator and no imported Pine libraries are part of this build.
+
+Build 1 groups the eight parallel liquidity-level storage arrays into the typed `LiquidityLevelStore` context. The existing arrays are still allocated and mutated in the same order; the context stores references to those same arrays. All 35 `f_store_liquidity_level` call sites now pass one context object instead of eight array arguments. Scalar arguments, line creation, labels, retention/eviction order, and array mutations are unchanged. A dedicated structural regression test checks the type fields, reference initialization, helper signature, and all 35 call sites.
+
+The canonical source and TradingView export remain byte-identical. The compact Vela export was regenerated mechanically from the canonical source; its lexical minifier round-trip was checked against the previous committed Python-generated export before regenerating. This is export synchronization only, not a Vela runtime validation.
+
+Current canonical source: 340,317 characters / 4,318 lines. The previous source was 345,287 characters / 4,306 lines. The 4,970-character reduction is a source-size measurement, **not** a compiled IL-token measurement. No native TradingView compile has been performed, so CE10117 remains unresolved until the editor reports a compiled count below 100,256.
+
+This UDT grouping is a bounded first reduction, not a claim that a single-file refactor has solved the 34,604-token excess. The next pass must prioritize larger repeated request/expression blocks and measure actual compiler output after each coherent change. If a self-contained script cannot reach the compiler ceiling without removing strategy behavior, stop rather than silently weakening or deleting features and return with the measured trade-off for approval.
+
+Validation available in this build:
+- Canonical and TradingView source equality checked.
+- Compact-export generation port matched the previous committed Python-generated export byte-for-byte before regenerating the updated export; updated output is 186,523 characters, below the 200,000-character cap.
+- Lexical string/comment and delimiter scan: no errors.
+- Request call sites remain 14 `request.security` + 6 `request.security_lower_tf`.
+- Alert call sites remain 64 `alertcondition` + 6 dynamic `alert`.
+- No `while` loops introduced.
+- GitHub Actions returned no workflow run for the new head at the time of this update; automated CI is therefore **not yet verified**.
+- Native TradingView compilation, compiled IL count, historical behavior parity, and live chart rendering remain open release gates.
