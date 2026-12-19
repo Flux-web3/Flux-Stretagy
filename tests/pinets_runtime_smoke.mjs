@@ -279,8 +279,9 @@ await engineRun;
 assert.ok(velaModel, "Vela PineEngine must emit an IndicatorModel");
 assert.equal(velaModel.overlay, true, "Vela model must preserve overlay declaration");
 assert.ok(Array.isArray(velaModel.series), "Vela model must expose series");
+assert.equal(velaWarnings.length, 0, "Vela PineEngine must not emit runtime warnings");
 console.log(
-  `PASS: Vela PineEngine executed the compact export on ${chartBars.length} synthetic ${CHART_TIMEFRAME}-minute bars; ${velaWarnings.length} runtime warnings.`,
+  `PASS: Vela PineEngine executed the compact export on ${chartBars.length} synthetic ${CHART_TIMEFRAME}-minute bars; model contains ${velaModel.series.length} series, ${velaModel.boxes?.length ?? 0} boxes, ${velaModel.lines?.length ?? 0} lines and ${velaModel.labels?.length ?? 0} labels; zero runtime warnings.`,
 );
 console.log(
   "LIMIT: This exercises the Vela PineEngine adapter in Node; native TradingView compilation and Vela browser/chart rendering remain separate release gates.",
