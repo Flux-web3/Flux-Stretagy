@@ -300,8 +300,8 @@ class LibraryCandidateParityTests(unittest.TestCase):
             candidate.splitlines()[0],
             f"export processFirstLegEntryObLifecycle({expected_parameters}) =>",
         )
-        expected_body = transform_library_body(chr(10).join(original.splitlines()[1:]))
-            "\\n".join(original.splitlines()[1:]), rename_queue_helper=True
+        expected_body = transform_library_body(
+            chr(10).join(original.splitlines()[1:]), rename_queue_helper=True
         )
         self.assertEqual(candidate, candidate.splitlines()[0] + chr(10) + expected_body)
         self.assertEqual(candidate.count("queueMitigationTarget("), 1)
