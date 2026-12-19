@@ -2,59 +2,85 @@
 // @description LTF fair-value-gap projection association and drawing lifecycle.
 library("LiquidityProjectionCore", overlay = true)
 
-// Prototype only; production call sites remain untouched pending native compilation.
-export associateLtfFvgs(array<int> candidateDirections, array<float> candidateTops, array<float> candidateBottoms, array<float> candidateMidpoints, array<int> candidateStartTimes, array<int> candidateConfirmedTimes, array<bool> candidateMitigated, int slot, string sourceTimeframe, int parentDirection, int parentSetupId, int parentLegNumber, int legStartTime, int legEndTime, bool visible, array<box> projectedBoxes, array<int> projectedIds, array<int> projectedSlots, array<string> projectedTimeframes, array<int> projectedDirections, array<float> projectedTops, array<float> projectedBottoms, array<float> projectedMidpoints, array<int> projectedParentIds, array<int> projectedSourceStartTimes, array<int> projectedSourceConfirmedTimes, array<int> projectedCreatedBars, array<int> nextProjectedId, int maxZones, bool sendAlerts, color bullZoneColor, color bearZoneColor) =>
+// Prototype only; production call sites remain in the single indicator.
+
+export type LtfFvgCandidateStore
+    array<int> directions
+    array<float> tops
+    array<float> bottoms
+    array<float> midpoints
+    array<int> startTimes
+    array<int> confirmedTimes
+    array<bool> mitigated
+
+export type LtfProjectedFvgStore
+    array<box> boxes
+    array<int> ids
+    array<int> slots
+    array<string> timeframes
+    array<int> directions
+    array<float> tops
+    array<float> bottoms
+    array<float> midpoints
+    array<int> parentIds
+    array<int> sourceStartTimes
+    array<int> sourceConfirmedTimes
+    array<int> createdBars
+    array<int> nextId
+
+export associateLtfFvgs(LtfFvgCandidateStore candidates, int slot, string sourceTimeframe, int parentDirection, int parentSetupId, int parentLegNumber, int legStartTime, int legEndTime, bool visible, LtfProjectedFvgStore projected, int maxZones, bool sendAlerts, color bullZoneColor, color bearZoneColor) =>
     int createdCount = 0
-    if not na(legStartTime) and not na(legEndTime) and legEndTime > legStartTime and array.size(candidateDirections) > 0
-        for candidateIndex = 0 to array.size(candidateDirections) - 1
-            int candidateDirection = array.get(candidateDirections, candidateIndex)
-            int candidateStartTime = array.get(candidateStartTimes, candidateIndex)
-            int candidateConfirmedTime = array.get(candidateConfirmedTimes, candidateIndex)
-            bool candidateWasMitigated = array.get(candidateMitigated, candidateIndex)
+    if not na(legStartTime) and not na(legEndTime) and legEndTime > legStartTime and array.size(candidates.directions) > 0
+        for candidateIndex = 0 to array.size(candidates.directions) - 1
+            int candidateDirection = array.get(candidates.directions, candidateIndex)
+            int candidateStartTime = array.get(candidates.startTimes, candidateIndex)
+            int candidateConfirmedTime = array.get(candidates.confirmedTimes, candidateIndex)
+            bool candidateWasMitigated = array.get(candidates.mitigated, candidateIndex)
             bool fullLegContainment = candidateStartTime >= legStartTime and candidateStartTime <= candidateConfirmedTime and candidateConfirmedTime <= legEndTime
             bool alreadyAssociated = false
-            if array.size(projectedBoxes) > 0
-                for existingIndex = 0 to array.size(projectedBoxes) - 1
-                    bool sameAssociation = array.get(projectedSlots, existingIndex) == slot and array.get(projectedSourceConfirmedTimes, existingIndex) == candidateConfirmedTime and array.get(projectedParentIds, existingIndex) == parentSetupId
+            if array.size(projected.boxes) > 0
+                for existingIndex = 0 to array.size(projected.boxes) - 1
+                    bool sameAssociation = array.get(projected.slots, existingIndex) == slot and array.get(projected.sourceConfirmedTimes, existingIndex) == candidateConfirmedTime and array.get(projected.parentIds, existingIndex) == parentSetupId
                     alreadyAssociated := alreadyAssociated or sameAssociation
             bool eligible = candidateDirection == parentDirection and fullLegContainment and not candidateWasMitigated and not alreadyAssociated
             if eligible
-                int projectedId = array.get(nextProjectedId, 0)
-                array.set(nextProjectedId, 0, projectedId + 1)
-                float zoneTop = array.get(candidateTops, candidateIndex)
-                float zoneBottom = array.get(candidateBottoms, candidateIndex)
-                float zoneMidpoint = array.get(candidateMidpoints, candidateIndex)
+                int projectedId = array.get(projected.nextId, 0)
+                array.set(projected.nextId, 0, projectedId + 1)
+                float zoneTop = array.get(candidates.tops, candidateIndex)
+                float zoneBottom = array.get(candidates.bottoms, candidateIndex)
+                float zoneMidpoint = array.get(candidates.midpoints, candidateIndex)
                 color zoneColor = parentDirection == 1 ? bullZoneColor : bearZoneColor
                 box projectedBox = box.new(left=candidateStartTime, top=zoneTop, right=candidateConfirmedTime, bottom=zoneBottom, xloc=xloc.bar_time, extend=extend.right, bgcolor=visible ? color.new(zoneColor, 86) : color.new(zoneColor, 100), border_color=visible ? color.new(zoneColor, 22) : color.new(zoneColor, 100))
-                array.push(projectedBoxes, projectedBox)
-                array.push(projectedIds, projectedId)
-                array.push(projectedSlots, slot)
-                array.push(projectedTimeframes, sourceTimeframe)
-                array.push(projectedDirections, parentDirection)
-                array.push(projectedTops, zoneTop)
-                array.push(projectedBottoms, zoneBottom)
-                array.push(projectedMidpoints, zoneMidpoint)
-                array.push(projectedParentIds, parentSetupId)
-                array.push(projectedSourceStartTimes, candidateStartTime)
-                array.push(projectedSourceConfirmedTimes, candidateConfirmedTime)
-                array.push(projectedCreatedBars, bar_index)
-                int _velaTrimCount07 = math.max(array.size(projectedBoxes) - (maxZones), 0)
+                array.push(projected.boxes, projectedBox)
+                array.push(projected.ids, projectedId)
+                array.push(projected.slots, slot)
+                array.push(projected.timeframes, sourceTimeframe)
+                array.push(projected.directions, parentDirection)
+                array.push(projected.tops, zoneTop)
+                array.push(projected.bottoms, zoneBottom)
+                array.push(projected.midpoints, zoneMidpoint)
+                array.push(projected.parentIds, parentSetupId)
+                array.push(projected.sourceStartTimes, candidateStartTime)
+                array.push(projected.sourceConfirmedTimes, candidateConfirmedTime)
+                array.push(projected.createdBars, bar_index)
+                int _velaTrimCount07 = math.max(array.size(projected.boxes) - (maxZones), 0)
                 if _velaTrimCount07 > 0
                     for _velaTrimIndex07 = 0 to _velaTrimCount07 - 1
-                        box.delete(array.shift(projectedBoxes))
-                        array.shift(projectedIds)
-                        array.shift(projectedSlots)
-                        array.shift(projectedTimeframes)
-                        array.shift(projectedDirections)
-                        array.shift(projectedTops)
-                        array.shift(projectedBottoms)
-                        array.shift(projectedMidpoints)
-                        array.shift(projectedParentIds)
-                        array.shift(projectedSourceStartTimes)
-                        array.shift(projectedSourceConfirmedTimes)
-                        array.shift(projectedCreatedBars)
+                        box.delete(array.shift(projected.boxes))
+                        array.shift(projected.ids)
+                        array.shift(projected.slots)
+                        array.shift(projected.timeframes)
+                        array.shift(projected.directions)
+                        array.shift(projected.tops)
+                        array.shift(projected.bottoms)
+                        array.shift(projected.midpoints)
+                        array.shift(projected.parentIds)
+                        array.shift(projected.sourceStartTimes)
+                        array.shift(projected.sourceConfirmedTimes)
+                        array.shift(projected.createdBars)
                 createdCount += 1
                 if sendAlerts
                     string projectionMessage = (parentDirection == 1 ? "Bullish" : "Bearish") + " projected LTF FVG created | " + syminfo.ticker + " | slot " + str.tostring(slot) + " | source timeframe " + sourceTimeframe + " | zone #" + str.tostring(projectedId) + " | parent setup #" + str.tostring(parentSetupId) + " | parent leg " + str.tostring(parentLegNumber) + " | bounds " + str.tostring(zoneBottom, format.mintick) + "–" + str.tostring(zoneTop, format.mintick) + " | source " + str.format_time(candidateStartTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + " to " + str.format_time(candidateConfirmedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | analytical annotation only."
                     alert(projectionMessage, alert.freq_all)
     createdCount
+
