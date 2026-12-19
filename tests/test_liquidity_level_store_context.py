@@ -113,7 +113,7 @@ class LiquidityLevelStoreContextTests(unittest.TestCase):
             if "f_associate_ltf_fvgs(" in line
             and not line.startswith("f_associate_ltf_fvgs(")
         ]
-        self.assertEqual(len(calls), 6)
+        self.assertEqual(len(calls), 3)  # One call per slot; direction is a helper argument.
         self.assertTrue(all("ltfProjectedFvgStore" in line for line in calls))
         self.assertTrue(all("CandidateStore" in line for line in calls))
         self.assertNotIn("f_associate_ltf_fvgs(ltf1CandidateDirections", self.source)
