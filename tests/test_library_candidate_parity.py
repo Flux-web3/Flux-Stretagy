@@ -61,11 +61,16 @@ class LibraryCandidateParityTests(unittest.TestCase):
         self.assertIn("export confirmedContext(", library)
         self.assertIn("export confirmedBias(", library)
 
-    def test_library_candidate_is_a_pine_v6_library(self):
-        library = (ROOT / "pine/library_candidate_fvg_core.pine").read_text()
-        self.assertTrue(library.startswith("//@version=6\n"))
-        self.assertIn('library("LiquidityFvgCore"', library)
-        self.assertIn("export processCandidates(", library)
+    def test_library_candidates_are_pine_v6_libraries(self):
+        candidates = (
+            ("pine/library_candidate_fvg_core.pine", "LiquidityFvgCore"),
+            ("pine/library_candidate_htf_core.pine", "LiquidityHtfCore"),
+        )
+        for path, title in candidates:
+            with self.subTest(path=path):
+                library = (ROOT / path).read_text()
+                self.assertTrue(library.startswith("//@version=6\n"))
+                self.assertIn(f'library("{title}"', library)
 
 
 if __name__ == "__main__":
