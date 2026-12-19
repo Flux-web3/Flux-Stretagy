@@ -59,7 +59,7 @@ class DirectionalSetupEmitterTests(unittest.TestCase):
 
     def test_entry_ob_storage_and_retention_are_single_sourced(self):
         self.assertEqual(len(re.findall(r"box\.new\(", self.helper)), 1)
-        self.assertEqual(len(re.findall(r"array\.push\(firstLegEntryOb", self.helper)), 18)
+        self.assertEqual(len(re.findall(r"array\.push\(firstLegEntryOb", self.helper)), 17)
         self.assertEqual(len(re.findall(r"box\.delete\(array\.shift\(firstLegEntryObBoxes\)\)", self.helper)), 1)
         self.assertIn("array.push(firstLegEntryObDirections, direction)", self.helper)
 
@@ -67,7 +67,7 @@ class DirectionalSetupEmitterTests(unittest.TestCase):
         self.assertEqual(len(re.findall(r"f_associate_ltf_fvgs\(", self.helper)), 3)
         self.assertEqual(len(re.findall(r"f_scan_first_leg\(", self.helper)), 2)
         self.assertIn("ltf1ProjectionTimeframe, direction,", self.helper)
-        self.assertIn("secondLegFvgDirections, direction,", self.helper)
+        self.assertIn("f_scan_first_leg(b2, b3, direction,", self.helper)
 
     def test_parent_setup_state_is_returned_and_chained_between_directions(self):
         self.assertIn("outNextParentSetupId += 1", self.helper)
