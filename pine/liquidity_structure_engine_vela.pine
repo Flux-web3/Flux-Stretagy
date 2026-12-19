@@ -3138,302 +3138,302 @@ qxQ(int qxR, int qxS, bool qxT, bool qxU, bool qxV, bool qxW, bool qxX, bool qxY
     [qyS, qyT] = qgb(qyE, qyF, -1, qwl, qwm, qwn)
     [qyU, qyV, qyW] = qgs(qyE, qyF, 1, qwl, qwm, qwn)
     [qyX, qyY, qyZ] = qgs(qyE, qyF, -1, qwl, qwm, qwn)
-if qxF and qyt >= 4
-float qy0 = array.get(qww, qyt - 4)
-float qy1 = array.get(qww, qyt - 3)
-float qy2 = array.get(qww, qyt - 2)
-float qy3 = array.get(qww, qyt - 1)
-bool qy4 = qyu == -1 and qyv == 1 and qyw == -1 and qyx == 1 and qy2 > qy0 and qy2 < qy1 and qy3 > qy1
-bool qy5 = qyu == 1 and qyv == -1 and qyw == 1 and qyx == -1 and qy2 < qy0 and qy2 > qy1 and qy3 < qy1
-int qy6 = array.get(qwy, qyt - 4)
-int qy7 = array.get(qwA, qyt - 4)
-int qy8 = array.get(qwz, qyt - 4)
-int qy9 = array.get(qwB, qyt - 4)
-bool qza = not na(qy6) and qy8 != 2 and qy8 != 3
-bool qzb = not na(qy7) and qy9 != 2 and qy9 != 3
-bool qzc = qyG or qyH
-bool qzd = qyI or qyJ
-bool qze = qyQ or qyR
-bool qzf = qyS or qyT
-int qzg = bar_index - qyz
-int qzh = bar_index - qyB
-int qzi = qzg >= 0 and qzg <= 4999 ? qha[qzg] : na
-int qzj = qzh >= 0 and qzh <= 4999 ? qha[qzh] : na
-int qzk = qzg >= 0 and qzg <= 4999 ? qhb[qzg] : na
-int qzl = qzh >= 0 and qzh <= 4999 ? qhb[qzh] : na
-bool qzm = not na(qzi) and qzi <= qyz - qyy
-bool qzn = not na(qzj) and qzj <= qyB - qyA
-bool qzo = not na(qzk) and qzk <= qyz - qyy
-bool qzp = not na(qzl) and qzl <= qyB - qyA
-bool qzq = qzm or qzn
-bool qzr = qzo or qzp
-int qzs = bar_index - qyA
-int qzt = bar_index - qyA
-bool qzu = qzs <= qwt and qzs <= 4997
-bool qzv = qzt <= qwt and qzt <= 4997
-if qzu
-    for qzw = 0 to qzs
-        if low[qzw] < qy2
-            qzu := false
-if qzv
-    for qzw = 0 to qzt
-        if high[qzw] > qy2
-            qzv := false
-bool qzx = qws != "Option B only"
-bool qzy = qws != "Option A only"
-bool qzz = qzx and qy4 and qza and qzc and not na(qyK) and qzq
-bool qzA = qzx and qy5 and qzb and qzd and not na(qyN) and qzr
-bool qzB = qzy and qy4 and qza and not qzc and not qzm and qzn and qze and not na(qyU) and qzu
-bool qzC = qzy and qy5 and qzb and not qzd and not qzo and qzp and qzf and not na(qyX) and qzv
-bool qzD = qzz or qzB
-bool qzE = qzA or qzC
-bool qzF = not qju or qqt
-bool qzG = qju and qjF and qqs == -1 and qqi
-bool qzH = qju and qjF and qqs == 1 and qqj
-bool qzI = not qju or (qqt and (qqs == 0 or qqs == 1 or qzG))
-bool qzJ = not qju or (qqt and (qqs == 0 or qqs == -1 or qzH))
-bool qzK = qzD and qzF and qzI
-bool qzL = qzE and qzF and qzJ
-if qju and qjG and qzD and not qzI
-    string qzM = not qqt ? "invalid HTF bias slot configuration" : not qjF ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
-    qaM(qyB, qy3, "BULLISH OPTION " + (qzB ? "B" : "A") + " REJECTED · " + qzM + " · strong HTF bias " + (qqs == -1 ? "bearish" : "unavailable/invalid"), true, false)
-if qju and qjG and qzE and not qzJ
-    string qzN = not qqt ? "invalid HTF bias slot configuration" : not qjF ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
-    qaM(qyB, qy3, "BEARISH OPTION " + (qzC ? "B" : "A") + " REJECTED · " + qzN + " · strong HTF bias " + (qqs == 1 ? "bullish" : "unavailable/invalid"), false, false)
-if qzK and (na(qya) or qyB != qya)
-    int qzO = qyr
-    int qzP = qzB ? qyA : qyy
-    int qzQ = qzB ? qyB : qyz
-    int qzR = bar_index - qzP
-    int qzS = bar_index - qzQ
-    int qzT = qzR >= 0 and qzR <= 4999 ? time[qzR] : na
-    int qzU = qzS >= 0 and qzS <= 4999 ? time_close[qzS] : na
-    qyr += 1
-    bool qzV = qzB
-    int qzW = qzV ? qyU : qyK
-    float qzX = qzV ? qyV : qyL
-    float qzY = qzV ? qyW : qyM
-    int qzZ = qzV ? 2 : 1
-    float qz0 = qzV ? qy2 : na
-    [qz1, qz2, qz3] = qgh(qmg, qmh, qmj, qml, 1, qy2)
-    int qz4 = qzV and qwu ? qz1 : na
-    float qz5 = qzV and qwu ? qz2 : na
-    string qz6 = qzV and qwu ? qz3 : ""
-    qya := qyB
-    if qzG
-        alert("Bullish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + qqu + " | parent setup #" + str.tostring(qzO) + " | Option " + (qzB ? "B" : "A") + " | parent sweep #" + str.tostring(qy6) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
-    qyb := qy6
-    qyc := true
-    qyd := not qzV
-    qye := qzV and qze
-    qyf := qzV
-    int qz7 = bar_index - qzW
-    int qz8 = 0
-    int qz9 = na
-    if qz7 > 0
-        int qAa = math.min(qz7 - 1, qwr)
-        for qAb = qAa to 0
-            if qz8 == 0
-                bool qAc = qho == "Wick" ? low[qAb] < qzY : close[qAb] < qzY
-                bool qAd = low[qAb] <= qzX and high[qAb] >= qzY
-                if qAc
-                    qz8 := 2
-                    qz9 := bar_index - qAb
-                else if qAd
-                    qz8 := 1
-                    qz9 := bar_index - qAb
-    if qz7 > qwr and qz8 == 0
-        qz8 := 3
-        qz9 := bar_index
-    int qAe = qys
-    qys += 1
-    box qAf = box.new(left=qzW, qe3=qzX, right=bar_index, qe4=qzY, xloc=xloc.bar_index, extend=qz8 == 0 ? extend.right : extend.none, bgcolor=qwp ? color.new(qak, 87) : color.new(qak, 100), border_color=qwp ? color.new(qak, 25) : color.new(qak, 100))
-    if qz8 != 0
-        box.set_right(qAf, qz9)
-    array.push(qxi, qAf)
-    array.push(qaz, qAe)
-    array.push(qaA, qzO)
-    array.push(qaB, qy6)
-    array.push(qaC, qzZ)
-    array.push(qaD, qzG)
-    array.push(qaE, qz0)
-    array.push(qxj, qz4)
-    array.push(qxk, false)
-    array.push(qxl, qz6)
-    array.push(qxm, qz5)
-    array.push(qaF, 1)
-    array.push(qaG, qzX)
-    array.push(qaH, qzY)
-    array.push(qaI, bar_index)
-    array.push(qaJ, qz9)
-    array.push(qaK, qz8)
-    int qAg = math.max(array.size(qxi) - (qwq), 0)
-    if qAg > 0
-        for qAh = 0 to qAg - 1
-            box.delete(array.shift(qxi))
-            array.shift(qaz)
-            array.shift(qaA)
-            array.shift(qaB)
-            array.shift(qaC)
-            array.shift(qaD)
-            array.shift(qaE)
-            array.shift(qxj)
-            array.shift(qxk)
-            array.shift(qxl)
-            array.shift(qxm)
-            array.shift(qaF)
-            array.shift(qaG)
-            array.shift(qaH)
-            array.shift(qaI)
-            array.shift(qaJ)
-            array.shift(qaK)
-    qyg := true
-    if qwd
-        string qAi = qzV ? "Bull Option B · second-leg OB #" : "Bull Option A · first-leg OB #"
-        qaM(qzW, qzY, qAi + str.tostring(qAe) + " · setup #" + str.tostring(qzO) + " · sweep #" + str.tostring(qy6), true, false)
-        if qzV and not na(qz4)
-            qaM(qzW, qy2, "Protected HL · " + qz6 + " #" + str.tostring(qz4) + " at " + str.tostring(qz5, format.mintick), true, true)
-    if qz8 == 1 and qwd
-        qaM(qz9, qzX, (qzV ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qAe) + " · setup #" + str.tostring(qzO) + " · already retested", true, false)
-    if qz8 == 2 and qwd
-        qaM(qz9, qzY, (qzV ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qAe) + " · setup #" + str.tostring(qzO) + " · already invalidated", true, false)
-    float qAj = qy1 - qy0
-    float qAk = qAj > 0 ? (qy1 - qy2) / qAj : na
-    float qAl = qy1 - qAj * qwj
-    if qwd or qjG
-        string qAm = qzG ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : qju ? (qqs == 1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
-        qaM(qyB, qy3, (qjG ? qAm : "") + (qzV ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg"), true, false)
-    int qAn = qzV ? 2 : 1
-    if qkk and qkZ
-        qef(qlv, qlw, qlx, qly, qlz, qlA, qlB, 1, qkl, 1, qzO, qAn, qzT, qzU, qkm, qwQ, qwR, qwS, qwT, qwU, qwV, qwW, qwX, qwY, qwZ, qw0, qw1, qwP, qku, qkv)
-    if qkn and qk1
-        qef(qlH, qlI, qlJ, qlK, qlL, qlM, qlN, 2, qko, 1, qzO, qAn, qzT, qzU, qkp, qwQ, qwR, qwS, qwT, qwU, qwV, qwW, qwX, qwY, qwZ, qw0, qw1, qwP, qku, qkv)
-    if qkq and qk3
-        qef(qlT, qlU, qlV, qlW, qlX, qlY, qlZ, 3, qkr, 1, qzO, qAn, qzT, qzU, qks, qwQ, qwR, qwS, qwT, qwU, qwV, qwW, qwX, qwY, qwZ, qw0, qw1, qwP, qku, qkv)
-    int qAo = qfE(qyy, qyz, 1, qzO, qw3, qw4, qw5, qw2, qw6, qw7, qw8, qwg, qwh, qwi, qwf)
-    qyh := qAo > 0
-    if qzV
-        int qAp = qfE(qyA, qyB, 1, qzO, qw9, qxa, qxb, qw2, qxc, qxd, qxe, qwg, qwh, qwi, qwf)
-        qyi := qAp > 0
-    if qwe and not na(qAk)
-        qaM(array.get(qwx, qyt - 2), qAl, "First-leg " + str.tostring(qwj * 100, "#") + "% · HL retrace " + str.tostring(qAk * 100, "#.0") + "%", true, true)
-if qzL and (na(qyj) or qyB != qyj)
-    int qAq = qyr
-    int qAr = qzC ? qyA : qyy
-    int qAs = qzC ? qyB : qyz
-    int qAt = bar_index - qAr
-    int qAu = bar_index - qAs
-    int qAv = qAt >= 0 and qAt <= 4999 ? time[qAt] : na
-    int qAw = qAu >= 0 and qAu <= 4999 ? time_close[qAu] : na
-    qyr += 1
-    bool qAx = qzC
-    int qAy = qAx ? qyX : qyN
-    float qAz = qAx ? qyY : qyO
-    float qAA = qAx ? qyZ : qyP
-    int qAB = qAx ? 2 : 1
-    float qAC = qAx ? qy2 : na
-    [qAD, qAE, qAF] = qgh(qmg, qmh, qmj, qml, -1, qy2)
-    int qAG = qAx and qwu ? qAD : na
-    float qAH = qAx and qwu ? qAE : na
-    string qAI = qAx and qwu ? qAF : ""
-    qyj := qyB
-    if qzH
-        alert("Bearish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + qqu + " | parent setup #" + str.tostring(qAq) + " | Option " + (qzC ? "B" : "A") + " | parent sweep #" + str.tostring(qy7) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
-    qyk := qy7
-    qyl := true
-    qym := not qAx
-    qyn := qAx and qzf
-    qyo := qAx
-    int qAJ = bar_index - qAy
-    int qAK = 0
-    int qAL = na
-    if qAJ > 0
-        int qAM = math.min(qAJ - 1, qwr)
-        for qAb = qAM to 0
-            if qAK == 0
-                bool qAN = qho == "Wick" ? high[qAb] > qAz : close[qAb] > qAz
-                bool qAO = high[qAb] >= qAA and low[qAb] <= qAz
-                if qAN
-                    qAK := 2
-                    qAL := bar_index - qAb
-                else if qAO
-                    qAK := 1
-                    qAL := bar_index - qAb
-    if qAJ > qwr and qAK == 0
-        qAK := 3
-        qAL := bar_index
-    int qAP = qys
-    qys += 1
-    box qAQ = box.new(left=qAy, qe3=qAz, right=bar_index, qe4=qAA, xloc=xloc.bar_index, extend=qAK == 0 ? extend.right : extend.none, bgcolor=qwp ? color.new(qal, 87) : color.new(qal, 100), border_color=qwp ? color.new(qal, 25) : color.new(qal, 100))
-    if qAK != 0
-        box.set_right(qAQ, qAL)
-    array.push(qxi, qAQ)
-    array.push(qaz, qAP)
-    array.push(qaA, qAq)
-    array.push(qaB, qy7)
-    array.push(qaC, qAB)
-    array.push(qaD, qzH)
-    array.push(qaE, qAC)
-    array.push(qxj, qAG)
-    array.push(qxk, false)
-    array.push(qxl, qAI)
-    array.push(qxm, qAH)
-    array.push(qaF, -1)
-    array.push(qaG, qAz)
-    array.push(qaH, qAA)
-    array.push(qaI, bar_index)
-    array.push(qaJ, qAL)
-    array.push(qaK, qAK)
-    int qAR = math.max(array.size(qxi) - (qwq), 0)
-    if qAR > 0
-        for qAS = 0 to qAR - 1
-            box.delete(array.shift(qxi))
-            array.shift(qaz)
-            array.shift(qaA)
-            array.shift(qaB)
-            array.shift(qaC)
-            array.shift(qaD)
-            array.shift(qaE)
-            array.shift(qxj)
-            array.shift(qxk)
-            array.shift(qxl)
-            array.shift(qxm)
-            array.shift(qaF)
-            array.shift(qaG)
-            array.shift(qaH)
-            array.shift(qaI)
-            array.shift(qaJ)
-            array.shift(qaK)
-    qyg := true
-    if qwd
-        string qAT = qAx ? "Bear Option B · second-leg OB #" : "Bear Option A · first-leg OB #"
-        qaM(qAy, qAz, qAT + str.tostring(qAP) + " · setup #" + str.tostring(qAq) + " · sweep #" + str.tostring(qy7), false, false)
-        if qAx and not na(qAG)
-            qaM(qAy, qy2, "Protected LH · " + qAI + " #" + str.tostring(qAG) + " at " + str.tostring(qAH, format.mintick), false, true)
-    if qAK == 1 and qwd
-        qaM(qAL, qAA, (qAx ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qAP) + " · setup #" + str.tostring(qAq) + " · already retested", false, false)
-    if qAK == 2 and qwd
-        qaM(qAL, qAz, (qAx ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qAP) + " · setup #" + str.tostring(qAq) + " · already invalidated", false, false)
-    float qAj = qy0 - qy1
-    float qAk = qAj > 0 ? (qy2 - qy1) / qAj : na
-    float qAl = qy1 + qAj * qwj
-    if qwd or qjG
-        string qAU = qzH ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : qju ? (qqs == -1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
-        qaM(qyB, qy3, (qjG ? qAU : "") + (qAx ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg"), false, false)
-    int qAV = qAx ? 2 : 1
-    if qkk and qkZ
-        qef(qlv, qlw, qlx, qly, qlz, qlA, qlB, 1, qkl, -1, qAq, qAV, qAv, qAw, qkm, qwQ, qwR, qwS, qwT, qwU, qwV, qwW, qwX, qwY, qwZ, qw0, qw1, qwP, qku, qkv)
-    if qkn and qk1
-        qef(qlH, qlI, qlJ, qlK, qlL, qlM, qlN, 2, qko, -1, qAq, qAV, qAv, qAw, qkp, qwQ, qwR, qwS, qwT, qwU, qwV, qwW, qwX, qwY, qwZ, qw0, qw1, qwP, qku, qkv)
-    if qkq and qk3
-        qef(qlT, qlU, qlV, qlW, qlX, qlY, qlZ, 3, qkr, -1, qAq, qAV, qAv, qAw, qks, qwQ, qwR, qwS, qwT, qwU, qwV, qwW, qwX, qwY, qwZ, qw0, qw1, qwP, qku, qkv)
-    int qAW = qfE(qyy, qyz, -1, qAq, qw3, qw4, qw5, qw2, qw6, qw7, qw8, qwg, qwh, qwi, qwf)
-    qyp := qAW > 0
-    if qAx
-        int qAX = qfE(qyA, qyB, -1, qAq, qw9, qxa, qxb, qw2, qxc, qxd, qxe, qwg, qwh, qwi, qwf)
-        qyq := qAX > 0
-    if qwe and not na(qAk)
-        qaM(array.get(qwx, qyt - 2), qAl, "First-leg " + str.tostring(qwj * 100, "#") + "% · LH retrace " + str.tostring(qAk * 100, "#.0") + "%", false, true)
+    if qxF and qyt >= 4
+        float qy0 = array.get(qww, qyt - 4)
+        float qy1 = array.get(qww, qyt - 3)
+        float qy2 = array.get(qww, qyt - 2)
+        float qy3 = array.get(qww, qyt - 1)
+        bool qy4 = qyu == -1 and qyv == 1 and qyw == -1 and qyx == 1 and qy2 > qy0 and qy2 < qy1 and qy3 > qy1
+        bool qy5 = qyu == 1 and qyv == -1 and qyw == 1 and qyx == -1 and qy2 < qy0 and qy2 > qy1 and qy3 < qy1
+        int qy6 = array.get(qwy, qyt - 4)
+        int qy7 = array.get(qwA, qyt - 4)
+        int qy8 = array.get(qwz, qyt - 4)
+        int qy9 = array.get(qwB, qyt - 4)
+        bool qza = not na(qy6) and qy8 != 2 and qy8 != 3
+        bool qzb = not na(qy7) and qy9 != 2 and qy9 != 3
+        bool qzc = qyG or qyH
+        bool qzd = qyI or qyJ
+        bool qze = qyQ or qyR
+        bool qzf = qyS or qyT
+        int qzg = bar_index - qyz
+        int qzh = bar_index - qyB
+        int qzi = qzg >= 0 and qzg <= 4999 ? qha[qzg] : na
+        int qzj = qzh >= 0 and qzh <= 4999 ? qha[qzh] : na
+        int qzk = qzg >= 0 and qzg <= 4999 ? qhb[qzg] : na
+        int qzl = qzh >= 0 and qzh <= 4999 ? qhb[qzh] : na
+        bool qzm = not na(qzi) and qzi <= qyz - qyy
+        bool qzn = not na(qzj) and qzj <= qyB - qyA
+        bool qzo = not na(qzk) and qzk <= qyz - qyy
+        bool qzp = not na(qzl) and qzl <= qyB - qyA
+        bool qzq = qzm or qzn
+        bool qzr = qzo or qzp
+        int qzs = bar_index - qyA
+        int qzt = bar_index - qyA
+        bool qzu = qzs <= qwt and qzs <= 4997
+        bool qzv = qzt <= qwt and qzt <= 4997
+        if qzu
+            for qzw = 0 to qzs
+                if low[qzw] < qy2
+                    qzu := false
+        if qzv
+            for qzw = 0 to qzt
+                if high[qzw] > qy2
+                    qzv := false
+        bool qzx = qws != "Option B only"
+        bool qzy = qws != "Option A only"
+        bool qzz = qzx and qy4 and qza and qzc and not na(qyK) and qzq
+        bool qzA = qzx and qy5 and qzb and qzd and not na(qyN) and qzr
+        bool qzB = qzy and qy4 and qza and not qzc and not qzm and qzn and qze and not na(qyU) and qzu
+        bool qzC = qzy and qy5 and qzb and not qzd and not qzo and qzp and qzf and not na(qyX) and qzv
+        bool qzD = qzz or qzB
+        bool qzE = qzA or qzC
+        bool qzF = not qju or qqt
+        bool qzG = qju and qjF and qqs == -1 and qqi
+        bool qzH = qju and qjF and qqs == 1 and qqj
+        bool qzI = not qju or (qqt and (qqs == 0 or qqs == 1 or qzG))
+        bool qzJ = not qju or (qqt and (qqs == 0 or qqs == -1 or qzH))
+        bool qzK = qzD and qzF and qzI
+        bool qzL = qzE and qzF and qzJ
+        if qju and qjG and qzD and not qzI
+            string qzM = not qqt ? "invalid HTF bias slot configuration" : not qjF ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
+            qaM(qyB, qy3, "BULLISH OPTION " + (qzB ? "B" : "A") + " REJECTED · " + qzM + " · strong HTF bias " + (qqs == -1 ? "bearish" : "unavailable/invalid"), true, false)
+        if qju and qjG and qzE and not qzJ
+            string qzN = not qqt ? "invalid HTF bias slot configuration" : not qjF ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
+            qaM(qyB, qy3, "BEARISH OPTION " + (qzC ? "B" : "A") + " REJECTED · " + qzN + " · strong HTF bias " + (qqs == 1 ? "bullish" : "unavailable/invalid"), false, false)
+        if qzK and (na(qya) or qyB != qya)
+            int qzO = qyr
+            int qzP = qzB ? qyA : qyy
+            int qzQ = qzB ? qyB : qyz
+            int qzR = bar_index - qzP
+            int qzS = bar_index - qzQ
+            int qzT = qzR >= 0 and qzR <= 4999 ? time[qzR] : na
+            int qzU = qzS >= 0 and qzS <= 4999 ? time_close[qzS] : na
+            qyr += 1
+            bool qzV = qzB
+            int qzW = qzV ? qyU : qyK
+            float qzX = qzV ? qyV : qyL
+            float qzY = qzV ? qyW : qyM
+            int qzZ = qzV ? 2 : 1
+            float qz0 = qzV ? qy2 : na
+            [qz1, qz2, qz3] = qgh(qmg, qmh, qmj, qml, 1, qy2)
+            int qz4 = qzV and qwu ? qz1 : na
+            float qz5 = qzV and qwu ? qz2 : na
+            string qz6 = qzV and qwu ? qz3 : ""
+            qya := qyB
+            if qzG
+                alert("Bullish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + qqu + " | parent setup #" + str.tostring(qzO) + " | Option " + (qzB ? "B" : "A") + " | parent sweep #" + str.tostring(qy6) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
+            qyb := qy6
+            qyc := true
+            qyd := not qzV
+            qye := qzV and qze
+            qyf := qzV
+            int qz7 = bar_index - qzW
+            int qz8 = 0
+            int qz9 = na
+            if qz7 > 0
+                int qAa = math.min(qz7 - 1, qwr)
+                for qAb = qAa to 0
+                    if qz8 == 0
+                        bool qAc = qho == "Wick" ? low[qAb] < qzY : close[qAb] < qzY
+                        bool qAd = low[qAb] <= qzX and high[qAb] >= qzY
+                        if qAc
+                            qz8 := 2
+                            qz9 := bar_index - qAb
+                        else if qAd
+                            qz8 := 1
+                            qz9 := bar_index - qAb
+            if qz7 > qwr and qz8 == 0
+                qz8 := 3
+                qz9 := bar_index
+            int qAe = qys
+            qys += 1
+            box qAf = box.new(left=qzW, qe3=qzX, right=bar_index, qe4=qzY, xloc=xloc.bar_index, extend=qz8 == 0 ? extend.right : extend.none, bgcolor=qwp ? color.new(qak, 87) : color.new(qak, 100), border_color=qwp ? color.new(qak, 25) : color.new(qak, 100))
+            if qz8 != 0
+                box.set_right(qAf, qz9)
+            array.push(qxi, qAf)
+            array.push(qaz, qAe)
+            array.push(qaA, qzO)
+            array.push(qaB, qy6)
+            array.push(qaC, qzZ)
+            array.push(qaD, qzG)
+            array.push(qaE, qz0)
+            array.push(qxj, qz4)
+            array.push(qxk, false)
+            array.push(qxl, qz6)
+            array.push(qxm, qz5)
+            array.push(qaF, 1)
+            array.push(qaG, qzX)
+            array.push(qaH, qzY)
+            array.push(qaI, bar_index)
+            array.push(qaJ, qz9)
+            array.push(qaK, qz8)
+            int qAg = math.max(array.size(qxi) - (qwq), 0)
+            if qAg > 0
+                for qAh = 0 to qAg - 1
+                    box.delete(array.shift(qxi))
+                    array.shift(qaz)
+                    array.shift(qaA)
+                    array.shift(qaB)
+                    array.shift(qaC)
+                    array.shift(qaD)
+                    array.shift(qaE)
+                    array.shift(qxj)
+                    array.shift(qxk)
+                    array.shift(qxl)
+                    array.shift(qxm)
+                    array.shift(qaF)
+                    array.shift(qaG)
+                    array.shift(qaH)
+                    array.shift(qaI)
+                    array.shift(qaJ)
+                    array.shift(qaK)
+            qyg := true
+            if qwd
+                string qAi = qzV ? "Bull Option B · second-leg OB #" : "Bull Option A · first-leg OB #"
+                qaM(qzW, qzY, qAi + str.tostring(qAe) + " · setup #" + str.tostring(qzO) + " · sweep #" + str.tostring(qy6), true, false)
+                if qzV and not na(qz4)
+                    qaM(qzW, qy2, "Protected HL · " + qz6 + " #" + str.tostring(qz4) + " at " + str.tostring(qz5, format.mintick), true, true)
+            if qz8 == 1 and qwd
+                qaM(qz9, qzX, (qzV ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qAe) + " · setup #" + str.tostring(qzO) + " · already retested", true, false)
+            if qz8 == 2 and qwd
+                qaM(qz9, qzY, (qzV ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qAe) + " · setup #" + str.tostring(qzO) + " · already invalidated", true, false)
+            float qAj = qy1 - qy0
+            float qAk = qAj > 0 ? (qy1 - qy2) / qAj : na
+            float qAl = qy1 - qAj * qwj
+            if qwd or qjG
+                string qAm = qzG ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : qju ? (qqs == 1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
+                qaM(qyB, qy3, (qjG ? qAm : "") + (qzV ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg"), true, false)
+            int qAn = qzV ? 2 : 1
+            if qkk and qkZ
+                qef(qlv, qlw, qlx, qly, qlz, qlA, qlB, 1, qkl, 1, qzO, qAn, qzT, qzU, qkm, qwQ, qwR, qwS, qwT, qwU, qwV, qwW, qwX, qwY, qwZ, qw0, qw1, qwP, qku, qkv)
+            if qkn and qk1
+                qef(qlH, qlI, qlJ, qlK, qlL, qlM, qlN, 2, qko, 1, qzO, qAn, qzT, qzU, qkp, qwQ, qwR, qwS, qwT, qwU, qwV, qwW, qwX, qwY, qwZ, qw0, qw1, qwP, qku, qkv)
+            if qkq and qk3
+                qef(qlT, qlU, qlV, qlW, qlX, qlY, qlZ, 3, qkr, 1, qzO, qAn, qzT, qzU, qks, qwQ, qwR, qwS, qwT, qwU, qwV, qwW, qwX, qwY, qwZ, qw0, qw1, qwP, qku, qkv)
+            int qAo = qfE(qyy, qyz, 1, qzO, qw3, qw4, qw5, qw2, qw6, qw7, qw8, qwg, qwh, qwi, qwf)
+            qyh := qAo > 0
+            if qzV
+                int qAp = qfE(qyA, qyB, 1, qzO, qw9, qxa, qxb, qw2, qxc, qxd, qxe, qwg, qwh, qwi, qwf)
+                qyi := qAp > 0
+            if qwe and not na(qAk)
+                qaM(array.get(qwx, qyt - 2), qAl, "First-leg " + str.tostring(qwj * 100, "#") + "% · HL retrace " + str.tostring(qAk * 100, "#.0") + "%", true, true)
+        if qzL and (na(qyj) or qyB != qyj)
+            int qAq = qyr
+            int qAr = qzC ? qyA : qyy
+            int qAs = qzC ? qyB : qyz
+            int qAt = bar_index - qAr
+            int qAu = bar_index - qAs
+            int qAv = qAt >= 0 and qAt <= 4999 ? time[qAt] : na
+            int qAw = qAu >= 0 and qAu <= 4999 ? time_close[qAu] : na
+            qyr += 1
+            bool qAx = qzC
+            int qAy = qAx ? qyX : qyN
+            float qAz = qAx ? qyY : qyO
+            float qAA = qAx ? qyZ : qyP
+            int qAB = qAx ? 2 : 1
+            float qAC = qAx ? qy2 : na
+            [qAD, qAE, qAF] = qgh(qmg, qmh, qmj, qml, -1, qy2)
+            int qAG = qAx and qwu ? qAD : na
+            float qAH = qAx and qwu ? qAE : na
+            string qAI = qAx and qwu ? qAF : ""
+            qyj := qyB
+            if qzH
+                alert("Bearish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + qqu + " | parent setup #" + str.tostring(qAq) + " | Option " + (qzC ? "B" : "A") + " | parent sweep #" + str.tostring(qy7) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
+            qyk := qy7
+            qyl := true
+            qym := not qAx
+            qyn := qAx and qzf
+            qyo := qAx
+            int qAJ = bar_index - qAy
+            int qAK = 0
+            int qAL = na
+            if qAJ > 0
+                int qAM = math.min(qAJ - 1, qwr)
+                for qAb = qAM to 0
+                    if qAK == 0
+                        bool qAN = qho == "Wick" ? high[qAb] > qAz : close[qAb] > qAz
+                        bool qAO = high[qAb] >= qAA and low[qAb] <= qAz
+                        if qAN
+                            qAK := 2
+                            qAL := bar_index - qAb
+                        else if qAO
+                            qAK := 1
+                            qAL := bar_index - qAb
+            if qAJ > qwr and qAK == 0
+                qAK := 3
+                qAL := bar_index
+            int qAP = qys
+            qys += 1
+            box qAQ = box.new(left=qAy, qe3=qAz, right=bar_index, qe4=qAA, xloc=xloc.bar_index, extend=qAK == 0 ? extend.right : extend.none, bgcolor=qwp ? color.new(qal, 87) : color.new(qal, 100), border_color=qwp ? color.new(qal, 25) : color.new(qal, 100))
+            if qAK != 0
+                box.set_right(qAQ, qAL)
+            array.push(qxi, qAQ)
+            array.push(qaz, qAP)
+            array.push(qaA, qAq)
+            array.push(qaB, qy7)
+            array.push(qaC, qAB)
+            array.push(qaD, qzH)
+            array.push(qaE, qAC)
+            array.push(qxj, qAG)
+            array.push(qxk, false)
+            array.push(qxl, qAI)
+            array.push(qxm, qAH)
+            array.push(qaF, -1)
+            array.push(qaG, qAz)
+            array.push(qaH, qAA)
+            array.push(qaI, bar_index)
+            array.push(qaJ, qAL)
+            array.push(qaK, qAK)
+            int qAR = math.max(array.size(qxi) - (qwq), 0)
+            if qAR > 0
+                for qAS = 0 to qAR - 1
+                    box.delete(array.shift(qxi))
+                    array.shift(qaz)
+                    array.shift(qaA)
+                    array.shift(qaB)
+                    array.shift(qaC)
+                    array.shift(qaD)
+                    array.shift(qaE)
+                    array.shift(qxj)
+                    array.shift(qxk)
+                    array.shift(qxl)
+                    array.shift(qxm)
+                    array.shift(qaF)
+                    array.shift(qaG)
+                    array.shift(qaH)
+                    array.shift(qaI)
+                    array.shift(qaJ)
+                    array.shift(qaK)
+            qyg := true
+            if qwd
+                string qAT = qAx ? "Bear Option B · second-leg OB #" : "Bear Option A · first-leg OB #"
+                qaM(qAy, qAz, qAT + str.tostring(qAP) + " · setup #" + str.tostring(qAq) + " · sweep #" + str.tostring(qy7), false, false)
+                if qAx and not na(qAG)
+                    qaM(qAy, qy2, "Protected LH · " + qAI + " #" + str.tostring(qAG) + " at " + str.tostring(qAH, format.mintick), false, true)
+            if qAK == 1 and qwd
+                qaM(qAL, qAA, (qAx ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qAP) + " · setup #" + str.tostring(qAq) + " · already retested", false, false)
+            if qAK == 2 and qwd
+                qaM(qAL, qAz, (qAx ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(qAP) + " · setup #" + str.tostring(qAq) + " · already invalidated", false, false)
+            float qAj = qy0 - qy1
+            float qAk = qAj > 0 ? (qy2 - qy1) / qAj : na
+            float qAl = qy1 + qAj * qwj
+            if qwd or qjG
+                string qAU = qzH ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : qju ? (qqs == -1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
+                qaM(qyB, qy3, (qjG ? qAU : "") + (qAx ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg"), false, false)
+            int qAV = qAx ? 2 : 1
+            if qkk and qkZ
+                qef(qlv, qlw, qlx, qly, qlz, qlA, qlB, 1, qkl, -1, qAq, qAV, qAv, qAw, qkm, qwQ, qwR, qwS, qwT, qwU, qwV, qwW, qwX, qwY, qwZ, qw0, qw1, qwP, qku, qkv)
+            if qkn and qk1
+                qef(qlH, qlI, qlJ, qlK, qlL, qlM, qlN, 2, qko, -1, qAq, qAV, qAv, qAw, qkp, qwQ, qwR, qwS, qwT, qwU, qwV, qwW, qwX, qwY, qwZ, qw0, qw1, qwP, qku, qkv)
+            if qkq and qk3
+                qef(qlT, qlU, qlV, qlW, qlX, qlY, qlZ, 3, qkr, -1, qAq, qAV, qAv, qAw, qks, qwQ, qwR, qwS, qwT, qwU, qwV, qwW, qwX, qwY, qwZ, qw0, qw1, qwP, qku, qkv)
+            int qAW = qfE(qyy, qyz, -1, qAq, qw3, qw4, qw5, qw2, qw6, qw7, qw8, qwg, qwh, qwi, qwf)
+            qyp := qAW > 0
+            if qAx
+                int qAX = qfE(qyA, qyB, -1, qAq, qw9, qxa, qxb, qw2, qxc, qxd, qxe, qwg, qwh, qwi, qwf)
+                qyq := qAX > 0
+            if qwe and not na(qAk)
+                qaM(array.get(qwx, qyt - 2), qAl, "First-leg " + str.tostring(qwj * 100, "#") + "% · LH retrace " + str.tostring(qAk * 100, "#.0") + "%", false, true)
     [qya, qyb, qyc, qyd, qye, qyf, qyg, qyh, qyi, qyj, qyk, qyl, qym, qyn, qyo, qyp, qyq, qyr, qys]
 [
     doubleLegNext_lastBullPatternEnd,
