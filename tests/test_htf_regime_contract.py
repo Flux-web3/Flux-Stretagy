@@ -1,7 +1,8 @@
 """Reference-contract tests for the higher-timeframe directional regime gate.
 
 These tests describe the agreed methodology independently of Pine. They do not
-compile, execute, or prove equivalence with the production indicator.
+compile, execute, or prove equivalence with the production indicator. Source-shape
+checks protect the shared HTF FVG slot processor and its per-slot inputs.
 """
 from __future__ import annotations
 
