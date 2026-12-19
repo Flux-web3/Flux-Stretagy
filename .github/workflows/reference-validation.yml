@@ -53,10 +53,11 @@ jobs:
         working-directory: pinets-runtime
         run: |
           npm ci
-          npm run build:dev:all
+          npm run build:prod:all
+          npm pack --pack-destination ..
 
       - name: Install Vela addon against built PineTS 0.14.0
-        run: npm install --no-save --no-package-lock ./pinets-runtime @luxalgo/vela-pinets@0.3.6 @luxalgo/vela@0.11.4
+        run: npm install --no-save --no-package-lock ./pinets-0.14.0.tgz @luxalgo/vela-pinets@0.3.6 @luxalgo/vela@0.11.4
 
       - name: Verify installed Vela runtime versions
         run: npm ls --depth=0 pinets @luxalgo/vela-pinets @luxalgo/vela
