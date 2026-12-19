@@ -171,9 +171,10 @@ class LiquidityLevelStoreContextTests(unittest.TestCase):
             if "f_store_htf_fvg(" in line and not line.startswith("f_store_htf_fvg(")
         ]
         self.assertEqual(len(breaker_calls), 4)
-        self.assertEqual(len(htf_calls), 3)
+        self.assertEqual(len(htf_calls), 1)
+        self.assertEqual(self.source.count("f_process_htf_fvg_source_event("), 4)
         self.assertTrue(all("f_store_breaker(breakerStore," in line for line in breaker_calls))
-        self.assertTrue(all("f_store_htf_fvg(htfFvgStore," in line for line in htf_calls))
+        self.assertTrue(all("f_store_htf_fvg(store," in line for line in htf_calls))
 
 
 

@@ -381,7 +381,8 @@ class SourceContractTests(unittest.TestCase):
 
     def test_ltf_scanner_uses_age_based_retention_and_p0_sweep_age(self):
         self.assertIn("f_evict_stale_sequences(scannerState.fBullSweepSequences, oldestEligibleSweepSequence)", self.source)
-        self.assertIn("p0Sequence - candidateSequence <= maxEntryTimeframeSweepAgeBars", self.source)
+        self.assertIn("referenceSequence - candidateSequence <= maxAge", self.source)
+        self.assertIn("f_latest_sequence_within_age(directionalSweepSequences, p0Sequence, maxEntryTimeframeSweepAgeBars)", self.source)
         self.assertNotIn("array.size(scannerState.fBullBosSequences) - (50)", self.source)
 
     def test_no_explicit_negative_for_steps_for_pinets(self):

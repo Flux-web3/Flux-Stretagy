@@ -1927,9 +1927,6 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                         bool directionalSweepFresh = not na(matchedDirectionalSweepSequence)
                         bool ltfBullReady = scannerState.direction == 1 and lowerBullSequence and directionalSweepFresh and directionalMomentumInFirstLeg and directionalBosInLeg
                         bool ltfBearReady = scannerState.direction == -1 and lowerBearSequence and directionalSweepFresh and directionalMomentumInFirstLeg and directionalBosInLeg
-                        bool lowerBearSweepFresh = not na(matchedBearSweepSequence)
-                        bool ltfBullReady = scannerState.direction == 1 and lowerBullSequence and lowerBullSweepFresh and lowerBullMomentumInFirstLeg and lowerBullBosInLeg
-                        bool ltfBearReady = scannerState.direction == -1 and lowerBearSequence and lowerBearSweepFresh and lowerBearMomentumInFirstLeg and lowerBearBosInLeg
                         if ltfBullReady or ltfBearReady
                             int readyDirection = ltfBullReady ? 1 : -1
                             int matchedFvgSequence = na

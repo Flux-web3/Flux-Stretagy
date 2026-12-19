@@ -86,6 +86,8 @@ class DirectionalSetupEmitterTests(unittest.TestCase):
         self.assertNotIn("bool lowerBearBosInLeg = false", self.source)
         self.assertNotIn("matchedBullSweepSequence", self.source)
         self.assertNotIn("matchedBearSweepSequence", self.source)
+        self.assertEqual(self.source.count("bool ltfBullReady ="), 1)
+        self.assertEqual(self.source.count("bool ltfBearReady ="), 1)
 
 if __name__ == "__main__":
     unittest.main()
