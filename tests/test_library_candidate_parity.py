@@ -37,7 +37,7 @@ def transform_library_body(source: str, *, rename_queue_helper: bool = False) ->
                     escaped = False
                 elif char == chr(92):
                     escaped = True
-                elif char == chr(92):
+                elif char == '"':
                     in_string = False
                 continue
             if line.startswith("//", index):
@@ -265,7 +265,8 @@ class LibraryCandidateParityTests(unittest.TestCase):
             "label.delete(array.shift(managedLabels))",
         ):
             self.assertIn(expected, helper)
-        self.assertEqual(library.count(
+        pending = extract_top_level_function(library, "export processPendingMitigationTargets(")
+        self.assertEqual(pending.count(
             "f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, "
         ), 4)
 
