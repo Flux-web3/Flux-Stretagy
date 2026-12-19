@@ -113,7 +113,7 @@ class LibraryCandidateParityTests(unittest.TestCase):
                 for parameter in parameters.split(","):
                     self.assertRegex(
                         parameter.strip(),
-                        r"^(?:(?:simple|series)\\s+)?(?:int|float|bool|string|color|line|label|box|array<[^>]+>)\\s+[A-Za-z_]\\w*(?:\\s*=.*)?$",
+                        r"^(?:(?:simple|series)\${ch}+)?(?:int|float|bool|string|color|line|label|box|array<[^>]+>)\${ch}+[A-Za-z_]\${ch}*(?:\${ch}*=.*)?$",
                     )
 
     def test_projection_library_candidate_matches_canonical_function(self):
