@@ -278,7 +278,7 @@ const engineRun = new Promise((resolve, reject) => {
 await engineRun;
 assert.ok(velaModel, "Vela PineEngine must emit an IndicatorModel");
 assert.equal(velaModel.overlay, true, "Vela model must preserve overlay declaration");
-assert.ok(Array.isArray(velaModel.plots), "Vela model must expose plots");
+assert.ok(Array.isArray(velaModel.series), "Vela model must expose series");
 console.log(
   `PASS: Vela PineEngine executed the compact export on ${chartBars.length} synthetic ${CHART_TIMEFRAME}-minute bars; ${velaWarnings.length} runtime warnings.`,
 );
