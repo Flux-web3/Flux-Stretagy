@@ -3572,8 +3572,6 @@ A1(int A2, int A3, bool A4, bool A5, bool A6, bool A7, bool A8, bool A9, bool Ba
         BC := C8
         BD := C9
         BE := Da
-    [Bl, Bm, Bn, Bo, Bp, Bq, Br, Bs, Bt, BD, BE] = zK(1, CL, Bl, Bm, Bn, Bo, Bp, Bq, Br, Bs, Bt, Ca, CH, CC, Ci, BQ, BR, BS, B0, B1, B2, z5, z6, z7, z8, z9, Aa, Ab, Ac, BD, BE)
-        [Bu, Bv, Bw, Bx, Bz, BA, Br, BB, BC, BD, BE] = zK(-1, CM, Bu, Bv, Bw, Bx, Bz, BA, Br, BB, BC, Cb, CI, CD, Cj, BV, BW, BX, B5, B6, B7, z5, z6, z7, z8, z9, Aa, Ab, Ac, BD, BE)
     [Bl, Bm, Bn, Bo, Bp, Bq, Br, Bs, Bt, Bu, Bv, Bw, Bx, Bz, BA, BB, BC, BD, BE]
 [
     doubleLegNext_lastBullPatternEnd,
