@@ -67,7 +67,7 @@ class LiquidityLevelStoreContextTests(unittest.TestCase):
         # The four session-specific call groups have been consolidated into
         # one processor that owns exactly one Open, one High and one Low call.
         helper = self.source.split("f_process_session_liquidity_slot(", 1)[1].split(
-            "\\nf_process_session_liquidity(", 1
+            "\nf_process_session_liquidity(", 1
         )[0]
         session_store_calls = [
             line for line in helper.splitlines()
