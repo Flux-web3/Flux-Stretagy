@@ -52,16 +52,30 @@ class LiquidityLevelStoreContextTests(unittest.TestCase):
         ):
             self.assertIn(field, self.source)
 
-    def test_all_35_call_sites_use_the_same_context(self):
+    def test_all_26_call_sites_use_the_same_context_after_session_deduplication(self):
+        lines = self.source.splitlines()
         calls = [
-            line for line in self.source.splitlines()
+            line for line in lines
             if "f_store_liquidity_level(" in line
             and not line.startswith("f_store_liquidity_level(")
         ]
-        self.assertEqual(len(calls), 35)
+        self.assertEqual(len(calls), 26)
         self.assertTrue(all("f_store_liquidity_level(liquidityLevelStore," in line
                             for line in calls))
         self.assertNotIn("f_store_liquidity_level(liquidityLines,", self.source)
+
+        # The four session-specific call groups have been consolidated into
+        # one processor that owns exactly one Open, one High and one Low call.
+        helper = self.source.split("f_process_session_liquidity_slot(", 1)[1].split(
+            "\\nf_process_session_liquidity(", 1
+        )[0]
+        session_store_calls = [
+            line for line in helper.splitlines()
+            if "f_store_liquidity_level(" in line
+        ]
+        self.assertEqual(len(session_store_calls), 3)
+        self.assertTrue(all("f_store_liquidity_level(liquidityLevelStore," in line
+                            for line in session_store_calls))
 
 
     def test_ltf_projection_contexts_preserve_all_parallel_arrays(self):
