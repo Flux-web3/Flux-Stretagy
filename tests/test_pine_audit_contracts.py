@@ -373,7 +373,7 @@ class SourceContractTests(unittest.TestCase):
         self.assertIn("sessionBoundaryWarningShown := true", self.source)
 
     def test_lifecycle_corrections_are_present(self):
-        self.assertIn("bullEntryObOffset > maxFirstLegEntryBlockLifeBars and bullObInitialState == 0", self.source)
+        self.assertIn("entryObOffset > maxFirstLegEntryBlockLifeBars and obInitialState == 0", self.source)
         lifecycle = self.source.split("bool entryObTouched = low <= entryObTop and high >= entryObBottom", 1)[1]
         self.assertLess(lifecycle.index("if entryObExpired"), lifecycle.index("else if optionBProtectedBroken"))
         self.assertIn('blockBreakRule == "Wick" ? low[postTargetOffset] < sourceBottom : close[postTargetOffset] < sourceBottom', self.source)
