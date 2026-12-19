@@ -1,0 +1,68 @@
+//@version=6
+// @description Small deterministic state and liquidity helpers for the market structure engine.
+library("LiquidityStateCore", overlay = false)
+
+// Extraction prototype only. The production indicator does not import this library.
+export queueMitigationTarget(array<int> targetIds, array<string> targetTypes, array<int> parentSetupIds, array<int> startBars, array<int> retestBars, array<int> approachDirections, int targetId, string targetType, int parentSetupId, int startBar, int retestBar, int approachDirection, int maxPending) =>
+    array.push(targetIds, targetId)
+    array.push(targetTypes, targetType)
+    array.push(parentSetupIds, parentSetupId)
+    array.push(startBars, startBar)
+    array.push(retestBars, retestBar)
+    array.push(approachDirections, approachDirection)
+    bool overflowed = false
+    int _velaTrimCount03 = math.max(array.size(targetIds) - (maxPending), 0)
+    if _velaTrimCount03 > 0
+        for _velaTrimIndex03 = 0 to _velaTrimCount03 - 1
+            array.shift(targetIds)
+            array.shift(targetTypes)
+            array.shift(parentSetupIds)
+            array.shift(startBars)
+            array.shift(retestBars)
+            array.shift(approachDirections)
+            overflowed := true
+    overflowed
+
+export sessionContainment(string sess, string days, string tz) =>
+    int sessionOpen = time(timeframe.period, sess + ":" + days, tz)
+    int startHm = int(str.tonumber(str.substring(sess, 0, 4)))
+    int endHm = int(str.tonumber(str.substring(sess, 5, 9)))
+    int startMinute = int(startHm / 100) * 60 + startHm % 100
+    int endMinute = int(endHm / 100) * 60 + endHm % 100
+    int openMinute = hour(time, tz) * 60 + minute(time, tz)
+    int barMinutes = int((time_close - time) / 60000)
+    int minutesToEnd = (endMinute - openMinute + 1440) % 1440
+    int minutesToStart = (startMinute - openMinute + 1440) % 1440
+    bool opened = not na(sessionOpen) and sessionOpen == time
+    bool contained = opened and barMinutes <= (minutesToEnd == 0 ? 1440 : minutesToEnd)
+    bool misaligned = (not na(sessionOpen) and not contained) or (na(sessionOpen) and minutesToStart > 0 and minutesToStart < barMinutes)
+    [contained, misaligned]
+
+export evictStaleSequences(array<int> sequences, int threshold) =>
+    int staleCount = 0
+    if array.size(sequences) > 0
+        for sequenceIndex = 0 to array.size(sequences) - 1
+            if staleCount == sequenceIndex and array.get(sequences, sequenceIndex) < threshold
+                staleCount += 1
+    if staleCount > 0
+        for staleIndex = 0 to staleCount - 1
+            array.shift(sequences)
+    staleCount
+
+export findProtectedLiquidity(array<int> ids, array<float> prices, array<string> kinds, array<int> states, int direction, float protectedPrice) =>
+    int selectedId = na
+    float selectedPrice = na
+    string selectedKind = ""
+    if array.size(ids) > 0
+        for index = 0 to array.size(ids) - 1
+            if array.get(states, index) == 0
+                float candidatePrice = array.get(prices, index)
+                string candidateKind = array.get(kinds, index)
+                bool candidateOnProtectedSide = direction == 1 ? candidatePrice <= protectedPrice : candidatePrice >= protectedPrice
+                bool candidateRelevant = str.contains(candidateKind, "Open") or str.contains(candidateKind, "Overlap") or str.contains(candidateKind, "High") or str.contains(candidateKind, "Low") or candidateKind == "PDH" or candidateKind == "PDL" or candidateKind == "PWH" or candidateKind == "PWL" or candidateKind == "PMH" or candidateKind == "PML" or candidateKind == "52WH" or candidateKind == "52WL"
+                bool nearer = na(selectedPrice) or (direction == 1 ? candidatePrice > selectedPrice : candidatePrice < selectedPrice)
+                if candidateOnProtectedSide and candidateRelevant and nearer
+                    selectedId := array.get(ids, index)
+                    selectedPrice := candidatePrice
+                    selectedKind := candidateKind
+    [selectedId, selectedPrice, selectedKind]
