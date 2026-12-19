@@ -84,19 +84,11 @@ class LibraryCandidateParityTests(unittest.TestCase):
         )
         self.assertEqual(candidate_scan, expected_scan)
 
-        for original_name, candidate_name in (
-            ("f_first_leg_momentum(", "export firstLegMomentum("),
-            ("f_find_first_leg_origin_ob(", "export firstLegOriginOb("),
-        ):
-            original = extract_top_level_function(canonical, original_name)
-            expected = original.replace(original_name, candidate_name, 1)
-            expected = expected.replace(
-                "float minBodyShare) =>",
-                "float minBodyShare, float atrSeries) =>",
-                1,
-            ).replace("engineAtr14", "atrSeries")
-            candidate = extract_top_level_function(library, candidate_name)
-            self.assertEqual(candidate, expected, candidate_name)
+        original = extract_top_level_function(canonical, "f_analyze_first_leg(")
+        expected = original.replace("f_analyze_first_leg(", "export analyzeFirstLeg(", 1)
+        expected = expected.replace("engineAtr14", "atrSeries")
+        candidate = extract_top_level_function(library, "export analyzeFirstLeg(")
+        self.assertEqual(candidate, expected, "export analyzeFirstLeg")
 
     def test_entry_library_candidate_has_explicit_export_parameter_types(self):
         library = (ROOT / "pine/library_candidate_entry_core.pine").read_text()
