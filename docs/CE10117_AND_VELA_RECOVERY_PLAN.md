@@ -73,6 +73,10 @@ A third prototype, `pine/library_candidate_entry_core.pine`, now contains three 
 
 These functions use chart series and drawing APIs, which the official Pine library documentation permits in exported functions subject to the documented restrictions. The prototype has exact-body parity tests after only the above dependency substitutions and exported-name changes. It remains disconnected from production and still needs native TradingView compilation. No compiled-token savings are claimed until the importing indicator is actually compiled.
 
+### Fourth isolated library prototype: LTF projection association
+
+A fourth prototype, `pine/library_candidate_projection_core.pine`, contains the 5.4 KB canonical `f_associate_ltf_fvgs` function. It receives the two original color globals as explicit parameters and otherwise preserves its array mutations, box creation/deletion, alert text, and return value. This is called at six production call sites (three LTF slots for each parent direction), so a later import would need six call-site rewrites. Exact function-body parity is now tested. The function's use of `alert()` is permitted in an exported library function; the consuming indicator must call it to expose the alert trigger. Native TradingView compilation remains mandatory.
+
 ### First extraction candidates
 
 | Function | Source size | Global references in function body | Assessment |
