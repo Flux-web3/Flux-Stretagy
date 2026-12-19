@@ -40,6 +40,31 @@ type LiquidityLevelStore
     array<int> states
     array<int> createdBars
 
+type BreakerStore
+    array<box> boxes
+    array<int> ids
+    array<float> tops
+    array<float> bottoms
+    array<int> origins
+    array<int> states
+    array<int> createdBars
+    array<int> stateBars
+    array<int> breakBars
+    array<float> postHighs
+    array<float> postLows
+    array<bool> fallbacks
+
+type HtfFvgStore
+    array<box> boxes
+    array<int> ids
+    array<int> slots
+    array<int> directions
+    array<float> tops
+    array<float> bottoms
+    array<float> mids
+    array<int> createdBars
+    array<int> sourceCreatedTimes
+
 type LtfFvgCandidateStore
     array<int> directions
     array<float> tops
@@ -660,30 +685,30 @@ f_associate_ltf_fvgs(LtfFvgCandidateStore candidates, int slot, string sourceTim
                     alert(projectionMessage, alert.freq_all)
     createdCount
 
-f_store_htf_fvg(array<box> boxes, array<int> ids, array<int> slots, array<int> directions, array<float> tops, array<float> bottoms, array<float> mids, array<int> createdBars, array<int> sourceCreatedTimes, int zoneId, int slot, int direction, float top, float bottom, int leftTime, int sourceCreatedTime, int hostTime, bool visible, int maxCount) =>
+f_store_htf_fvg(HtfFvgStore store, int zoneId, int slot, int direction, float top, float bottom, int leftTime, int sourceCreatedTime, int hostTime, bool visible, int maxCount) =>
     color baseColor = direction == 1 ? bullColor : bearColor
     box newZone = box.new(left=leftTime, top=top, right=hostTime, bottom=bottom, xloc=xloc.bar_time, extend=extend.right, bgcolor=visible ? color.new(baseColor, 87) : color.new(baseColor, 100), border_color=visible ? color.new(baseColor, 28) : color.new(baseColor, 100))
-    array.push(boxes, newZone)
-    array.push(ids, zoneId)
-    array.push(slots, slot)
-    array.push(directions, direction)
-    array.push(tops, top)
-    array.push(bottoms, bottom)
-    array.push(mids, (top + bottom) / 2.0)
-    array.push(createdBars, bar_index)
-    array.push(sourceCreatedTimes, sourceCreatedTime)
-    int _velaTrimCount08 = math.max(array.size(boxes) - (maxCount), 0)
+    array.push(store.boxes, newZone)
+    array.push(store.ids, zoneId)
+    array.push(store.slots, slot)
+    array.push(store.directions, direction)
+    array.push(store.tops, top)
+    array.push(store.bottoms, bottom)
+    array.push(store.mids, (top + bottom) / 2.0)
+    array.push(store.createdBars, bar_index)
+    array.push(store.sourceCreatedTimes, sourceCreatedTime)
+    int _velaTrimCount08 = math.max(array.size(store.boxes) - (maxCount), 0)
     if _velaTrimCount08 > 0
         for _velaTrimIndex08 = 0 to _velaTrimCount08 - 1
-            box.delete(array.shift(boxes))
-            array.shift(ids)
-            array.shift(slots)
-            array.shift(directions)
-            array.shift(tops)
-            array.shift(bottoms)
-            array.shift(mids)
-            array.shift(createdBars)
-            array.shift(sourceCreatedTimes)
+            box.delete(array.shift(store.boxes))
+            array.shift(store.ids)
+            array.shift(store.slots)
+            array.shift(store.directions)
+            array.shift(store.tops)
+            array.shift(store.bottoms)
+            array.shift(store.mids)
+            array.shift(store.createdBars)
+            array.shift(store.sourceCreatedTimes)
     newZone
 
 f_store_liquidity_level(LiquidityLevelStore store, int levelId, int leftBar, float price, int direction, string kind, color lineColor, bool visible, bool showLabel, int maxCount) =>
@@ -715,36 +740,36 @@ f_store_liquidity_level(LiquidityLevelStore store, int levelId, int leftBar, flo
             array.shift(store.createdBars)
     newLine
 
-f_store_breaker(array<box> boxes, array<int> ids, array<float> tops, array<float> bottoms, array<int> origins, array<int> states, array<int> createdBars, array<int> stateBars, array<int> breakBars, array<float> postHighs, array<float> postLows, array<bool> fallbacks, int leftBar, float top, float bottom, int direction, bool fallback, bool visible, int maxCount, int blockId) =>
+f_store_breaker(BreakerStore store, int leftBar, float top, float bottom, int direction, bool fallback, bool visible, int maxCount, int blockId) =>
     color baseColor = direction == 1 ? bullColor : bearColor
     box newBlock = box.new(left=leftBar, top=top, right=bar_index, bottom=bottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=visible ? color.new(baseColor, 87) : color.new(baseColor, 100), border_color=visible ? color.new(baseColor, 25) : color.new(baseColor, 100))
-    array.push(boxes, newBlock)
-    array.push(ids, blockId)
-    array.push(tops, top)
-    array.push(bottoms, bottom)
-    array.push(origins, direction)
-    array.push(states, 0)
-    array.push(createdBars, bar_index)
-    array.push(stateBars, bar_index)
-    array.push(breakBars, na)
-    array.push(postHighs, na)
-    array.push(postLows, na)
-    array.push(fallbacks, fallback)
-    int _velaTrimCount10 = math.max(array.size(boxes) - (maxCount), 0)
+    array.push(store.boxes, newBlock)
+    array.push(store.ids, blockId)
+    array.push(store.tops, top)
+    array.push(store.bottoms, bottom)
+    array.push(store.origins, direction)
+    array.push(store.states, 0)
+    array.push(store.createdBars, bar_index)
+    array.push(store.stateBars, bar_index)
+    array.push(store.breakBars, na)
+    array.push(store.postHighs, na)
+    array.push(store.postLows, na)
+    array.push(store.fallbacks, fallback)
+    int _velaTrimCount10 = math.max(array.size(store.boxes) - (maxCount), 0)
     if _velaTrimCount10 > 0
         for _velaTrimIndex10 = 0 to _velaTrimCount10 - 1
-            box.delete(array.shift(boxes))
-            array.shift(ids)
-            array.shift(tops)
-            array.shift(bottoms)
-            array.shift(origins)
-            array.shift(states)
-            array.shift(createdBars)
-            array.shift(stateBars)
-            array.shift(breakBars)
-            array.shift(postHighs)
-            array.shift(postLows)
-            array.shift(fallbacks)
+            box.delete(array.shift(store.boxes))
+            array.shift(store.ids)
+            array.shift(store.tops)
+            array.shift(store.bottoms)
+            array.shift(store.origins)
+            array.shift(store.states)
+            array.shift(store.createdBars)
+            array.shift(store.stateBars)
+            array.shift(store.breakBars)
+            array.shift(store.postHighs)
+            array.shift(store.postLows)
+            array.shift(store.fallbacks)
     newBlock
 
 // Scan only the first leg of a qualified double-leg pattern. Historical gaps that
@@ -1087,6 +1112,7 @@ var int lastHighBar = na
 var int lastLowBar = na
 var bool bullBlockCreatedForHigh = false
 var bool bearBlockCreatedForLow = false
+var BreakerStore breakerStore = na
 var array<box> breakerBoxes = na
 var array<int> breakerIds = na
 var int nextBreakerId = 1
@@ -1417,6 +1443,7 @@ var int lastHtf1FvgCreatedTime = na
 var int lastHtf2FvgCreatedTime = na
 var int lastHtf3FvgCreatedTime = na
 var int nextHtfFvgId = 1
+var HtfFvgStore htfFvgStore = na
 var array<box> htfFvgBoxes = na
 var array<int> htfFvgIds = na
 var array<int> htfFvgSlots = na
@@ -1453,6 +1480,7 @@ if barstate.isfirst
     breakerPostHighs := array.new<float>()
     breakerPostLows := array.new<float>()
     breakerFallbacks := array.new<bool>()
+    breakerStore := BreakerStore.new(breakerBoxes, breakerIds, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks)
     mitigationPivotTypes := array.new<int>()
     mitigationPivotBars := array.new<int>()
     mitigationPivotTops := array.new<float>()
@@ -1535,6 +1563,7 @@ if barstate.isfirst
     htfFvgMidpoints := array.new<float>()
     htfFvgCreatedBars := array.new<int>()
     htfFvgSourceCreatedTimes := array.new<int>()
+    htfFvgStore := HtfFvgStore.new(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes)
     actionableSweepBoxes := array.new<box>()
     actionableSweepIds := array.new<int>()
     actionableSweepSourceIds := array.new<int>()
@@ -2467,7 +2496,7 @@ if barstate.isconfirmed and htf1IsHigher and not na(htf1FvgCreatedTime) and (na(
     if trackHtf1Fvgs and not na(htf1FvgTop) and not na(htf1FvgBottom) and (htf1FvgDirection == 1 or htf1FvgDirection == -1)
         int htf1FvgId = nextHtfFvgId
         nextHtfFvgId += 1
-        f_store_htf_fvg(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes, htf1FvgId, 1, htf1FvgDirection, htf1FvgTop, htf1FvgBottom, htf1FvgLeftTime, htf1FvgCreatedTime, time, showHtf1FvgZones, maxActiveHtfFvgZones)
+        f_store_htf_fvg(htfFvgStore, htf1FvgId, 1, htf1FvgDirection, htf1FvgTop, htf1FvgBottom, htf1FvgLeftTime, htf1FvgCreatedTime, time, showHtf1FvgZones, maxActiveHtfFvgZones)
         if showHtfFvgLabels
             f_add_label(bar_index, (htf1FvgTop + htf1FvgBottom) / 2.0, "HTF 1 · " + htf1Timeframe + " " + (htf1FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf1FvgId), htf1FvgDirection == 1, false)
         if enableHtfFvgAlerts
@@ -2478,7 +2507,7 @@ if barstate.isconfirmed and htf2IsHigher and not na(htf2FvgCreatedTime) and (na(
     if trackHtf2Fvgs and not na(htf2FvgTop) and not na(htf2FvgBottom) and (htf2FvgDirection == 1 or htf2FvgDirection == -1)
         int htf2FvgId = nextHtfFvgId
         nextHtfFvgId += 1
-        f_store_htf_fvg(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes, htf2FvgId, 2, htf2FvgDirection, htf2FvgTop, htf2FvgBottom, htf2FvgLeftTime, htf2FvgCreatedTime, time, showHtf2FvgZones, maxActiveHtfFvgZones)
+        f_store_htf_fvg(htfFvgStore, htf2FvgId, 2, htf2FvgDirection, htf2FvgTop, htf2FvgBottom, htf2FvgLeftTime, htf2FvgCreatedTime, time, showHtf2FvgZones, maxActiveHtfFvgZones)
         if showHtfFvgLabels
             f_add_label(bar_index, (htf2FvgTop + htf2FvgBottom) / 2.0, "HTF 2 · " + htf2Timeframe + " " + (htf2FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf2FvgId), htf2FvgDirection == 1, false)
         if enableHtfFvgAlerts
@@ -2489,7 +2518,7 @@ if barstate.isconfirmed and htf3IsHigher and not na(htf3FvgCreatedTime) and (na(
     if trackHtf3Fvgs and not na(htf3FvgTop) and not na(htf3FvgBottom) and (htf3FvgDirection == 1 or htf3FvgDirection == -1)
         int htf3FvgId = nextHtfFvgId
         nextHtfFvgId += 1
-        f_store_htf_fvg(htfFvgBoxes, htfFvgIds, htfFvgSlots, htfFvgDirections, htfFvgTops, htfFvgBottoms, htfFvgMidpoints, htfFvgCreatedBars, htfFvgSourceCreatedTimes, htf3FvgId, 3, htf3FvgDirection, htf3FvgTop, htf3FvgBottom, htf3FvgLeftTime, htf3FvgCreatedTime, time, showHtf3FvgZones, maxActiveHtfFvgZones)
+        f_store_htf_fvg(htfFvgStore, htf3FvgId, 3, htf3FvgDirection, htf3FvgTop, htf3FvgBottom, htf3FvgLeftTime, htf3FvgCreatedTime, time, showHtf3FvgZones, maxActiveHtfFvgZones)
         if showHtfFvgLabels
             f_add_label(bar_index, (htf3FvgTop + htf3FvgBottom) / 2.0, "HTF 3 · " + htf3Timeframe + " " + (htf3FvgDirection == 1 ? "Bullish" : "Bearish") + " FVG #" + str.tostring(htf3FvgId), htf3FvgDirection == 1, false)
         if enableHtfFvgAlerts
@@ -3045,14 +3074,14 @@ if bullishBreakerTrigger and bar_index - lastLowBar <= 4997
     if useFull
         int fullBullBlockId = nextBreakerId
         nextBreakerId += 1
-        f_store_breaker(breakerBoxes, breakerIds, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, lastLowBar, fullTop, fullBottom, 1, false, showBreakerBlocks, maxActiveBlocks, fullBullBlockId)
+        f_store_breaker(breakerStore, lastLowBar, fullTop, fullBottom, 1, false, showBreakerBlocks, maxActiveBlocks, fullBullBlockId)
         if showBlockLifecycleLabels
             f_add_label(lastLowBar, fullBottom, "Bull breaker #" + str.tostring(fullBullBlockId) + " · full swing range", true, false)
         bullishBreakerCreated := true
     if useOpposing and not na(opposingOffset) and (blockOriginMode != "Both" or opposingOffset != originOffset)
         int opposingBullBlockId = nextBreakerId
         nextBreakerId += 1
-        f_store_breaker(breakerBoxes, breakerIds, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], 1, true, showBreakerBlocks, maxActiveBlocks, opposingBullBlockId)
+        f_store_breaker(breakerStore, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], 1, true, showBreakerBlocks, maxActiveBlocks, opposingBullBlockId)
         if showBlockLifecycleLabels
             f_add_label(bar_index - opposingOffset, low[opposingOffset], "Bull breaker #" + str.tostring(opposingBullBlockId) + " · last opposing candle", true, false)
         bullishBreakerCreated := true
@@ -3086,14 +3115,14 @@ if bearishBreakerTrigger and bar_index - lastHighBar <= 4997
     if useFull
         int fullBearBlockId = nextBreakerId
         nextBreakerId += 1
-        f_store_breaker(breakerBoxes, breakerIds, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, lastHighBar, fullTop, fullBottom, -1, false, showBreakerBlocks, maxActiveBlocks, fullBearBlockId)
+        f_store_breaker(breakerStore, lastHighBar, fullTop, fullBottom, -1, false, showBreakerBlocks, maxActiveBlocks, fullBearBlockId)
         if showBlockLifecycleLabels
             f_add_label(lastHighBar, fullTop, "Bear breaker #" + str.tostring(fullBearBlockId) + " · full swing range", false, false)
         bearishBreakerCreated := true
     if useOpposing and not na(opposingOffset) and (blockOriginMode != "Both" or opposingOffset != originOffset)
         int opposingBearBlockId = nextBreakerId
         nextBreakerId += 1
-        f_store_breaker(breakerBoxes, breakerIds, breakerTops, breakerBottoms, breakerOrigins, breakerStates, breakerCreatedBars, breakerStateBars, breakerBreakBars, breakerPostHighs, breakerPostLows, breakerFallbacks, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], -1, true, showBreakerBlocks, maxActiveBlocks, opposingBearBlockId)
+        f_store_breaker(breakerStore, bar_index - opposingOffset, high[opposingOffset], low[opposingOffset], -1, true, showBreakerBlocks, maxActiveBlocks, opposingBearBlockId)
         if showBlockLifecycleLabels
             f_add_label(bar_index - opposingOffset, high[opposingOffset], "Bear breaker #" + str.tostring(opposingBearBlockId) + " · last opposing candle", false, false)
         bearishBreakerCreated := true
