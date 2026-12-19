@@ -1,0 +1,288 @@
+//@version=6
+// @description Small deterministic state and liquidity helpers for the market structure engine.
+library("LiquidityStateCore", overlay = false)
+
+// Extraction prototype only. The production indicator does not import this library.
+export queueMitigationTarget(array<int> targetIds, array<string> targetTypes, array<int> parentSetupIds, array<int> startBars, array<int> retestBars, array<int> approachDirections, int targetId, string targetType, int parentSetupId, int startBar, int retestBar, int approachDirection, int maxPending) =>
+    array.push(targetIds, targetId)
+    array.push(targetTypes, targetType)
+    array.push(parentSetupIds, parentSetupId)
+    array.push(startBars, startBar)
+    array.push(retestBars, retestBar)
+    array.push(approachDirections, approachDirection)
+    bool overflowed = false
+    int _velaTrimCount03 = math.max(array.size(targetIds) - (maxPending), 0)
+    if _velaTrimCount03 > 0
+        for _velaTrimIndex03 = 0 to _velaTrimCount03 - 1
+            array.shift(targetIds)
+            array.shift(targetTypes)
+            array.shift(parentSetupIds)
+            array.shift(startBars)
+            array.shift(retestBars)
+            array.shift(approachDirections)
+            overflowed := true
+    overflowed
+
+export sessionContainment(string sess, string days, string tz) =>
+    int sessionOpen = time(timeframe.period, sess + ":" + days, tz)
+    int startHm = int(str.tonumber(str.substring(sess, 0, 4)))
+    int endHm = int(str.tonumber(str.substring(sess, 5, 9)))
+    int startMinute = int(startHm / 100) * 60 + startHm % 100
+    int endMinute = int(endHm / 100) * 60 + endHm % 100
+    int openMinute = hour(time, tz) * 60 + minute(time, tz)
+    int barMinutes = int((time_close - time) / 60000)
+    int minutesToEnd = (endMinute - openMinute + 1440) % 1440
+    int minutesToStart = (startMinute - openMinute + 1440) % 1440
+    bool opened = not na(sessionOpen) and sessionOpen == time
+    bool contained = opened and barMinutes <= (minutesToEnd == 0 ? 1440 : minutesToEnd)
+    bool misaligned = (not na(sessionOpen) and not contained) or (na(sessionOpen) and minutesToStart > 0 and minutesToStart < barMinutes)
+    [contained, misaligned]
+
+export evictStaleSequences(array<int> sequences, int threshold) =>
+    int staleCount = 0
+    if array.size(sequences) > 0
+        for sequenceIndex = 0 to array.size(sequences) - 1
+            if staleCount == sequenceIndex and array.get(sequences, sequenceIndex) < threshold
+                staleCount += 1
+    if staleCount > 0
+        for staleIndex = 0 to staleCount - 1
+            array.shift(sequences)
+    staleCount
+
+export findProtectedLiquidity(array<int> ids, array<float> prices, array<string> kinds, array<int> states, int direction, float protectedPrice) =>
+    int selectedId = na
+    float selectedPrice = na
+    string selectedKind = ""
+    if array.size(ids) > 0
+        for index = 0 to array.size(ids) - 1
+            if array.get(states, index) == 0
+                float candidatePrice = array.get(prices, index)
+                string candidateKind = array.get(kinds, index)
+                bool candidateOnProtectedSide = direction == 1 ? candidatePrice <= protectedPrice : candidatePrice >= protectedPrice
+                bool candidateRelevant = str.contains(candidateKind, "Open") or str.contains(candidateKind, "Overlap") or str.contains(candidateKind, "High") or str.contains(candidateKind, "Low") or candidateKind == "PDH" or candidateKind == "PDL" or candidateKind == "PWH" or candidateKind == "PWL" or candidateKind == "PMH" or candidateKind == "PML" or candidateKind == "52WH" or candidateKind == "52WL"
+                bool nearer = na(selectedPrice) or (direction == 1 ? candidatePrice > selectedPrice : candidatePrice < selectedPrice)
+                if candidateOnProtectedSide and candidateRelevant and nearer
+                    selectedId := array.get(ids, index)
+                    selectedPrice := candidatePrice
+                    selectedKind := candidateKind
+    [selectedId, selectedPrice, selectedKind]
+
+f_library_size(string choice) =>
+    choice == "Tiny" ? size.tiny : choice == "Normal" ? size.normal : choice == "Large" ? size.large : size.small
+
+f_library_add_label(array<label> managedLabels, int maxLabels, string labelSizeChoice, color pivotColor, color bullColor, color bearColor, int x, float y, string txt, bool isBull, bool isPivot) =>
+    string labelStyle = isBull ? label.style_label_up : label.style_label_down
+    color labelBackground = isPivot ? color.new(pivotColor, 82) : color.new(isBull ? bullColor : bearColor, 15)
+    color labelForeground = isPivot ? pivotColor : (isBull ? color.black : color.white)
+    label newLabel = label.new(x, y, txt, style=labelStyle, color=labelBackground, textcolor=labelForeground, size=f_library_size(labelSizeChoice))
+    array.push(managedLabels, newLabel)
+    int trimCount = math.max(array.size(managedLabels) - maxLabels, 0)
+    if trimCount > 0
+        for trimIndex = 0 to trimCount - 1
+            label.delete(array.shift(managedLabels))
+
+export processPendingMitigationTargets(int initial_nextMitigationId, bool initial_mitigationBlockCreated, bool initial_mitigationBlockInvalidated, bool initial_mitigationBlockMitigated, bool initial_mitigationSourceUnavailable, array<int> pendingMitigationTargetIds, array<string> pendingMitigationTargetTypes, array<int> pendingMitigationParentSetupIds, array<int> pendingMitigationBreakBars, array<int> pendingMitigationRetestBars, array<int> pendingMitigationDirections, array<int> mitigationPivotTypes, array<int> mitigationPivotBars, array<float> mitigationPivotTops, array<float> mitigationPivotBottoms, array<box> mitigationBoxes, array<int> mitigationIds, array<int> mitigationTargetIds, array<string> mitigationTargetTypes, array<int> mitigationTargetParentSetupIds, array<int> mitigationDirections, array<float> mitigationTops, array<float> mitigationBottoms, array<int> mitigationSourcePivotBars, array<int> mitigationCreatedBars, array<int> mitigationStates, int pivotLength, int maxMitigationOriginScanBars, string blockBreakRule, color bullColor, color bearColor, bool showMitigationBlocks, int maxActiveMitigationBlocks, bool showBlockLifecycleLabels, array<label> managedLabels, int maxLabels, string labelSizeChoice, color pivotColor, series int currentBarIndex, series bool isConfirmed, series float sourceHigh, series float sourceLow, series float sourceClose) =>
+    int pendingMitigationOut_nextMitigationId = initial_nextMitigationId
+    bool pendingMitigationOut_mitigationBlockCreated = initial_mitigationBlockCreated
+    bool pendingMitigationOut_mitigationBlockInvalidated = initial_mitigationBlockInvalidated
+    bool pendingMitigationOut_mitigationBlockMitigated = initial_mitigationBlockMitigated
+    bool pendingMitigationOut_mitigationSourceUnavailable = initial_mitigationSourceUnavailable
+    if isConfirmed and array.size(pendingMitigationTargetIds) > 0
+        for pendingIndex = array.size(pendingMitigationTargetIds) - 1 to 0
+            int targetId = array.get(pendingMitigationTargetIds, pendingIndex)
+            string targetType = array.get(pendingMitigationTargetTypes, pendingIndex)
+            int targetParentSetupId = array.get(pendingMitigationParentSetupIds, pendingIndex)
+            int targetBreakBar = array.get(pendingMitigationBreakBars, pendingIndex)
+            int targetRetestBar = array.get(pendingMitigationRetestBars, pendingIndex)
+            int approachDirection = array.get(pendingMitigationDirections, pendingIndex)
+            if currentBarIndex >= targetRetestBar + pivotLength
+                int requiredPivotType = approachDirection == 1 ? -1 : 1
+                int targetRetestOffset = currentBarIndex - targetRetestBar
+                int selectedPivotIndex = -1
+                int selectedPivotBar = na
+                // Search newest-to-oldest. The candidate must originate inside the
+                // target's break/create-to-mitigation interval and price must depart
+                // beyond that full pivot-candle range in the direction of the target.
+                if array.size(mitigationPivotTypes) > 0
+                    for pivotIndex = array.size(mitigationPivotTypes) - 1 to 0
+                        if selectedPivotIndex == -1
+                            int candidateType = array.get(mitigationPivotTypes, pivotIndex)
+                            int candidateBar = array.get(mitigationPivotBars, pivotIndex)
+                            bool candidateInCausalWindow = candidateBar > targetBreakBar and candidateBar < targetRetestBar
+                            int candidateOffset = currentBarIndex - candidateBar
+                            int moveBars = targetRetestBar - candidateBar
+                            bool candidateWithinHistory = candidateOffset <= 4997 and candidateOffset > targetRetestOffset
+                            bool candidateWithinScan = moveBars <= maxMitigationOriginScanBars
+                            float candidateTop = array.get(mitigationPivotTops, pivotIndex)
+                            float candidateBottom = array.get(mitigationPivotBottoms, pivotIndex)
+                            bool candidateDeparted = false
+                            bool candidateRevisitedBeforeTarget = false
+                            if candidateType == requiredPivotType and candidateInCausalWindow and candidateWithinHistory and candidateWithinScan
+                                for checkOffset = candidateOffset - 1 to targetRetestOffset
+                                    bool sourceRangeLeft = approachDirection == 1 ? sourceHigh[checkOffset] > candidateTop : sourceLow[checkOffset] < candidateBottom
+                                    bool sourceRangeReentered = approachDirection == 1 ? sourceLow[checkOffset] <= candidateTop : sourceHigh[checkOffset] >= candidateBottom
+                                    if not candidateDeparted and sourceRangeLeft and sourceRangeReentered
+                                        // One OHLC candle cannot prove whether price left first
+                                        // and re-entered second; reject this ambiguous source path.
+                                        candidateRevisitedBeforeTarget := true
+                                    else if not candidateDeparted and sourceRangeLeft
+                                        candidateDeparted := true
+                                    else if candidateDeparted and sourceRangeReentered
+                                        candidateRevisitedBeforeTarget := true
+                            if candidateType == requiredPivotType and candidateInCausalWindow and candidateWithinHistory and candidateWithinScan and candidateDeparted and not candidateRevisitedBeforeTarget
+                                selectedPivotIndex := pivotIndex
+                                selectedPivotBar := candidateBar
+                if selectedPivotIndex >= 0
+                    float sourceTop = array.get(mitigationPivotTops, selectedPivotIndex)
+                    float sourceBottom = array.get(mitigationPivotBottoms, selectedPivotIndex)
+                    int sourceBlockId = pendingMitigationOut_nextMitigationId
+                    pendingMitigationOut_nextMitigationId += 1
+                    color sourceColor = approachDirection == 1 ? bullColor : bearColor
+                    box sourceBox = box.new(left=selectedPivotBar, top=sourceTop, right=currentBarIndex, bottom=sourceBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=showMitigationBlocks ? color.new(sourceColor, 88) : color.new(sourceColor, 100), border_color=showMitigationBlocks ? color.new(sourceColor, 30) : color.new(sourceColor, 100))
+                    int initialSourceState = 0
+                    int initialSourceResolutionBar = na
+                    // The pivot is only known after the right-side wait. Inspect bars
+                    // after the target mitigation in chronological order so the first
+                    // source-zone interaction determines its terminal state.
+                    if targetRetestOffset > 0
+                        for postTargetOffset = targetRetestOffset - 1 to 0
+                            if initialSourceState == 0
+                                bool invalidatedAfterTarget = approachDirection == 1 ? (blockBreakRule == "Wick" ? sourceLow[postTargetOffset] < sourceBottom : sourceClose[postTargetOffset] < sourceBottom) : (blockBreakRule == "Wick" ? sourceHigh[postTargetOffset] > sourceTop : sourceClose[postTargetOffset] > sourceTop)
+                                bool mitigatedAfterTarget = approachDirection == 1 ? sourceLow[postTargetOffset] <= sourceTop : sourceHigh[postTargetOffset] >= sourceBottom
+                                if invalidatedAfterTarget
+                                    initialSourceState := 2
+                                    initialSourceResolutionBar := currentBarIndex - postTargetOffset
+                                else if mitigatedAfterTarget
+                                    initialSourceState := 1
+                                    initialSourceResolutionBar := currentBarIndex - postTargetOffset
+                    if initialSourceState != 0
+                        box.set_extend(sourceBox, extend.none)
+                        box.set_right(sourceBox, initialSourceResolutionBar)
+                    array.push(mitigationBoxes, sourceBox)
+                    array.push(mitigationIds, sourceBlockId)
+                    array.push(mitigationTargetIds, targetId)
+                    array.push(mitigationTargetTypes, targetType)
+                    array.push(mitigationTargetParentSetupIds, targetParentSetupId)
+                    array.push(mitigationDirections, approachDirection)
+                    array.push(mitigationTops, sourceTop)
+                    array.push(mitigationBottoms, sourceBottom)
+                    array.push(mitigationSourcePivotBars, selectedPivotBar)
+                    array.push(mitigationCreatedBars, currentBarIndex)
+                    array.push(mitigationStates, initialSourceState)
+                    int _velaTrimCount26 = math.max(array.size(mitigationBoxes) - (maxActiveMitigationBlocks), 0)
+                    if _velaTrimCount26 > 0
+                        for _velaTrimIndex26 = 0 to _velaTrimCount26 - 1
+                            box.delete(array.shift(mitigationBoxes))
+                            array.shift(mitigationIds)
+                            array.shift(mitigationTargetIds)
+                            array.shift(mitigationTargetTypes)
+                            array.shift(mitigationTargetParentSetupIds)
+                            array.shift(mitigationDirections)
+                            array.shift(mitigationTops)
+                            array.shift(mitigationBottoms)
+                            array.shift(mitigationSourcePivotBars)
+                            array.shift(mitigationCreatedBars)
+                            array.shift(mitigationStates)
+                    pendingMitigationOut_mitigationBlockCreated := true
+                    pendingMitigationOut_mitigationBlockInvalidated := pendingMitigationOut_mitigationBlockInvalidated or initialSourceState == 2
+                    pendingMitigationOut_mitigationBlockMitigated := pendingMitigationOut_mitigationBlockMitigated or initialSourceState == 1
+                    if showBlockLifecycleLabels
+                        string parentSetupLabel = not na(targetParentSetupId) ? " · parent setup #" + str.tostring(targetParentSetupId) : ""
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, selectedPivotBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · source for " + targetType + " #" + str.tostring(targetId) + parentSetupLabel, approachDirection == 1, false)
+                        if initialSourceState == 2
+                            f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, initialSourceResolutionBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · already invalidated after target mitigation", approachDirection == 1, false)
+                        if initialSourceState == 1
+                            f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, initialSourceResolutionBar, approachDirection == 1 ? sourceTop : sourceBottom, "Mitigation #" + str.tostring(sourceBlockId) + " · already mitigated after target mitigation", approachDirection == 1, false)
+                else
+                    pendingMitigationOut_mitigationSourceUnavailable := true
+                    if showBlockLifecycleLabels
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, currentBarIndex, sourceClose, "Target " + targetType + " #" + str.tostring(targetId) + " mitigated · no confirmed departed source pivot in the bounded causal interval", approachDirection == 1, false)
+                array.remove(pendingMitigationTargetIds, pendingIndex)
+                array.remove(pendingMitigationTargetTypes, pendingIndex)
+                array.remove(pendingMitigationParentSetupIds, pendingIndex)
+                array.remove(pendingMitigationBreakBars, pendingIndex)
+                array.remove(pendingMitigationRetestBars, pendingIndex)
+                array.remove(pendingMitigationDirections, pendingIndex)
+
+    [pendingMitigationOut_nextMitigationId, pendingMitigationOut_mitigationBlockCreated, pendingMitigationOut_mitigationBlockInvalidated, pendingMitigationOut_mitigationBlockMitigated, pendingMitigationOut_mitigationSourceUnavailable]
+
+export processFirstLegEntryObLifecycle(bool initial_optionBSupportLiquidityTaken, bool initial_firstLegEntryObExpired, bool initial_firstLegEntryObInvalidated, bool initial_optionBProtectedExtremeBroken, bool initial_firstLegEntryObRetested, bool initial_mitigationPendingOverflow, array<box> firstLegEntryObBoxes, array<int> firstLegEntryObStates, array<int> firstLegEntryObIds, array<int> firstLegEntryObLegNumbers, array<float> firstLegEntryObProtectedExtremes, array<int> firstLegEntryObSupportLiquidityIds, array<bool> firstLegEntryObSupportConsumed, array<string> firstLegEntryObSupportLiquidityKinds, array<float> firstLegEntryObSupportLiquidityPrices, array<int> firstLegEntryObParentSweepIds, array<int> firstLegEntryObParentSetupIds, array<int> firstLegEntryObDirections, array<int> firstLegEntryObCreatedBars, array<int> firstLegEntryObResolutionBars, array<float> firstLegEntryObTops, array<float> firstLegEntryObBottoms, array<int> liquidityLevelIds, array<int> liquidityLevelStates, array<int> pendingMitigationTargetIds, array<string> pendingMitigationTargetTypes, array<int> pendingMitigationParentSetupIds, array<int> pendingMitigationBreakBars, array<int> pendingMitigationRetestBars, array<int> pendingMitigationDirections, bool showDoubleLegs, int maxFirstLegEntryBlockLifeBars, string blockBreakRule, int maxPendingMitigationTargets, array<label> managedLabels, int maxLabels, string labelSizeChoice, color pivotColor, color bullColor, color bearColor, series int currentBarIndex, series bool isConfirmed, series float sourceHigh, series float sourceLow, series float sourceClose) =>
+    bool entryObLifecycleOut_optionBSupportLiquidityTaken = initial_optionBSupportLiquidityTaken
+    bool entryObLifecycleOut_firstLegEntryObExpired = initial_firstLegEntryObExpired
+    bool entryObLifecycleOut_firstLegEntryObInvalidated = initial_firstLegEntryObInvalidated
+    bool entryObLifecycleOut_optionBProtectedExtremeBroken = initial_optionBProtectedExtremeBroken
+    bool entryObLifecycleOut_firstLegEntryObRetested = initial_firstLegEntryObRetested
+    bool entryObLifecycleOut_mitigationPendingOverflow = initial_mitigationPendingOverflow
+    if isConfirmed and array.size(firstLegEntryObBoxes) > 0
+        for entryObIndex = array.size(firstLegEntryObBoxes) - 1 to 0
+            int entryObState = array.get(firstLegEntryObStates, entryObIndex)
+            int entryObId = array.get(firstLegEntryObIds, entryObIndex)
+            int entryObLegNumber = array.get(firstLegEntryObLegNumbers, entryObIndex)
+            float entryObProtectedExtreme = array.get(firstLegEntryObProtectedExtremes, entryObIndex)
+            int entryObSupportLiquidityId = array.get(firstLegEntryObSupportLiquidityIds, entryObIndex)
+            bool entryObSupportAlreadyConsumed = array.get(firstLegEntryObSupportConsumed, entryObIndex)
+            string entryObSupportLiquidityKind = array.get(firstLegEntryObSupportLiquidityKinds, entryObIndex)
+            float entryObSupportLiquidityPrice = array.get(firstLegEntryObSupportLiquidityPrices, entryObIndex)
+            int entryObSweepId = array.get(firstLegEntryObParentSweepIds, entryObIndex)
+            int entryObParentSetupId = array.get(firstLegEntryObParentSetupIds, entryObIndex)
+            int entryObDirection = array.get(firstLegEntryObDirections, entryObIndex)
+            int entryObCreatedBar = array.get(firstLegEntryObCreatedBars, entryObIndex)
+            int entryObResolutionBar = array.get(firstLegEntryObResolutionBars, entryObIndex)
+            float entryObTop = array.get(firstLegEntryObTops, entryObIndex)
+            float entryObBottom = array.get(firstLegEntryObBottoms, entryObIndex)
+            if entryObState == 0 and currentBarIndex > entryObCreatedBar
+                bool supportReferenceConsumed = false
+                if entryObLegNumber == 2 and not entryObSupportAlreadyConsumed and not na(entryObSupportLiquidityId) and array.size(liquidityLevelIds) > 0
+                    for liquidityIndex = 0 to array.size(liquidityLevelIds) - 1
+                        if array.get(liquidityLevelIds, liquidityIndex) == entryObSupportLiquidityId and array.get(liquidityLevelStates, liquidityIndex) != 0
+                            supportReferenceConsumed := true
+                if supportReferenceConsumed
+                    array.set(firstLegEntryObSupportConsumed, entryObIndex, true)
+                    entryObLifecycleOut_optionBSupportLiquidityTaken := true
+                    if showDoubleLegs
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, currentBarIndex, entryObSupportLiquidityPrice, "Option B watched liquidity taken · " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " · setup #" + str.tostring(entryObParentSetupId), entryObDirection == 1, false)
+                bool entryObExpired = currentBarIndex - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
+                bool optionBProtectedBroken = entryObLegNumber == 2 and not na(entryObProtectedExtreme) and (entryObDirection == 1 ? sourceLow < entryObProtectedExtreme : sourceHigh > entryObProtectedExtreme)
+                bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? sourceLow < entryObBottom : sourceClose < entryObBottom) : (blockBreakRule == "Wick" ? sourceHigh > entryObTop : sourceClose > entryObTop)
+                bool entryObTouched = sourceLow <= entryObTop and sourceHigh >= entryObBottom
+                if entryObExpired
+                    // After its configured lifetime the block is no longer eligible for a late retest or invalidation event.
+                    array.set(firstLegEntryObStates, entryObIndex, 3)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, currentBarIndex)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), currentBarIndex)
+                    entryObLifecycleOut_firstLegEntryObExpired := true
+                    if showDoubleLegs
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, currentBarIndex, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · expired without a timely retest · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                else if optionBProtectedBroken
+                    array.set(firstLegEntryObStates, entryObIndex, 2)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, currentBarIndex)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), currentBarIndex)
+                    entryObLifecycleOut_firstLegEntryObInvalidated := true
+                    entryObLifecycleOut_optionBProtectedExtremeBroken := true
+                    if showDoubleLegs
+                        string protectedKind = entryObDirection == 1 ? "protected higher low" : "protected lower high"
+                        string supportContext = not na(entryObSupportLiquidityId) ? " · watched " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " at " + str.tostring(entryObSupportLiquidityPrice, format.mintick) : " · no nearby open/overlap reference"
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, currentBarIndex, entryObProtectedExtreme, "Option B invalidated · " + protectedKind + " broken · OB #" + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + supportContext, entryObDirection == 1, false)
+                else if entryObInvalidated
+                    array.set(firstLegEntryObStates, entryObIndex, 2)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, currentBarIndex)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), currentBarIndex)
+                    entryObLifecycleOut_firstLegEntryObInvalidated := true
+                    if showDoubleLegs
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, currentBarIndex, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · invalidated · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                else if entryObTouched
+                    array.set(firstLegEntryObStates, entryObIndex, 1)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, currentBarIndex)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), currentBarIndex)
+                    entryObLifecycleOut_firstLegEntryObRetested := true
+                    bool entryObQueueOverflow = queueMitigationTarget(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, entryObId, "Entry OB", entryObParentSetupId, entryObCreatedBar, currentBarIndex, -entryObDirection, maxPendingMitigationTargets)
+                    entryObLifecycleOut_mitigationPendingOverflow := entryObLifecycleOut_mitigationPendingOverflow or entryObQueueOverflow
+                    if showDoubleLegs
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, currentBarIndex, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+
+    [entryObLifecycleOut_optionBSupportLiquidityTaken, entryObLifecycleOut_firstLegEntryObExpired, entryObLifecycleOut_firstLegEntryObInvalidated, entryObLifecycleOut_optionBProtectedExtremeBroken, entryObLifecycleOut_firstLegEntryObRetested, entryObLifecycleOut_mitigationPendingOverflow]
+

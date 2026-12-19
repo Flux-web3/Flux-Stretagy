@@ -1,7 +1,8 @@
 """Reference-contract tests for the higher-timeframe directional regime gate.
 
 These tests describe the agreed methodology independently of Pine. They do not
-compile, execute, or prove equivalence with the production indicator.
+compile, execute, or prove equivalence with the production indicator. Source-shape
+checks protect the shared HTF FVG slot processor and its per-slot inputs.
 """
 from __future__ import annotations
 
@@ -230,6 +231,30 @@ class HtfRegimeContractTests(unittest.TestCase):
         self.assertIn("and allowCountertrendScalps and htfStrongDirection == 1", source)
         self.assertIn("BULLISH OPTION ", source)
         self.assertIn("BEARISH OPTION ", source)
+
+    def test_htf_fvg_slots_share_source_event_processor_without_losing_slot_inputs(self):
+        source_path = Path(__file__).resolve().parents[1] / "pine" / "liquidity_structure_engine.pine"
+        source = source_path.read_text(encoding="utf-8")
+        self.assertEqual(source.count("f_process_htf_fvg_source_event("), 4)
+        for slot in (1, 2, 3):
+            self.assertIn(f"f_process_htf_fvg_source_event(htfFvgStore, {slot}, htf{slot}IsHigher", source)
+            self.assertIn(f"lastHtf{slot}FvgCreatedTime", source)
+            self.assertIn(f"trackHtf{slot}Fvgs", source)
+            self.assertIn(f"showHtf{slot}FvgZones", source)
+        self.assertIn("sourceCreatedTime != previousCreatedTime", source)
+        self.assertIn("updatedNextZoneId += 1", source)
+        self.assertIn("int maxActiveZones) =>", source)
+        self.assertIn("zoneVisible, maxActiveZones)", source)
+        self.assertEqual(source.count("showHtf1FvgZones, showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
+        self.assertEqual(source.count("showHtf2FvgZones, showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
+        self.assertEqual(source.count("showHtf3FvgZones, showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
+        self.assertIn("bool showLifecycleLabels, bool sendAlerts, int nextZoneId", source)
+        self.assertEqual(source.count("showHtfFvgLabels, enableHtfFvgAlerts, nextHtfFvgId, maxActiveHtfFvgZones)"), 3)
+        helper = source.split("f_process_htf_fvg_source_event(", 1)[1].split("\nf_store_liquidity_level", 1)[0]
+        self.assertIn("if showLifecycleLabels", helper)
+        self.assertNotIn("if showHtfFvgLabels", helper)
+        self.assertIn("if sendAlerts", helper)
+        self.assertNotIn("if enableHtfFvgAlerts", helper)
 
     def test_invalid_direction_is_rejected(self):
         with self.assertRaises(ValueError):

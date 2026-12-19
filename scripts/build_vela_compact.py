@@ -23,10 +23,16 @@ SOURCE = ROOT / "pine" / "liquidity_structure_engine.pine"
 OUTPUT = ROOT / "pine" / "liquidity_structure_engine_vela.pine"
 TRADINGVIEW_OUTPUT = ROOT / "pine" / "liquidity_structure_engine_tradingview.pine"
 ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+ALIAS_LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+PINE_RESERVED = {
+    "if", "or", "in", "to", "by", "as", "na", "nz", "ta", "pi",
+    "do", "of",
+}
 MAX_CHARS = 200_000
 
 # Preserve built-in/enum namespace members even when a script-local identifier
 # has the same spelling (e.g., local "atr" must not rewrite ta.atr()).
+# Keep this rule mirrored in any non-Python tooling that regenerates the export.
 BUILTIN_QUALIFIERS = (
     "alert", "array", "barmerge", "barstate", "chart", "color", "currency",
     "dayofweek", "display", "extend", "font", "format", "input", "label",
@@ -105,13 +111,11 @@ def build_mapping(source: str) -> dict[str, str]:
     index = 0
 
     while len(mapping) < len(symbols):
-        alias = (
-            "q"
-            + ALPHABET[(index // len(ALPHABET)) % len(ALPHABET)]
-            + ALPHABET[index % len(ALPHABET)]
-        )
+        if index >= len(ALIAS_LETTERS) * len(ALPHABET):
+            raise ValueError("Too many declared symbols for the two-character Vela alias space.")
+        alias = ALIAS_LETTERS[index // len(ALPHABET)] + ALPHABET[index % len(ALPHABET)]
         index += 1
-        if alias not in existing_tokens:
+        if alias not in existing_tokens and alias not in PINE_RESERVED:
             mapping[symbols[len(mapping)]] = alias
 
     return mapping

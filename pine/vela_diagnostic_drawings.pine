@@ -1,0 +1,9 @@
+//@version=6
+indicator("VELA Diagnostic 03 - Drawing Objects", overlay = true, max_lines_count = 10, max_labels_count = 10, max_boxes_count = 10)
+var line probeLine = na
+var label probeLabel = na
+var box probeBox = na
+if barstate.islast
+    probeLine := line.new(bar_index - 1, close[1], bar_index, close, color = color.blue, width = 2)
+    probeLabel := label.new(bar_index, close, "VELA drawing probe", style = label.style_label_up, textcolor = color.white, color = color.blue)
+    probeBox := box.new(bar_index - 1, high[1], bar_index, low[1], border_color = color.orange, bgcolor = color.new(color.orange, 85))

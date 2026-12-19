@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from scripts.build_vela_compact import MAX_CHARS, OUTPUT, SOURCE, TRADINGVIEW_OUTPUT, minify
+from scripts.build_vela_compact import MAX_CHARS, OUTPUT, PINE_RESERVED, SOURCE, TRADINGVIEW_OUTPUT, build_mapping, minify
 
 
 class VelaCompactBuildTests(unittest.TestCase):
@@ -37,6 +37,13 @@ class VelaCompactBuildTests(unittest.TestCase):
         self.assertIn("ta.atr(14)", compact)
         self.assertIn("input.price(0.0,", compact)
         self.assertNotIn("sample.atr", compact)
+
+    def test_aliases_use_two_characters_without_reserved_word_collisions(self):
+        mapping = build_mapping(SOURCE.read_text(encoding="utf-8"))
+        self.assertTrue(mapping)
+        self.assertTrue(all(len(alias) == 2 for alias in mapping.values()))
+        self.assertFalse(set(mapping.values()) & PINE_RESERVED)
+        self.assertEqual(len(set(mapping.values())), len(mapping))
 
     def test_current_committed_export_is_reproducible_and_within_limit(self):
         source = SOURCE.read_text(encoding="utf-8")

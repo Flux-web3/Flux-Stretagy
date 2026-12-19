@@ -91,7 +91,7 @@ class PineTsCompatibilityTests(unittest.TestCase):
 
     def test_alert_and_request_footprint_is_preserved(self):
         self.assertEqual(count_calls(self.masked, r"\balertcondition\s*\("), 64)
-        self.assertEqual(count_calls(self.masked, r"\balert\s*\("), 6)
+        self.assertEqual(count_calls(self.masked, r"\balert\s*\("), 5)
         self.assertEqual(count_calls(self.masked, r"\brequest\.security\s*\("), 14)
         self.assertEqual(count_calls(self.masked, r"\brequest\.security_lower_tf\s*\("), 6)
         self.assertEqual(count_calls(self.masked, r"\binput\.(?:bool|color|float|int|price|session|string|timeframe)\s*\("), 181)
