@@ -116,11 +116,34 @@ class LibraryCandidateParityTests(unittest.TestCase):
                         r"^(?:(?:simple|series)\\s+)?(?:int|float|bool|string|color|line|label|box|array<[^>]+>)\\s+[A-Za-z_]\\w*(?:\\s*=.*)?$",
                     )
 
+    def test_projection_library_candidate_matches_canonical_function(self):
+        canonical = (ROOT / "pine/liquidity_structure_engine.pine").read_text()
+        library = (ROOT / "pine/library_candidate_projection_core.pine").read_text()
+        original = extract_top_level_function(
+            canonical, "f_associate_ltf_fvgs("
+        )
+        expected = original.replace(
+            "f_associate_ltf_fvgs(",
+            "export associateLtfFvgs(",
+            1,
+        ).replace(
+            "bool sendAlerts) =>",
+            "bool sendAlerts, color bullZoneColor, color bearZoneColor) =>",
+            1,
+        ).replace("bullColor", "bullZoneColor").replace(
+            "bearColor", "bearZoneColor"
+        )
+        candidate = extract_top_level_function(
+            library, "export associateLtfFvgs("
+        )
+        self.assertEqual(candidate, expected)
+
     def test_library_candidates_are_pine_v6_libraries(self):
         candidates = (
             ("pine/library_candidate_fvg_core.pine", "LiquidityFvgCore"),
             ("pine/library_candidate_htf_core.pine", "LiquidityHtfCore"),
             ("pine/library_candidate_entry_core.pine", "LiquidityEntryCore"),
+            ("pine/library_candidate_projection_core.pine", "LiquidityProjectionCore"),
         )
         for path, title in candidates:
             with self.subTest(path=path):
