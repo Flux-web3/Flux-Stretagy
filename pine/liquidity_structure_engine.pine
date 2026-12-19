@@ -778,25 +778,27 @@ f_store_breaker(BreakerStore store, int leftBar, float top, float bottom, int di
 f_scan_first_leg(int firstBar, int lastBar, int patternDirection, int parentSetupId, array<box> zones, array<int> zoneIds, array<int> parentSetupIds, array<int> nextZoneIdState, array<int> createdBars, array<float> mids, array<int> directions, int maxZones, int maxScanBars, int maxAgeBars, bool drawZones) =>
     int created = 0
     int scanStart = math.max(math.max(firstBar + 2, lastBar - maxScanBars + 1), bar_index - 4997)
-    if scanStart <= lastBar
+    if scanStart <= lastBar and (patternDirection == 1 or patternDirection == -1)
         for candleBar = scanStart to lastBar
             int offset = bar_index - candleBar
-            float bullTop = low[offset]
-            float bullBottom = high[offset + 2]
-            bool bullGap = bullTop > bullBottom
+            float gapTop = patternDirection == 1 ? low[offset] : low[offset + 2]
+            float gapBottom = patternDirection == 1 ? high[offset + 2] : high[offset]
+            bool directionalGap = gapTop > gapBottom
             bool withinAgeWindow = offset <= maxAgeBars
-            if patternDirection == 1 and bullGap and withinAgeWindow
-                float midpoint = (bullTop + bullBottom) / 2.0
+            if directionalGap and withinAgeWindow
+                float midpoint = (gapTop + gapBottom) / 2.0
                 bool alreadyMitigated = false
                 if offset > 0
                     for checkOffset = 0 to offset - 1
-                        if low[checkOffset] <= midpoint
+                        bool midpointTouched = patternDirection == 1 ? low[checkOffset] <= midpoint : high[checkOffset] >= midpoint
+                        if midpointTouched
                             alreadyMitigated := true
                 if not alreadyMitigated
                     created += 1
-                    color bullFill = drawZones ? color.new(bullColor, 86) : color.new(bullColor, 100)
-                    color bullBorder = drawZones ? color.new(bullColor, 35) : color.new(bullColor, 100)
-                    box zone = box.new(left=candleBar - 2, top=bullTop, right=bar_index, bottom=bullBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=bullFill, border_color=bullBorder)
+                    color patternColor = patternDirection == 1 ? bullColor : bearColor
+                    color patternFill = drawZones ? color.new(patternColor, 86) : color.new(patternColor, 100)
+                    color patternBorder = drawZones ? color.new(patternColor, 35) : color.new(patternColor, 100)
+                    box zone = box.new(left=candleBar - 2, top=gapTop, right=bar_index, bottom=gapBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=patternFill, border_color=patternBorder)
                     int zoneId = array.get(nextZoneIdState, 0)
                     array.set(nextZoneIdState, 0, zoneId + 1)
                     array.push(zones, zone)
@@ -804,42 +806,10 @@ f_scan_first_leg(int firstBar, int lastBar, int patternDirection, int parentSetu
                     array.push(parentSetupIds, parentSetupId)
                     array.push(createdBars, bar_index)
                     array.push(mids, midpoint)
-                    array.push(directions, 1)
-                    int _velaTrimCount11 = math.max(array.size(zones) - (maxZones), 0)
-                    if _velaTrimCount11 > 0
-                        for _velaTrimIndex11 = 0 to _velaTrimCount11 - 1
-                            box.delete(array.shift(zones))
-                            array.shift(zoneIds)
-                            array.shift(parentSetupIds)
-                            array.shift(createdBars)
-                            array.shift(mids)
-                            array.shift(directions)
-            float bearTop = low[offset + 2]
-            float bearBottom = high[offset]
-            bool bearGap = bearTop > bearBottom
-            if patternDirection == -1 and bearGap and withinAgeWindow
-                float midpoint = (bearTop + bearBottom) / 2.0
-                bool alreadyMitigated = false
-                if offset > 0
-                    for checkOffset = 0 to offset - 1
-                        if high[checkOffset] >= midpoint
-                            alreadyMitigated := true
-                if not alreadyMitigated
-                    created += 1
-                    color bearFill = drawZones ? color.new(bearColor, 86) : color.new(bearColor, 100)
-                    color bearBorder = drawZones ? color.new(bearColor, 35) : color.new(bearColor, 100)
-                    box zone = box.new(left=candleBar - 2, top=bearTop, right=bar_index, bottom=bearBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=bearFill, border_color=bearBorder)
-                    int zoneId = array.get(nextZoneIdState, 0)
-                    array.set(nextZoneIdState, 0, zoneId + 1)
-                    array.push(zones, zone)
-                    array.push(zoneIds, zoneId)
-                    array.push(parentSetupIds, parentSetupId)
-                    array.push(createdBars, bar_index)
-                    array.push(mids, midpoint)
-                    array.push(directions, -1)
-                    int _velaTrimCount12 = math.max(array.size(zones) - (maxZones), 0)
-                    if _velaTrimCount12 > 0
-                        for _velaTrimIndex12 = 0 to _velaTrimCount12 - 1
+                    array.push(directions, patternDirection)
+                    int trimCount = math.max(array.size(zones) - maxZones, 0)
+                    if trimCount > 0
+                        for trimIndex = 0 to trimCount - 1
                             box.delete(array.shift(zones))
                             array.shift(zoneIds)
                             array.shift(parentSetupIds)
