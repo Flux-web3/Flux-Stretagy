@@ -1,130 +1,130 @@
 //@version=6
 indicator("Liquidity & Market Structure Engine", shorttitle="LMS Engine", overlay=true, max_labels_count=300, max_lines_count=300, max_boxes_count=400, max_bars_back=5000)
-type D0
-    int D8
+type D3
+    int Eb
     bool dj
     bool dk
-type D1
-    float D9
-    float Ea
-    int Eb
-    int Ec
+type D4
+    float Ec
     float Ed
-    float Ee
-    float Ef
+    int Ee
+    int Ef
     float Eg
-    int Eh
-    int Ei
+    float Eh
+    float Ei
     float Ej
-    float Ek
-    int ch
-    int ct
+    int Ek
     int El
     float Em
     float En
-    float Eo
+    int ch
+    int ct
+    int Eo
     float Ep
-    int Eq
-    int Er
-    int Es
-type D2
-    array<line> Et
+    float Eq
+    float Er
+    float Es
+    int Et
+    int Eu
+    int Ev
+type D5
+    array<line> Ew
     array<int> f6
     array<float> f7
     array<int> fy
     array<string> f8
-    array<string> Eu
+    array<string> Ex
     array<int> f9
     array<int> fw
-type D3
-    array<box> Ev
+type D6
+    array<box> Ey
     array<int> f6
-    array<float> Ew
-    array<float> Ex
-    array<int> Ey
+    array<float> Ez
+    array<float> EA
+    array<int> EB
     array<int> f9
     array<int> fw
-    array<int> Ez
-    array<int> EA
-    array<float> EB
-    array<float> EC
-    array<bool> ED
-type D4
-    array<box> Ev
+    array<int> EC
+    array<int> ED
+    array<float> EE
+    array<float> EF
+    array<bool> EG
+type D7
+    array<box> Ey
     array<int> f6
-    array<int> EE
+    array<int> EH
     array<int> fy
-    array<float> Ew
-    array<float> Ex
+    array<float> Ez
+    array<float> EA
     array<float> fx
     array<int> fw
-    array<int> EF
-type D5
-    array<int> fy
-    array<float> Ew
-    array<float> Ex
-    array<float> EG
-    array<int> EH
     array<int> EI
-    array<bool> DQ
-type D6
-    array<box> Ev
-    array<int> f6
-    array<int> EE
-    array<string> EJ
+type D8
     array<int> fy
-    array<float> Ew
-    array<float> Ex
-    array<float> EG
+    array<float> Ez
+    array<float> EA
+    array<float> EJ
     array<int> EK
     array<int> EL
-    array<int> EM
-    array<int> fw
+    array<bool> DT
+type D9
+    array<box> Ey
+    array<int> f6
+    array<int> EH
+    array<string> EM
+    array<int> fy
+    array<float> Ez
+    array<float> EA
+    array<float> EJ
     array<int> EN
-type D7
+    array<int> EO
+    array<int> EP
+    array<int> fw
+    array<int> EQ
+type Ea
     int a6
     int vJ
-    bool EO
-    int EP
-    int EQ
-    float ER
-    float ES
-    bool ET
-    bool EU
-    bool EV
+    bool ER
+    int ES
+    int ET
+    float EU
+    float EV
     bool EW
-    array<int> EX
-    array<int> EY
-    int EZ
-    array<float> E0
-    array<float> E1
-    array<float> E2
+    bool EX
+    bool EY
+    bool EZ
+    array<int> E0
+    array<int> E1
+    int E2
     array<float> E3
     array<float> E4
-    array<int> E5
-    array<int> E6
-    array<int> E7
-    array<float> E8
+    array<float> E5
+    array<float> E6
+    array<float> E7
+    array<int> E8
     array<int> E9
     array<int> Fa
-    array<int> Fb
+    array<float> Fb
     array<int> Fc
     array<int> Fd
-    int Fe
+    array<int> Fe
     array<int> Ff
-    array<float> Fg
-    array<float> Fh
+    array<int> Fg
+    int Fh
     array<int> Fi
     array<float> Fj
     array<float> Fk
-    float Fl
-    float Fm
-    float Fn
-    int Fo
-    int bt
-    int Fp
-    bool Fq
+    array<int> Fl
+    array<float> Fm
+    array<float> Fn
+    float Fo
+    float Fp
+    float Fq
     int Fr
+    int bt
+    int Fs
+    bool Ft
+    int Fu
 string aa = "01 · Market Structure"
 bool ab = input.bool(true, "Show swing structure", group=aa)
 bool ac = input.bool(true, "Show internal structure", group=aa)
@@ -148,9 +148,9 @@ aw() =>
     bool ax = syminfo.type == "forex"
     bool ay = syminfo.currency == "JPY"
     ax ? (ay ? 0.01 : 0.0001) : syminfo.mintick
-var D7 az = na
-var D7 aA = na
-var D7 aB = na
+var Ea az = na
+var Ea aA = na
+var Ea aB = na
 var array<int> aC = na
 var array<int> aD = na
 var array<int> aE = na
@@ -165,9 +165,9 @@ var array<int> aM = na
 var array<int> aN = na 
 var array<label> aO = na
 if barstate.isfirst
-    az := D7.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
-    aA := D7.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
-    aB := D7.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
+    az := Ea.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
+    aA := Ea.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
+    aB := Ea.new(0, na, false, 0, na, na, na, false, false, false, false, array.new<int>(), array.new<int>(), 0, array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), array.new<int>(), na, array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), na, na, na, na, na, na, false, 0)
     aC := array.new<int>()
     aD := array.new<int>()
     aE := array.new<int>()
@@ -335,7 +335,7 @@ bJ(int bK) =>
     int cy = cu ? 1 : cv ? -1 : 0
     int cz = cu or cv ? time[2] : na
     int cA = cu or cv ? time_close : na
-    D1.new(bO[1], bP[1], bS[1], bT[1], bQ[1], bR[1], bW[1], bX[1], b4[1], b5[1], bY[1], bZ[1], ch[1], ct[1], time[1], high[1], low[1], cw[1], cx[1], cy[1], cz[1], cA[1])
+    D4.new(bO[1], bP[1], bS[1], bT[1], bQ[1], bR[1], bW[1], bX[1], b4[1], b5[1], bY[1], bZ[1], ch[1], ct[1], time[1], high[1], low[1], cw[1], cx[1], cy[1], cz[1], cA[1])
 cB(int bK, float cC, float cD, int cE) =>
     float bM = ta.pivothigh(high, bK, bK)
     float bN = ta.pivotlow(low, bK, bK)
@@ -410,7 +410,7 @@ cB(int bK, float cC, float cD, int cE) =>
         di := 0
     bool dj = not na(cZ) and not na(c5) and not na(c9) and cZ <= cE and c5 <= cE and c9 <= cE and cZ > c5 and c5 > c9
     bool dk = not na(c0) and not na(c6) and not na(da) and c0 <= cE and c6 <= cE and da <= cE and c0 > c6 and c6 > da
-    D0.new(di[1], dj[1], dk[1])
+    D3.new(di[1], dj[1], dk[1])
 dl(int bH, float dm, float dn, string dp, string dq, bool dr, bool ds) =>
     string dt = ""
     string du = ds ? "internal" : "swing"
@@ -557,144 +557,144 @@ dz(array<int> dA, array<int> dB, array<float> dC, array<float> dD, array<int> dE
                         array.set(dP, el, true)
     array.set(dE, 0, dS)
     dR
-eu(D5 ev, int ew, string dq, int ex, int bt, int ey, int ez, int eA, bool eB, D6 eC, int eD, bool eE) =>
+eu(D8 ev, int ew, string dq, int ex, int bt, int ey, int ez, int eA, bool eB, D9 eC, int eD, bool eE) =>
     int eF = 0
     if not na(ez) and not na(eA) and eA > ez and array.size(ev.fy) > 0
         for el = 0 to array.size(ev.fy) - 1
             int d7 = array.get(ev.fy, el)
-            int eG = array.get(ev.EH, el)
-            int em = array.get(ev.EI, el)
-            bool eH = array.get(ev.DQ, el)
+            int eG = array.get(ev.EK, el)
+            int em = array.get(ev.EL, el)
+            bool eH = array.get(ev.DT, el)
             bool eI = eG >= ez and eG <= em and em <= eA
             bool eJ = false
-            if array.size(eC.Ev) > 0
-                for eK = 0 to array.size(eC.Ev) - 1
-                    bool eL = array.get(eC.EE, eK) == ew and array.get(eC.EM, eK) == em and array.get(eC.EK, eK) == bt
+            if array.size(eC.Ey) > 0
+                for eK = 0 to array.size(eC.Ey) - 1
+                    bool eL = array.get(eC.EH, eK) == ew and array.get(eC.EP, eK) == em and array.get(eC.EN, eK) == bt
                     eJ := eJ or eL
             bool eM = d7 == ex and eI and not eH and not eJ
             if eM
-                int eN = array.get(eC.EN, 0)
-                array.set(eC.EN, 0, eN + 1)
-                float eO = array.get(ev.Ew, el)
-                float eP = array.get(ev.Ex, el)
-                float eQ = array.get(ev.EG, el)
+                int eN = array.get(eC.EQ, 0)
+                array.set(eC.EQ, 0, eN + 1)
+                float eO = array.get(ev.Ez, el)
+                float eP = array.get(ev.EA, el)
+                float eQ = array.get(ev.EJ, el)
                 color eR = ex == 1 ? ak : al
                 box eS = box.new(left=eG, eZ=eO, right=em, e0=eP, xloc=xloc.bar_time, extend=extend.right, bgcolor=eB ? color.new(eR, 86) : color.new(eR, 100), border_color=eB ? color.new(eR, 22) : color.new(eR, 100))
-                array.push(eC.Ev, eS)
+                array.push(eC.Ey, eS)
                 array.push(eC.f6, eN)
-                array.push(eC.EE, ew)
-                array.push(eC.EJ, dq)
+                array.push(eC.EH, ew)
+                array.push(eC.EM, dq)
                 array.push(eC.fy, ex)
-                array.push(eC.Ew, eO)
-                array.push(eC.Ex, eP)
-                array.push(eC.EG, eQ)
-                array.push(eC.EK, bt)
-                array.push(eC.EL, eG)
-                array.push(eC.EM, em)
+                array.push(eC.Ez, eO)
+                array.push(eC.EA, eP)
+                array.push(eC.EJ, eQ)
+                array.push(eC.EN, bt)
+                array.push(eC.EO, eG)
+                array.push(eC.EP, em)
                 array.push(eC.fw, bar_index)
-                int eT = math.max(array.size(eC.Ev) - (eD), 0)
+                int eT = math.max(array.size(eC.Ey) - (eD), 0)
                 if eT > 0
                     for eU = 0 to eT - 1
-                        box.delete(array.shift(eC.Ev))
+                        box.delete(array.shift(eC.Ey))
                         array.shift(eC.f6)
-                        array.shift(eC.EE)
-                        array.shift(eC.EJ)
-                        array.shift(eC.fy)
-                        array.shift(eC.Ew)
-                        array.shift(eC.Ex)
-                        array.shift(eC.EG)
-                        array.shift(eC.EK)
-                        array.shift(eC.EL)
+                        array.shift(eC.EH)
                         array.shift(eC.EM)
+                        array.shift(eC.fy)
+                        array.shift(eC.Ez)
+                        array.shift(eC.EA)
+                        array.shift(eC.EJ)
+                        array.shift(eC.EN)
+                        array.shift(eC.EO)
+                        array.shift(eC.EP)
                         array.shift(eC.fw)
                 eF += 1
                 if eE
                     string eV = (ex == 1 ? "Bullish" : "Bearish") + " projected LTF FVG created | " + syminfo.ticker + " | slot " + str.tostring(ew) + " | source timeframe " + dq + " | zone #" + str.tostring(eN) + " | parent setup #" + str.tostring(bt) + " | parent leg " + str.tostring(ey) + " | bounds " + str.tostring(eP, format.mintick) + "–" + str.tostring(eO, format.mintick) + " | source " + str.format_time(eG, "yyyy-MM-dd HH:mm", syminfo.timezone) + " to " + str.format_time(em, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | analytical annotation only."
                     alert(eV, alert.freq_all)
     eF
-eW(D4 eX, int eY, int ew, int a6, float eZ, float e0, int e1, int e2, int e3, bool eB, int e4) =>
+eW(D7 eX, int eY, int ew, int a6, float eZ, float e0, int e1, int e2, int e3, bool eB, int e4) =>
     color e5 = a6 == 1 ? ak : al
     box e6 = box.new(left=e1, eZ=eZ, right=e3, e0=e0, xloc=xloc.bar_time, extend=extend.right, bgcolor=eB ? color.new(e5, 87) : color.new(e5, 100), border_color=eB ? color.new(e5, 28) : color.new(e5, 100))
-    array.push(eX.Ev, e6)
+    array.push(eX.Ey, e6)
     array.push(eX.f6, eY)
-    array.push(eX.EE, ew)
+    array.push(eX.EH, ew)
     array.push(eX.fy, a6)
-    array.push(eX.Ew, eZ)
-    array.push(eX.Ex, e0)
+    array.push(eX.Ez, eZ)
+    array.push(eX.EA, e0)
     array.push(eX.fx, (eZ + e0) / 2.0)
     array.push(eX.fw, bar_index)
-    array.push(eX.EF, e2)
-    int e7 = math.max(array.size(eX.Ev) - (e4), 0)
+    array.push(eX.EI, e2)
+    int e7 = math.max(array.size(eX.Ey) - (e4), 0)
     if e7 > 0
         for e8 = 0 to e7 - 1
-            box.delete(array.shift(eX.Ev))
+            box.delete(array.shift(eX.Ey))
             array.shift(eX.f6)
-            array.shift(eX.EE)
+            array.shift(eX.EH)
             array.shift(eX.fy)
-            array.shift(eX.Ew)
-            array.shift(eX.Ex)
+            array.shift(eX.Ez)
+            array.shift(eX.EA)
             array.shift(eX.fx)
             array.shift(eX.fw)
-            array.shift(eX.EF)
+            array.shift(eX.EI)
     e6
-e9(D2 eX, int fa, int fb, float fc, int a6, string bD, color fd, bool eB, bool fe, int e4) =>
+e9(D5 eX, int fa, int fb, float fc, int a6, string bD, color fd, bool eB, bool fe, int e4) =>
     line ff = na
     if eB
         ff := line.new(x1=fb, y1=fc, x2=bar_index, y2=fc, xloc=xloc.bar_index, extend=extend.right, color=color.new(fd, 18), style=a6 == 0 ? line.style_dotted : line.style_dashed, width=1)
-    array.push(eX.Et, ff)
+    array.push(eX.Ew, ff)
     array.push(eX.f6, fa)
     array.push(eX.f7, fc)
     array.push(eX.fy, a6)
     array.push(eX.f8, bD)
-    array.push(eX.Eu, bC(bD))
+    array.push(eX.Ex, bC(bD))
     array.push(eX.f9, 0)
     array.push(eX.fw, bar_index)
     if fe
         aP(bar_index, fc, bD, a6 == -1, false)
-    int fg = math.max(array.size(eX.Et) - (e4), 0)
+    int fg = math.max(array.size(eX.Ew) - (e4), 0)
     if fg > 0
         for fh = 0 to fg - 1
-            line fi = array.shift(eX.Et)
+            line fi = array.shift(eX.Ew)
             if not na(fi)
                 line.delete(fi)
             array.shift(eX.f6)
             array.shift(eX.f7)
             array.shift(eX.fy)
             array.shift(eX.f8)
-            array.shift(eX.Eu)
+            array.shift(eX.Ex)
             array.shift(eX.f9)
             array.shift(eX.fw)
     ff
-fj(D3 eX, int fb, float eZ, float e0, int a6, bool fk, bool eB, int e4, int fl) =>
+fj(D6 eX, int fb, float eZ, float e0, int a6, bool fk, bool eB, int e4, int fl) =>
     color e5 = a6 == 1 ? ak : al
     box fm = box.new(left=fb, eZ=eZ, right=bar_index, e0=e0, xloc=xloc.bar_index, extend=extend.right, bgcolor=eB ? color.new(e5, 87) : color.new(e5, 100), border_color=eB ? color.new(e5, 25) : color.new(e5, 100))
-    array.push(eX.Ev, fm)
+    array.push(eX.Ey, fm)
     array.push(eX.f6, fl)
-    array.push(eX.Ew, eZ)
-    array.push(eX.Ex, e0)
-    array.push(eX.Ey, a6)
+    array.push(eX.Ez, eZ)
+    array.push(eX.EA, e0)
+    array.push(eX.EB, a6)
     array.push(eX.f9, 0)
     array.push(eX.fw, bar_index)
-    array.push(eX.Ez, bar_index)
-    array.push(eX.EA, na)
-    array.push(eX.EB, na)
-    array.push(eX.EC, na)
-    array.push(eX.ED, fk)
-    int fn = math.max(array.size(eX.Ev) - (e4), 0)
+    array.push(eX.EC, bar_index)
+    array.push(eX.ED, na)
+    array.push(eX.EE, na)
+    array.push(eX.EF, na)
+    array.push(eX.EG, fk)
+    int fn = math.max(array.size(eX.Ey) - (e4), 0)
     if fn > 0
         for fo = 0 to fn - 1
-            box.delete(array.shift(eX.Ev))
+            box.delete(array.shift(eX.Ey))
             array.shift(eX.f6)
-            array.shift(eX.Ew)
-            array.shift(eX.Ex)
-            array.shift(eX.Ey)
-            array.shift(eX.f9)
-            array.shift(eX.fw)
             array.shift(eX.Ez)
             array.shift(eX.EA)
             array.shift(eX.EB)
+            array.shift(eX.f9)
+            array.shift(eX.fw)
             array.shift(eX.EC)
             array.shift(eX.ED)
+            array.shift(eX.EE)
+            array.shift(eX.EF)
+            array.shift(eX.EG)
     fm
 fp(int fq, int fr, int fs, int bt, array<box> ft, array<int> fu, array<int> bn, array<int> fv, array<int> fw, array<float> fx, array<int> fy, int eD, int fz, int fA, bool fB) =>
     int fC = 0
@@ -994,7 +994,7 @@ var int hp = na
 var int hq = na
 var bool hr = false
 var bool hs = false
-var D3 ht = na
+var D6 ht = na
 var array<box> hu = na
 var array<int> hv = na
 var int hw = 1
@@ -1204,7 +1204,7 @@ var array<int> lo = na
 var array<int> lp = na
 var array<float> lq = na
 var array<float> lr = na
-var D5 ls = na
+var D8 ls = na
 var array<int> lt = na
 var array<float> lu = na
 var array<float> lv = na
@@ -1217,7 +1217,7 @@ var array<int> lB = na
 var array<int> lC = na
 var array<float> lD = na
 var array<float> lE = na
-var D5 lF = na
+var D8 lF = na
 var array<int> lG = na
 var array<float> lH = na
 var array<float> lI = na
@@ -1230,7 +1230,7 @@ var array<int> lO = na
 var array<int> lP = na
 var array<float> lQ = na
 var array<float> lR = na
-var D5 lS = na
+var D8 lS = na
 var array<int> lT = na
 var array<float> lU = na
 var array<float> lV = na
@@ -1249,7 +1249,7 @@ string l7 = ia == "Standard (recommended)" ? "0800-1700" : iy
 string l8 = ia == "Standard (recommended)" ? "Europe/London" : iz
 string l9 = ia == "Standard (recommended)" ? "0800-1700" : iA
 string ma = ia == "Standard (recommended)" ? "America/New_York" : iB
-var D2 mb = na
+var D5 mb = na
 var array<line> mc = na
 var array<line> md = na
 var array<line> me = na
@@ -1288,7 +1288,7 @@ var int mL = na
 var int mM = na
 var int mN = na
 var int mO = 1
-var D4 mP = na
+var D7 mP = na
 var array<box> mQ = na
 var array<int> mR = na
 var array<int> mS = na
@@ -1323,7 +1323,7 @@ if barstate.isfirst
     hE := array.new<float>()
     hF := array.new<float>()
     hG := array.new<bool>()
-    ht := D3.new(hu, hv, hx, hy, hz, hA, hB, hC, hD, hE, hF, hG)
+    ht := D6.new(hu, hv, hx, hy, hz, hA, hB, hC, hD, hE, hF, hG)
     hH := array.new<int>()
     hI := array.new<int>()
     hJ := array.new<float>()
@@ -1357,7 +1357,7 @@ if barstate.isfirst
     lx := array.new<int>()
     ly := array.new<int>()
     lz := array.new<bool>()
-    ls := D5.new(lt, lu, lv, lw, lx, ly, lz)
+    ls := D8.new(lt, lu, lv, lw, lx, ly, lz)
     lA := array.new<int>(1, na)
     lB := array.new<int>()
     lC := array.new<int>()
@@ -1370,7 +1370,7 @@ if barstate.isfirst
     lK := array.new<int>()
     lL := array.new<int>()
     lM := array.new<bool>()
-    lF := D5.new(lG, lH, lI, lJ, lK, lL, lM)
+    lF := D8.new(lG, lH, lI, lJ, lK, lL, lM)
     lN := array.new<int>(1, na)
     lO := array.new<int>()
     lP := array.new<int>()
@@ -1383,7 +1383,7 @@ if barstate.isfirst
     lX := array.new<int>()
     lY := array.new<int>()
     lZ := array.new<bool>()
-    lS := D5.new(lT, lU, lV, lW, lX, lY, lZ)
+    lS := D8.new(lT, lU, lV, lW, lX, lY, lZ)
     mc := array.new<line>()
     md := array.new<line>()
     me := array.new<line>()
@@ -1396,7 +1396,7 @@ if barstate.isfirst
     ml := array.new<string>()
     mn := array.new<int>()
     mo := array.new<int>()
-    mb := D2.new(mc, mh, mi, mj, mk, ml, mn, mo)
+    mb := D5.new(mc, mh, mi, mj, mk, ml, mn, mo)
     mQ := array.new<box>()
     mR := array.new<int>()
     mS := array.new<int>()
@@ -1406,7 +1406,7 @@ if barstate.isfirst
     mW := array.new<float>()
     mX := array.new<int>()
     mY := array.new<int>()
-    mP := D4.new(mQ, mR, mS, mT, mU, mV, mW, mX, mY)
+    mP := D7.new(mQ, mR, mS, mT, mU, mV, mW, mX, mY)
     m1 := array.new<box>()
     m2 := array.new<int>()
     m3 := array.new<int>()
@@ -1476,14 +1476,14 @@ nQ(array<int> nR, int nS) =>
         for nV = 0 to nT - 1
             array.shift(nR)
     nT
-nW(D7 nX, bool nY, string nZ, int n0, array<int> n1, array<float> n2, array<float> n3, array<float> n4, array<float> n5, array<float> n6) =>
+nW(Ea nX, bool nY, string nZ, int n0, array<int> n1, array<float> n2, array<float> n3, array<float> n4, array<float> n5, array<float> n6) =>
     if barstate.isconfirmed and nY and array.size(n1) > 0
         if nX.a6 != 0
             bool n7 = false
             bool n8 = false
             if array.size(aC) > 0
                 for n9 = 0 to array.size(aC) - 1
-                    if array.get(aC, n9) == nX.Fo
+                    if array.get(aC, n9) == nX.Fr
                         n7 := true
                         int oa = array.get(aN, n9)
                         n8 := oa == 2 or oa == 3
@@ -1491,16 +1491,16 @@ nW(D7 nX, bool nY, string nZ, int n0, array<int> n1, array<float> n2, array<floa
                 nX.a6 := 0
                 nX.vJ := na
                 nX.bt := na
-                nX.Fo := na
+                nX.Fr := na
         for ob = 0 to array.size(n1) - 1
             int oc = array.get(n1, ob)
-            if na(nX.EQ) or oc > nX.EQ
+            if na(nX.ET) or oc > nX.ET
                 float od = array.get(n2, ob)
                 float oe = array.get(n3, ob)
                 float og = array.get(n4, ob)
                 float oh = array.get(n5, ob)
                 float oi = array.get(n6, ob)
-                nX.EQ := oc
+                nX.ET := oc
                 if nX.a6 == 0 and array.size(aC) > 0
                     for n9 = array.size(aC) - 1 to 0
                         if nX.a6 == 0
@@ -1512,38 +1512,35 @@ nW(D7 nX, bool nY, string nZ, int n0, array<int> n1, array<float> n2, array<floa
                             float oo = array.get(aK, n9)
                             bool op = og <= om and oe >= oo
                             int oq = array.get(aC, n9)
-                            if ol and op and oq != nX.Fe
+                            if ol and op and oq != nX.Fh
                                 nX.a6 := array.get(aI, n9)
                                 nX.vJ := array.get(aE, n9)
                                 nX.bt := array.get(aD, n9)
-                                nX.Fo := oq
-                                nX.Fp := array.get(aF, n9)
-                                nX.Fq := array.get(aG, n9)
-                                nX.Fl := om
-                                nX.Fm := oo
+                                nX.Fr := oq
+                                nX.Fs := array.get(aF, n9)
+                                nX.Ft := array.get(aG, n9)
+                                nX.Fo := om
+                                nX.Fp := oo
                                 float os = array.get(aH, n9)
-                                nX.Fn := not na(os) ? os : (nX.a6 == 1 ? oo : om)
-                                nX.Fr := 0
-                                nX.EO := false
-                                nX.EV := false
-                                nX.EW := false
-                                array.clear(nX.EX)
-                                array.clear(nX.EY)
-                                array.clear(nX.Ff)
-                                array.clear(nX.Fg)
-                                array.clear(nX.Fh)
+                                nX.Fq := not na(os) ? os : (nX.a6 == 1 ? oo : om)
+                                nX.Fu := 0
+                                nX.ER := false
+                                nX.EY := false
+                                nX.EZ := false
+                                array.clear(nX.E0)
+                                array.clear(nX.E1)
                                 array.clear(nX.Fi)
                                 array.clear(nX.Fj)
                                 array.clear(nX.Fk)
-                                nX.ER := na
-                                nX.ES := na
-                                nX.ET := false
-                                nX.EU := false
-                                nX.EZ := 0
-                                nX.EP := 0
-                                array.clear(nX.E0)
-                                array.clear(nX.E1)
-                                array.clear(nX.E2)
+                                array.clear(nX.Fl)
+                                array.clear(nX.Fm)
+                                array.clear(nX.Fn)
+                                nX.EU := na
+                                nX.EV := na
+                                nX.EW := false
+                                nX.EX := false
+                                nX.E2 := 0
+                                nX.ES := 0
                                 array.clear(nX.E3)
                                 array.clear(nX.E4)
                                 array.clear(nX.E5)
@@ -1555,74 +1552,77 @@ nW(D7 nX, bool nY, string nZ, int n0, array<int> n1, array<float> n2, array<floa
                                 array.clear(nX.Fb)
                                 array.clear(nX.Fc)
                                 array.clear(nX.Fd)
+                                array.clear(nX.Fe)
+                                array.clear(nX.Ff)
+                                array.clear(nX.Fg)
                                 if jj
-                                    aP(bar_index, nX.a6 == 1 ? og : oe, "LTF scan armed · parent setup #" + str.tostring(nX.bt) + " · parent OB #" + str.tostring(nX.Fo) + " · sweep #" + str.tostring(nX.vJ), nX.a6 == 1, false)
-                if nX.a6 != 0 and not nX.EO
-                    nX.EP += 1
-                    nX.Fr += 1
-                    int ot = nX.EP - ji - jg
+                                    aP(bar_index, nX.a6 == 1 ? og : oe, "LTF scan armed · parent setup #" + str.tostring(nX.bt) + " · parent OB #" + str.tostring(nX.Fr) + " · sweep #" + str.tostring(nX.vJ), nX.a6 == 1, false)
+                if nX.a6 != 0 and not nX.ER
+                    nX.ES += 1
+                    nX.Fu += 1
+                    int ot = nX.ES - ji - jg
                     int ou = ot - jh
-                    nQ(nX.EX, ou)
-                    nQ(nX.EY, ou)
-                    nQ(nX.Fa, ot)
-                    nQ(nX.Fb, ot)
-                    nQ(nX.Fc, ot)
+                    nQ(nX.E0, ou)
+                    nQ(nX.E1, ou)
                     nQ(nX.Fd, ot)
-                    int ov = nQ(nX.Ff, ot)
+                    nQ(nX.Fe, ot)
+                    nQ(nX.Ff, ot)
+                    nQ(nX.Fg, ot)
+                    int ov = nQ(nX.Fi, ot)
                     if ov > 0
                         for ow = 0 to ov - 1
-                            array.shift(nX.Fg)
-                            array.shift(nX.Fh)
-                    int ox = nQ(nX.Fi, ot)
-                    if ox > 0
-                        for ow = 0 to ox - 1
                             array.shift(nX.Fj)
                             array.shift(nX.Fk)
-                    array.push(nX.E0, oe)
-                    array.push(nX.E1, og)
-                    array.push(nX.E2, od)
-                    array.push(nX.E3, oh)
-                    array.push(nX.E4, oi)
-                    array.push(nX.E5, nX.EP)
-                    array.push(nX.E6, oc)
+                    int ox = nQ(nX.Fl, ot)
+                    if ox > 0
+                        for ow = 0 to ox - 1
+                            array.shift(nX.Fm)
+                            array.shift(nX.Fn)
+                    array.push(nX.E3, oe)
+                    array.push(nX.E4, og)
+                    array.push(nX.E5, od)
+                    array.push(nX.E6, oh)
+                    array.push(nX.E7, oi)
+                    array.push(nX.E8, nX.ES)
+                    array.push(nX.E9, oc)
                     int oy = jg * 2 + 1
-                    int oz = math.max(array.size(nX.E0) - (oy), 0)
+                    int oz = math.max(array.size(nX.E3) - (oy), 0)
                     if oz > 0
                         for oA = 0 to oz - 1
-                            array.shift(nX.E0)
-                            array.shift(nX.E1)
-                            array.shift(nX.E2)
                             array.shift(nX.E3)
                             array.shift(nX.E4)
                             array.shift(nX.E5)
                             array.shift(nX.E6)
+                            array.shift(nX.E7)
+                            array.shift(nX.E8)
+                            array.shift(nX.E9)
                     bool oB = false
-                    bool oC = nX.a6 == 1 and not na(nX.ES) and not nX.EU and not nX.EW and og < nX.ES and oh > nX.ES
-                    bool oD = nX.a6 == -1 and not na(nX.ER) and not nX.ET and not nX.EV and oe > nX.ER and oh < nX.ER
+                    bool oC = nX.a6 == 1 and not na(nX.EV) and not nX.EX and not nX.EZ and og < nX.EV and oh > nX.EV
+                    bool oD = nX.a6 == -1 and not na(nX.EU) and not nX.EW and not nX.EY and oe > nX.EU and oh < nX.EU
                     if oC
-                        nX.EW := true
-                        array.push(nX.EX, nX.EP)
+                        nX.EZ := true
+                        array.push(nX.E0, nX.ES)
                     if oD
-                        nX.EV := true
-                        array.push(nX.EY, nX.EP)
-                    if array.size(nX.Ff) > 0
-                        for oE = array.size(nX.Ff) - 1 to 0
-                            int oF = array.get(nX.Ff, oE)
-                            float oG = array.get(nX.Fg, oE)
-                            bool oH = nX.EP > oF and og <= oG
-                            if oH
-                                array.remove(nX.Ff, oE)
-                                array.remove(nX.Fg, oE)
-                                array.remove(nX.Fh, oE)
+                        nX.EY := true
+                        array.push(nX.E1, nX.ES)
                     if array.size(nX.Fi) > 0
-                        for oI = array.size(nX.Fi) - 1 to 0
-                            int oJ = array.get(nX.Fi, oI)
-                            float oK = array.get(nX.Fk, oI)
-                            bool oL = nX.EP > oJ and oe >= oK
+                        for oE = array.size(nX.Fi) - 1 to 0
+                            int oF = array.get(nX.Fi, oE)
+                            float oG = array.get(nX.Fj, oE)
+                            bool oH = nX.ES > oF and og <= oG
+                            if oH
+                                array.remove(nX.Fi, oE)
+                                array.remove(nX.Fj, oE)
+                                array.remove(nX.Fk, oE)
+                    if array.size(nX.Fl) > 0
+                        for oI = array.size(nX.Fl) - 1 to 0
+                            int oJ = array.get(nX.Fl, oI)
+                            float oK = array.get(nX.Fn, oI)
+                            bool oL = nX.ES > oJ and oe >= oK
                             if oL
-                                array.remove(nX.Fi, oI)
-                                array.remove(nX.Fj, oI)
-                                array.remove(nX.Fk, oI)
+                                array.remove(nX.Fl, oI)
+                                array.remove(nX.Fm, oI)
+                                array.remove(nX.Fn, oI)
                     float oM = math.abs(oh - od)
                     float oN = math.max(oe - og, syminfo.mintick)
                     bool oO = nX.a6 == 1 and oh > od and not na(oi) and oM >= oi * jk and oM / oN >= jl
@@ -1631,129 +1631,129 @@ nW(D7 nX, bool nY, string nZ, int n0, array<int> n1, array<float> n2, array<floa
                     bool oR = false
                     float oS = na
                     float oT = na
-                    if array.size(nX.E0) >= 3
-                        int oU = array.size(nX.E0) - 3
-                        oS := array.get(nX.E0, oU)
-                        oT := array.get(nX.E1, oU)
+                    if array.size(nX.E3) >= 3
+                        int oU = array.size(nX.E3) - 3
+                        oS := array.get(nX.E3, oU)
+                        oT := array.get(nX.E4, oU)
                         oQ := og > oS
                         oR := oT > oe
                     if nX.a6 == 1 and (oO or oQ)
-                        array.push(nX.Fc, nX.EP)
+                        array.push(nX.Ff, nX.ES)
                         if oQ
-                            array.push(nX.Ff, nX.EP)
-                            array.push(nX.Fg, og)
-                            array.push(nX.Fh, oS)
+                            array.push(nX.Fi, nX.ES)
+                            array.push(nX.Fj, og)
+                            array.push(nX.Fk, oS)
                     if nX.a6 == -1 and (oP or oR)
-                        array.push(nX.Fd, nX.EP)
+                        array.push(nX.Fg, nX.ES)
                         if oR
-                            array.push(nX.Fi, nX.EP)
-                            array.push(nX.Fj, oT)
-                            array.push(nX.Fk, oe)
-                    bool oV = not na(nX.ER) and not nX.ET and oh > nX.ER
-                    bool oW = not na(nX.ES) and not nX.EU and oh < nX.ES
+                            array.push(nX.Fl, nX.ES)
+                            array.push(nX.Fm, oT)
+                            array.push(nX.Fn, oe)
+                    bool oV = not na(nX.EU) and not nX.EW and oh > nX.EU
+                    bool oW = not na(nX.EV) and not nX.EX and oh < nX.EV
                     if oV
-                        if nX.EZ != -1
-                            array.push(nX.Fa, nX.EP)
-                        nX.EZ := 1
-                        nX.ET := true
+                        if nX.E2 != -1
+                            array.push(nX.Fd, nX.ES)
+                        nX.E2 := 1
+                        nX.EW := true
                     if oW
-                        if nX.EZ != 1
-                            array.push(nX.Fb, nX.EP)
-                        nX.EZ := -1
-                        nX.EU := true
-                    if array.size(nX.E0) == oy
+                        if nX.E2 != 1
+                            array.push(nX.Fe, nX.ES)
+                        nX.E2 := -1
+                        nX.EX := true
+                    if array.size(nX.E3) == oy
                         int oX = jg
-                        float oY = array.get(nX.E0, oX)
-                        float oZ = array.get(nX.E1, oX)
-                        int o0 = array.get(nX.E5, oX)
+                        float oY = array.get(nX.E3, oX)
+                        float oZ = array.get(nX.E4, oX)
+                        int o0 = array.get(nX.E8, oX)
                         bool o1 = true
                         bool o2 = true
                         for o3 = 0 to oy - 1
                             if o3 != oX
-                                if oY <= array.get(nX.E0, o3)
+                                if oY <= array.get(nX.E3, o3)
                                     o1 := false
-                                if oZ >= array.get(nX.E1, o3)
+                                if oZ >= array.get(nX.E4, o3)
                                     o2 := false
                         if o1 and not o2
-                            array.push(nX.E7, 1)
-                            array.push(nX.E8, oY)
-                            array.push(nX.E9, o0)
-                            int o4 = math.max(array.size(nX.E7) - (12), 0)
+                            array.push(nX.Fa, 1)
+                            array.push(nX.Fb, oY)
+                            array.push(nX.Fc, o0)
+                            int o4 = math.max(array.size(nX.Fa) - (12), 0)
                             if o4 > 0
                                 for o5 = 0 to o4 - 1
-                                    array.shift(nX.E7)
-                                    array.shift(nX.E8)
-                                    array.shift(nX.E9)
-                            nX.ER := oY
-                            nX.ET := false
-                            nX.EV := false
+                                    array.shift(nX.Fa)
+                                    array.shift(nX.Fb)
+                                    array.shift(nX.Fc)
+                            nX.EU := oY
+                            nX.EW := false
+                            nX.EY := false
                             oB := true
                         else if o2 and not o1
-                            array.push(nX.E7, -1)
-                            array.push(nX.E8, oZ)
-                            array.push(nX.E9, o0)
-                            int o6 = math.max(array.size(nX.E7) - (12), 0)
+                            array.push(nX.Fa, -1)
+                            array.push(nX.Fb, oZ)
+                            array.push(nX.Fc, o0)
+                            int o6 = math.max(array.size(nX.Fa) - (12), 0)
                             if o6 > 0
                                 for o7 = 0 to o6 - 1
-                                    array.shift(nX.E7)
-                                    array.shift(nX.E8)
-                                    array.shift(nX.E9)
-                            nX.ES := oZ
-                            nX.EU := false
-                            nX.EW := false
+                                    array.shift(nX.Fa)
+                                    array.shift(nX.Fb)
+                                    array.shift(nX.Fc)
+                            nX.EV := oZ
+                            nX.EX := false
+                            nX.EZ := false
                             oB := true
-                    if oB and array.size(nX.E7) >= 4
-                        int o8 = array.size(nX.E7)
-                        int o9 = array.get(nX.E7, o8 - 4)
-                        int pa = array.get(nX.E7, o8 - 3)
-                        int pb = array.get(nX.E7, o8 - 2)
-                        int pc = array.get(nX.E7, o8 - 1)
-                        float pd = array.get(nX.E8, o8 - 4)
-                        float pe = array.get(nX.E8, o8 - 3)
-                        float pf = array.get(nX.E8, o8 - 2)
-                        float pg = array.get(nX.E8, o8 - 1)
-                        int ph = array.get(nX.E9, o8 - 4)
-                        int pj = array.get(nX.E9, o8 - 3)
-                        int pk = array.get(nX.E9, o8 - 2)
-                        int pl = array.get(nX.E9, o8 - 1)
+                    if oB and array.size(nX.Fa) >= 4
+                        int o8 = array.size(nX.Fa)
+                        int o9 = array.get(nX.Fa, o8 - 4)
+                        int pa = array.get(nX.Fa, o8 - 3)
+                        int pb = array.get(nX.Fa, o8 - 2)
+                        int pc = array.get(nX.Fa, o8 - 1)
+                        float pd = array.get(nX.Fb, o8 - 4)
+                        float pe = array.get(nX.Fb, o8 - 3)
+                        float pf = array.get(nX.Fb, o8 - 2)
+                        float pg = array.get(nX.Fb, o8 - 1)
+                        int ph = array.get(nX.Fc, o8 - 4)
+                        int pj = array.get(nX.Fc, o8 - 3)
+                        int pk = array.get(nX.Fc, o8 - 2)
+                        int pl = array.get(nX.Fc, o8 - 1)
                         bool pm = o9 == -1 and pa == 1 and pb == -1 and pc == 1 and pf > pd and pf < pe and pg > pe
                         bool pn = o9 == 1 and pa == -1 and pb == 1 and pc == -1 and pf < pd and pf > pe and pg < pe
                         bool po = false
                         bool pp = false
                         bool pq = false
                         bool pr = false
-                        if array.size(nX.Fa) > 0
-                            for ps = 0 to array.size(nX.Fa) - 1
-                                int pt = array.get(nX.Fa, ps)
-                                if (pt >= ph and pt <= pj) or (pt >= pk and pt <= pl)
-                                    po := true
-                        if array.size(nX.Fb) > 0
-                            for ps = 0 to array.size(nX.Fb) - 1
-                                int pt = array.get(nX.Fb, ps)
-                                if (pt >= ph and pt <= pj) or (pt >= pk and pt <= pl)
-                                    pp := true
-                        if array.size(nX.Fc) > 0
-                            for ps = 0 to array.size(nX.Fc) - 1
-                                int pt = array.get(nX.Fc, ps)
-                                if pt >= ph and pt <= pj
-                                    pq := true
                         if array.size(nX.Fd) > 0
                             for ps = 0 to array.size(nX.Fd) - 1
                                 int pt = array.get(nX.Fd, ps)
+                                if (pt >= ph and pt <= pj) or (pt >= pk and pt <= pl)
+                                    po := true
+                        if array.size(nX.Fe) > 0
+                            for ps = 0 to array.size(nX.Fe) - 1
+                                int pt = array.get(nX.Fe, ps)
+                                if (pt >= ph and pt <= pj) or (pt >= pk and pt <= pl)
+                                    pp := true
+                        if array.size(nX.Ff) > 0
+                            for ps = 0 to array.size(nX.Ff) - 1
+                                int pt = array.get(nX.Ff, ps)
+                                if pt >= ph and pt <= pj
+                                    pq := true
+                        if array.size(nX.Fg) > 0
+                            for ps = 0 to array.size(nX.Fg) - 1
+                                int pt = array.get(nX.Fg, ps)
                                 if pt >= ph and pt <= pj
                                     pr := true
                         int pu = na
                         int pv = na
-                        if array.size(nX.EX) > 0
-                            for pw = 0 to array.size(nX.EX) - 1
-                                int px = array.get(nX.EX, pw)
+                        if array.size(nX.E0) > 0
+                            for pw = 0 to array.size(nX.E0) - 1
+                                int px = array.get(nX.E0, pw)
                                 bool py = px <= ph
                                 bool pz = ph >= px and ph - px <= jh
                                 if py and pz and (na(pu) or px > pu)
                                     pu := px
-                        if array.size(nX.EY) > 0
-                            for pw = 0 to array.size(nX.EY) - 1
-                                int px = array.get(nX.EY, pw)
+                        if array.size(nX.E1) > 0
+                            for pw = 0 to array.size(nX.E1) - 1
+                                int px = array.get(nX.E1, pw)
                                 bool pA = px <= ph
                                 bool pB = ph >= px and ph - px <= jh
                                 if pA and pB and (na(pv) or px > pv)
@@ -1766,24 +1766,24 @@ nW(D7 nX, bool nY, string nZ, int n0, array<int> n1, array<float> n2, array<floa
                             int pG = pE ? 1 : -1
                             int pH = na
                             float pI = na
-                            if pG == 1 and array.size(nX.Ff) > 0
-                                for pJ = 0 to array.size(nX.Ff) - 1
-                                    int px = array.get(nX.Ff, pJ)
-                                    if px >= ph and px <= pj and (na(pH) or px > pH)
-                                        pH := px
-                                        pI := array.get(nX.Fg, pJ)
-                            else if pG == -1 and array.size(nX.Fi) > 0
+                            if pG == 1 and array.size(nX.Fi) > 0
                                 for pJ = 0 to array.size(nX.Fi) - 1
                                     int px = array.get(nX.Fi, pJ)
                                     if px >= ph and px <= pj and (na(pH) or px > pH)
                                         pH := px
-                                        pI := array.get(nX.Fk, pJ)
+                                        pI := array.get(nX.Fj, pJ)
+                            else if pG == -1 and array.size(nX.Fl) > 0
+                                for pJ = 0 to array.size(nX.Fl) - 1
+                                    int px = array.get(nX.Fl, pJ)
+                                    if px >= ph and px <= pj and (na(pH) or px > pH)
+                                        pH := px
+                                        pI := array.get(nX.Fn, pJ)
                             bool pK = not na(pH)
-                            float pL = pG == 1 ? nX.Fl : nX.Fm
+                            float pL = pG == 1 ? nX.Fo : nX.Fp
                             float pM = jE * aw()
                             float pN = pG == 1 ? pf - pM : pf + pM
                             float pO = pG == 1 ? math.floor(pN / syminfo.mintick) * syminfo.mintick : math.ceil(pN / syminfo.mintick) * syminfo.mintick
-                            float pP = nX.Fq ? pO : nX.Fn
+                            float pP = nX.Ft ? pO : nX.Fq
                             float pQ = jn * aw()
                             float pR = not na(oi) ? math.min(oi * jm, pQ) : na
                             float pS = pG == 1 ? pI - pP : pP - pI
@@ -1800,7 +1800,7 @@ nW(D7 nX, bool nY, string nZ, int n0, array<int> n1, array<float> n2, array<floa
                             string p5 = ""
                             float p6 = na
                             float p7 = na
-                            if pY and not na(pZ) and (nX.Fq or p1) and array.size(mh) > 0
+                            if pY and not na(pZ) and (nX.Ft or p1) and array.size(mh) > 0
                                 for p8 = 0 to array.size(mh) - 1
                                     bool p9 = array.get(mn, p8) == 0
                                     bool qa = array.get(mj, p8) == pG
@@ -1810,7 +1810,7 @@ nW(D7 nX, bool nY, string nZ, int n0, array<int> n1, array<float> n2, array<floa
                                         bool qd = pG == 1 ? qb > oh : qb < oh
                                         float qe = math.abs(qb - pW)
                                         float qf = qe / pX
-                                        bool qg = nX.Fq or (qf >= jF and qf <= jG)
+                                        bool qg = nX.Ft or (qf >= jF and qf <= jG)
                                         if qc and qd and qg
                                             if na(p7) or qe < p7
                                                 p3 := qb
@@ -1818,57 +1818,57 @@ nW(D7 nX, bool nY, string nZ, int n0, array<int> n1, array<float> n2, array<floa
                                                 p5 := array.get(mk, p8)
                                                 p6 := qf
                                                 p7 := qe
-                            bool qh = nX.Fq or p1
+                            bool qh = nX.Ft or p1
                             bool qi = pY and not na(pZ) and not na(p3) and qh
                             float qj = qi ? pW : na
-                            nX.EO := true
-                            nX.Fe := nX.Fo
+                            nX.ER := true
+                            nX.Fh := nX.Fr
                             if jo and qi
                                 a1(md, me, mf, mg, pG, qj, pP, pZ, p3, jp)
                             if jj
                                 if qi
-                                    string qk = (nX.Fq ? "COUNTERTREND SCALP-ONLY" : "HTF-ALIGNED / NEUTRAL ENTRY") + " · SL " + str.tostring(pP, format.mintick) + " · TP1 3R " + str.tostring(pZ, format.mintick) + " · final liquidity " + p5 + " #" + str.tostring(p4) + " @ " + str.tostring(p3, format.mintick) + " (" + str.tostring(p6, "#.0") + "R)"
+                                    string qk = (nX.Ft ? "COUNTERTREND SCALP-ONLY" : "HTF-ALIGNED / NEUTRAL ENTRY") + " · SL " + str.tostring(pP, format.mintick) + " · TP1 3R " + str.tostring(pZ, format.mintick) + " · final liquidity " + p5 + " #" + str.tostring(p4) + " @ " + str.tostring(p3, format.mintick) + " (" + str.tostring(p6, "#.0") + "R)"
                                     aP(bar_index, qj, (pG == 1 ? "Bull " : "Bear ") + qk + " · entry " + str.tostring(qj, format.mintick), pG == 1, false)
                                 else if not pY
                                     aP(bar_index, close, "LTF sequence confirmed but selected entry exceeds the " + str.tostring(jn, "#.0") + " pip/tick maximum stop-loss cap or has invalid stop placement · no entry", pG == 1, false)
                                 else if not qh
                                     aP(bar_index, close, "LTF sequence confirmed but minimum final R must be less than or equal to maximum final R · no entry", pG == 1, false)
-                                else if nX.Fq
+                                else if nX.Ft
                                     aP(bar_index, close, "Countertrend LTF sequence confirmed · no active opposing liquidity level beyond TP1 · no scalp entry", pG == 1, false)
                                 else
                                     aP(bar_index, close, "LTF sequence confirmed · no active opposing liquidity target in the " + str.tostring(jF, "#.0") + "R–" + str.tostring(jG, "#.0") + "R exit range · no entry", pG == 1, false)
-                            string ql = not pY ? "No entry: selected stop is invalid or exceeds the hard maximum of " + str.tostring(jn, "#.0") + " pips/ticks (also subject to the LTF ATR limit)." : not qh ? "No entry: continuation final-exit R range is invalid; maximum must be greater than or equal to minimum." : na(p3) and nX.Fq ? "No scalp entry: no active, unconsumed opposing liquidity level exists beyond TP1." : na(p3) ? "No entry: no active, unconsumed opposing liquidity target exists in the configured " + str.tostring(jF, "#.0") + "R–" + str.tostring(jG, "#.0") + "R range." : "Entry " + str.tostring(qj, format.mintick) + " | stop " + str.tostring(pP, format.mintick) + " | initial risk " + str.tostring(pX, format.mintick) + " (" + str.tostring(pX / aw(), "#.0") + " pips/ticks) | TP1 3R " + str.tostring(pZ, format.mintick) + " | final liquidity " + p5 + " #" + str.tostring(p4) + " @ " + str.tostring(p3, format.mintick) + " (" + str.tostring(p6, "#.0") + "R)."
-                            string qm = (pG == 1 ? "Bullish" : "Bearish") + " lower-timeframe structure confirmation | " + syminfo.ticker + " | chart timeframe " + timeframe.period + " | entry scanner slot " + str.tostring(n0) + " timeframe " + nZ + " | parent setup #" + str.tostring(nX.bt) + " | " + (nX.Fp == 2 ? "Option B second-leg entry OB #" : "Option A first-leg entry OB #") + str.tostring(nX.Fo) + (nX.Fq ? " | COUNTERTREND SCALP-ONLY" : " | CONTINUATION / NEUTRAL") + " | parent sweep #" + str.tostring(nX.vJ) + " | " + ql + " Analytical confirmation only; no trade was executed."
+                            string ql = not pY ? "No entry: selected stop is invalid or exceeds the hard maximum of " + str.tostring(jn, "#.0") + " pips/ticks (also subject to the LTF ATR limit)." : not qh ? "No entry: continuation final-exit R range is invalid; maximum must be greater than or equal to minimum." : na(p3) and nX.Ft ? "No scalp entry: no active, unconsumed opposing liquidity level exists beyond TP1." : na(p3) ? "No entry: no active, unconsumed opposing liquidity target exists in the configured " + str.tostring(jF, "#.0") + "R–" + str.tostring(jG, "#.0") + "R range." : "Entry " + str.tostring(qj, format.mintick) + " | stop " + str.tostring(pP, format.mintick) + " | initial risk " + str.tostring(pX, format.mintick) + " (" + str.tostring(pX / aw(), "#.0") + " pips/ticks) | TP1 3R " + str.tostring(pZ, format.mintick) + " | final liquidity " + p5 + " #" + str.tostring(p4) + " @ " + str.tostring(p3, format.mintick) + " (" + str.tostring(p6, "#.0") + "R)."
+                            string qm = (pG == 1 ? "Bullish" : "Bearish") + " lower-timeframe structure confirmation | " + syminfo.ticker + " | chart timeframe " + timeframe.period + " | entry scanner slot " + str.tostring(n0) + " timeframe " + nZ + " | parent setup #" + str.tostring(nX.bt) + " | " + (nX.Fs == 2 ? "Option B second-leg entry OB #" : "Option A first-leg entry OB #") + str.tostring(nX.Fr) + (nX.Ft ? " | COUNTERTREND SCALP-ONLY" : " | CONTINUATION / NEUTRAL") + " | parent sweep #" + str.tostring(nX.vJ) + " | " + ql + " Analytical confirmation only; no trade was executed."
                             alert(qm, alert.freq_all)
                             nX.a6 := 0
                             nX.vJ := na
                             nX.bt := na
-                            nX.Fo := na
-                    if nX.a6 != 0 and nX.Fr > ji
+                            nX.Fr := na
+                    if nX.a6 != 0 and nX.Fu > ji
                         nX.a6 := 0
                         nX.vJ := na
                         nX.bt := na
-                        nX.Fo := na
-    nX.EP
+                        nX.Fr := na
+    nX.ES
 string qn = jr and js and nK ? jt : timeframe.period
 string qo = jr and ju and nL and not nN ? jv : timeframe.period
 string qp = jr and jw and nM and not nO ? jx : timeframe.period
-D0 qq = request.security(syminfo.tickerid, qn, cB(jy, jA, jB, jz), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-D0 qr = request.security(syminfo.tickerid, qo, cB(jy, jA, jB, jz), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-D0 qs = request.security(syminfo.tickerid, qp, cB(jy, jA, jB, jz), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+D3 qq = request.security(syminfo.tickerid, qn, cB(jy, jA, jB, jz), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+D3 qr = request.security(syminfo.tickerid, qo, cB(jy, jA, jB, jz), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+D3 qs = request.security(syminfo.tickerid, qp, cB(jy, jA, jB, jz), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 array<int> qt = array.new<int>()
 bool qu = false
 bool qv = false
 if jr and js and nK and not na(qq)
-    array.push(qt, qq.D8)
+    array.push(qt, qq.Eb)
     qu := qu or qq.dj
     qv := qv or qq.dk
 if jr and ju and nL and not nN and not na(qr)
-    array.push(qt, qr.D8)
+    array.push(qt, qr.Eb)
     qu := qu or qr.dj
     qv := qv or qr.dk
 if jr and jw and nM and not nO and not na(qs)
-    array.push(qt, qs.D8)
+    array.push(qt, qs.Eb)
     qu := qu or qs.dj
     qv := qv or qs.dk
 int qw = 0
@@ -1899,78 +1899,78 @@ bool qM = jN or jZ or j9
 string qN = qM and qI ? jO : timeframe.period
 bool qO = jR or j2 or kb
 string qP = qO and qJ ? jS : timeframe.period
-D1 qQ = request.security(syminfo.tickerid, qL, bJ(jI), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-D1 qR = request.security(syminfo.tickerid, qN, bJ(jI), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-D1 qS = request.security(syminfo.tickerid, qP, bJ(jI), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-D1 qT = na(qQ) ? D1.new() : qQ
-D1 qU = na(qR) ? D1.new() : qR
-D1 qV = na(qS) ? D1.new() : qS
-float qW = qT.D9
-float qX = qT.Ea
-int qY = qT.Eb
-int qZ = qT.Ec
-float q0 = qT.Ed
-float q1 = qT.Ee
-float q2 = qT.Ef
-float q3 = qT.Eg
-int q4 = qT.Eh
-int q5 = qT.Ei
-float q6 = qT.Ej
-float q7 = qT.Ek
+D4 qQ = request.security(syminfo.tickerid, qL, bJ(jI), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+D4 qR = request.security(syminfo.tickerid, qN, bJ(jI), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+D4 qS = request.security(syminfo.tickerid, qP, bJ(jI), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+D4 qT = na(qQ) ? D4.new() : qQ
+D4 qU = na(qR) ? D4.new() : qR
+D4 qV = na(qS) ? D4.new() : qS
+float qW = qT.Ec
+float qX = qT.Ed
+int qY = qT.Ee
+int qZ = qT.Ef
+float q0 = qT.Eg
+float q1 = qT.Eh
+float q2 = qT.Ei
+float q3 = qT.Ej
+int q4 = qT.Ek
+int q5 = qT.El
+float q6 = qT.Em
+float q7 = qT.En
 int q8 = qT.ch
 int q9 = qT.ct
-int ra = qT.El
-float rb = qT.Em
-float rc = qT.En
-float rd = qT.Eo
-float rf = qT.Ep
-int rg = qT.Eq
-int rh = qT.Er
-int ri = qT.Es
-float rj = qU.D9
-float rk = qU.Ea
-int rl = qU.Eb
-int rm = qU.Ec
-float rn = qU.Ed
-float ro = qU.Ee
-float rp = qU.Ef
-float rq = qU.Eg
-int rr = qU.Eh
-int rs = qU.Ei
-float rt = qU.Ej
-float ru = qU.Ek
+int ra = qT.Eo
+float rb = qT.Ep
+float rc = qT.Eq
+float rd = qT.Er
+float rf = qT.Es
+int rg = qT.Et
+int rh = qT.Eu
+int ri = qT.Ev
+float rj = qU.Ec
+float rk = qU.Ed
+int rl = qU.Ee
+int rm = qU.Ef
+float rn = qU.Eg
+float ro = qU.Eh
+float rp = qU.Ei
+float rq = qU.Ej
+int rr = qU.Ek
+int rs = qU.El
+float rt = qU.Em
+float ru = qU.En
 int rv = qU.ch
 int rw = qU.ct
-int rx = qU.El
-float ry = qU.Em
-float rz = qU.En
-float rA = qU.Eo
-float rB = qU.Ep
-int rC = qU.Eq
-int rD = qU.Er
-int rE = qU.Es
-float rF = qV.D9
-float rG = qV.Ea
-int rH = qV.Eb
-int rI = qV.Ec
-float rJ = qV.Ed
-float rK = qV.Ee
-float rL = qV.Ef
-float rM = qV.Eg
-int rN = qV.Eh
-int rO = qV.Ei
-float rP = qV.Ej
-float rQ = qV.Ek
+int rx = qU.Eo
+float ry = qU.Ep
+float rz = qU.Eq
+float rA = qU.Er
+float rB = qU.Es
+int rC = qU.Et
+int rD = qU.Eu
+int rE = qU.Ev
+float rF = qV.Ec
+float rG = qV.Ed
+int rH = qV.Ee
+int rI = qV.Ef
+float rJ = qV.Eg
+float rK = qV.Eh
+float rL = qV.Ei
+float rM = qV.Ej
+int rN = qV.Ek
+int rO = qV.El
+float rP = qV.Em
+float rQ = qV.En
 int rR = qV.ch
 int rS = qV.ct
-int rT = qV.El
-float rU = qV.Em
-float rV = qV.En
-float rW = qV.Eo
-float rX = qV.Ep
-int rY = qV.Eq
-int rZ = qV.Er
-int r0 = qV.Es
+int rT = qV.Eo
+float rU = qV.Ep
+float rV = qV.Eq
+float rW = qV.Er
+float rX = qV.Es
+int rY = qV.Et
+int rZ = qV.Eu
+int r0 = qV.Ev
 bool r1 = barstate.isfirst or timeframe.change("D")
 bool r2 = barstate.isfirst or timeframe.change("W")
 bool r3 = barstate.isfirst or timeframe.change("M")
@@ -3186,7 +3186,7 @@ bool yD = false
 bool yE = false
 bool yF = false
 var int yG = 1
-var D6 yH = na
+var D9 yH = na
 var array<int> yI = na
 var array<box> yJ = na
 var array<int> yK = na
@@ -3242,7 +3242,7 @@ if barstate.isfirst
     yS := array.new<int>()
     yT := array.new<int>()
     yU := array.new<int>()
-    yH := D6.new(yJ, yK, yL, yM, yN, yO, yP, yQ, yR, yS, yT, yU, yI)
+    yH := D9.new(yJ, yK, yL, yM, yN, yO, yP, yQ, yR, yS, yT, yU, yI)
     yV := array.new<int>(1, 1)
     yW := array.new<box>()
     yX := array.new<int>()
@@ -3363,179 +3363,177 @@ if zA
             array.shift(yr)
             array.shift(ys)
             array.shift(yt)
-zL(int zM, int zN, bool zO, bool zP, bool zQ, bool zR, bool zS, bool zT, bool zU, int zV, int zW, bool zX, bool zY, bool zZ, bool z0, bool z1, bool z2, int z3, int z4) =>
-    int z5 = zM
-    int z6 = zN
-    bool z7 = zO
-    bool z8 = zP
-    bool z9 = zQ
-    bool Aa = zR
-    bool Ab = zS
-    bool Ac = zT
+zL(int a6, int zM, float zN) =>
+    int zO = bar_index - zM
+    bool zP = zO <= yl and zO <= 4997
+    if zP
+        for zQ = 0 to zO
+            if a6 == 1 ? low[zQ] < zN : high[zQ] > zN
+                zP := false
+    zP
+zR(int zS, int zT, bool zU, bool zV, bool zW, bool zX, bool zY, bool zZ, bool z0, int z1, int z2, bool z3, bool z4, bool z5, bool z6, bool z7, bool z8, int z9, int Aa) =>
+    int Ab = zS
+    int Ac = zT
     bool Ad = zU
-    int Ae = zV
-    int Af = zW
+    bool Ae = zV
+    bool Af = zW
     bool Ag = zX
     bool Ah = zY
     bool Ai = zZ
     bool Aj = z0
-    bool Ak = z1
-    bool Al = z2
-    int Am = z3
-    int Ao = z4
-    int Ap = array.size(yn)
-    int Aq = Ap >= 4 ? array.get(yn, Ap - 4) : na
-    int Ar = Ap >= 4 ? array.get(yn, Ap - 3) : na
-    int As = Ap >= 4 ? array.get(yn, Ap - 2) : na
-    int Au = Ap >= 4 ? array.get(yn, Ap - 1) : na
-    int Av = Ap >= 4 ? array.get(yp, Ap - 4) : na
-    int Aw = Ap >= 4 ? array.get(yp, Ap - 3) : na
-    int Ax = Ap >= 4 ? array.get(yp, Ap - 2) : na
-    int Ay = Ap >= 4 ? array.get(yp, Ap - 1) : na
-    int Az = zA and Ap >= 4 ? Av : na
-    int AA = zA and Ap >= 4 ? Aw : na
-    int AB = zA and Ap >= 4 ? Ax : na
-    int AC = zA and Ap >= 4 ? Ay : na
-    [AD, AE] = fZ(Az, AA, 1, yd, ye, yf)
-    [AF, AG] = fZ(Az, AA, -1, yd, ye, yf)
-    [AH, AI, AJ] = gk(Az, AA, 1, yd, ye, yf)
-    [AK, AL, AM] = gk(Az, AA, -1, yd, ye, yf)
-    [AN, AO] = fZ(AB, AC, 1, yd, ye, yf)
-    [AP, AQ] = fZ(AB, AC, -1, yd, ye, yf)
-    [AR, AS, AT] = gk(AB, AC, 1, yd, ye, yf)
-    [AU, AV, AW] = gk(AB, AC, -1, yd, ye, yf)
-    if zA and Ap >= 4
-        float AX = array.get(yo, Ap - 4)
-        float AY = array.get(yo, Ap - 3)
-        float AZ = array.get(yo, Ap - 2)
-        float A0 = array.get(yo, Ap - 1)
-        bool A1 = Aq == -1 and Ar == 1 and As == -1 and Au == 1 and AZ > AX and AZ < AY and A0 > AY
-        bool A2 = Aq == 1 and Ar == -1 and As == 1 and Au == -1 and AZ < AX and AZ > AY and A0 < AY
-        int A3 = array.get(yq, Ap - 4)
-        int A4 = array.get(ys, Ap - 4)
-        int A5 = array.get(yr, Ap - 4)
-        int A6 = array.get(yt, Ap - 4)
-        bool A7 = not na(A3) and A5 != 2 and A5 != 3
-        bool A8 = not na(A4) and A6 != 2 and A6 != 3
-        bool A9 = AD or AE
-        bool Ba = AF or AG
-        bool Bb = AN or AO
-        bool Bc = AP or AQ
-        int Bd = bar_index - Aw
-        int Be = bar_index - Ay
-        int Bf = Bd >= 0 and Bd <= 4999 ? g2[Bd] : na
-        int Bg = Be >= 0 and Be <= 4999 ? g2[Be] : na
-        int Bh = Bd >= 0 and Bd <= 4999 ? g3[Bd] : na
-        int Bi = Be >= 0 and Be <= 4999 ? g3[Be] : na
-        bool Bj = not na(Bf) and Bf <= Aw - Av
-        bool Bk = not na(Bg) and Bg <= Ay - Ax
-        bool Bl = not na(Bh) and Bh <= Aw - Av
-        bool Bm = not na(Bi) and Bi <= Ay - Ax
-        bool Bn = Bj or Bk
-        bool Bo = Bl or Bm
-        int Bp = bar_index - Ax
-        int Bq = bar_index - Ax
-        bool Br = Bp <= yl and Bp <= 4997
-        bool Bs = Bq <= yl and Bq <= 4997
-        if Br
-            for Bt = 0 to Bp
-                if low[Bt] < AZ
-                    Br := false
-        if Bs
-            for Bt = 0 to Bq
-                if high[Bt] > AZ
-                    Bs := false
-        bool Bu = yk != "Option B only"
-        bool Bv = yk != "Option A only"
-        bool Bw = Bu and A1 and A7 and A9 and not na(AH) and Bn
-        bool Bx = Bu and A2 and A8 and Ba and not na(AK) and Bo
-        bool Bz = Bv and A1 and A7 and not A9 and not Bj and Bk and Bb and not na(AR) and Br
-        bool BA = Bv and A2 and A8 and not Ba and not Bl and Bm and Bc and not na(AU) and Bs
-        bool BB = Bw or Bz
-        bool BC = Bx or BA
-        bool BD = not jr or qF
-        bool BE = jr and jC and qE == -1 and qu
-        bool BF = jr and jC and qE == 1 and qv
-        bool BG = not jr or (qF and (qE == 0 or qE == 1 or BE))
-        bool BH = not jr or (qF and (qE == 0 or qE == -1 or BF))
-        bool BI = BB and BD and BG
-        bool BJ = BC and BD and BH
-        if jr and jD and BB and not BG
-            string BK = not qF ? "invalid HTF bias slot configuration" : not jC ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
-            aP(Ay, A0, "BULLISH OPTION " + (Bz ? "B" : "A") + " REJECTED · " + BK + " · strong HTF bias " + (qE == -1 ? "bearish" : "unavailable/invalid"), true, false)
-        if jr and jD and BC and not BH
-            string BL = not qF ? "invalid HTF bias slot configuration" : not jC ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
-            aP(Ay, A0, "BEARISH OPTION " + (BA ? "B" : "A") + " REJECTED · " + BL + " · strong HTF bias " + (qE == 1 ? "bullish" : "unavailable/invalid"), false, false)
-        if BI and (na(z5) or Ay != z5)
-            int BM = Am
-            int BN = Bz ? Ax : Av
-            int BO = Bz ? Ay : Aw
-            int BP = bar_index - BN
-            int BQ = bar_index - BO
-            int BR = BP >= 0 and BP <= 4999 ? time[BP] : na
-            int BS = BQ >= 0 and BQ <= 4999 ? time_close[BQ] : na
-            Am += 1
-            bool BT = Bz
-            int BU = BT ? AR : AH
-            float BV = BT ? AS : AI
-            float BW = BT ? AT : AJ
-            int BX = BT ? 2 : 1
-            float BY = BT ? AZ : na
-            [BZ, B0, B1] = f5(mh, mi, mk, mn, 1, AZ)
-            int B2 = BT and ym ? BZ : na
-            float B3 = BT and ym ? B0 : na
-            string B4 = BT and ym ? B1 : ""
-            z5 := Ay
-            if BE
-                alert("Bullish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + qG + " | parent setup #" + str.tostring(BM) + " | Option " + (Bz ? "B" : "A") + " | parent sweep #" + str.tostring(A3) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
-            z6 := A3
-            z7 := true
-            z8 := not BT
-            z9 := BT and Bb
-            Aa := BT
-            int B5 = bar_index - BU
-            int B6 = 0
-            int B7 = na
-            if B5 > 0
-                int B8 = math.min(B5 - 1, yj)
-                for B9 = B8 to 0
-                    if B6 == 0
-                        bool Ca = hg == "Wick" ? low[B9] < BW : close[B9] < BW
-                        bool Cb = low[B9] <= BV and high[B9] >= BW
-                        if Ca
-                            B6 := 2
-                            B7 := bar_index - B9
-                        else if Cb
-                            B6 := 1
-                            B7 := bar_index - B9
-            if B5 > yj and B6 == 0
-                B6 := 3
-                B7 := bar_index
-            int Cc = Ao
-            Ao += 1
-            box Cd = box.new(left=BU, eZ=BV, right=bar_index, e0=BW, xloc=xloc.bar_index, extend=B6 == 0 ? extend.right : extend.none, bgcolor=yh ? color.new(ak, 87) : color.new(ak, 100), border_color=yh ? color.new(ak, 25) : color.new(ak, 100))
-            if B6 != 0
-                box.set_right(Cd, B7)
-            array.push(zd, Cd)
-            array.push(aC, Cc)
-            array.push(aD, BM)
-            array.push(aE, A3)
-            array.push(aF, BX)
-            array.push(aG, BE)
-            array.push(aH, BY)
-            array.push(ze, B2)
+    int Ak = z1
+    int Al = z2
+    bool Am = z3
+    bool Ao = z4
+    bool Ap = z5
+    bool Aq = z6
+    bool Ar = z7
+    bool As = z8
+    int Au = z9
+    int Av = Aa
+    int Aw = array.size(yn)
+    int Ax = Aw >= 4 ? array.get(yn, Aw - 4) : na
+    int Ay = Aw >= 4 ? array.get(yn, Aw - 3) : na
+    int Az = Aw >= 4 ? array.get(yn, Aw - 2) : na
+    int AA = Aw >= 4 ? array.get(yn, Aw - 1) : na
+    int AB = Aw >= 4 ? array.get(yp, Aw - 4) : na
+    int AC = Aw >= 4 ? array.get(yp, Aw - 3) : na
+    int AD = Aw >= 4 ? array.get(yp, Aw - 2) : na
+    int AE = Aw >= 4 ? array.get(yp, Aw - 1) : na
+    int AF = zA and Aw >= 4 ? AB : na
+    int AG = zA and Aw >= 4 ? AC : na
+    int AH = zA and Aw >= 4 ? AD : na
+    int AI = zA and Aw >= 4 ? AE : na
+    [AJ, AK] = fZ(AF, AG, 1, yd, ye, yf)
+    [AL, AM] = fZ(AF, AG, -1, yd, ye, yf)
+    [AN, AO, AP] = gk(AF, AG, 1, yd, ye, yf)
+    [AQ, AR, AS] = gk(AF, AG, -1, yd, ye, yf)
+    [AT, AU] = fZ(AH, AI, 1, yd, ye, yf)
+    [AV, AW] = fZ(AH, AI, -1, yd, ye, yf)
+    [AX, AY, AZ] = gk(AH, AI, 1, yd, ye, yf)
+    [A0, A1, A2] = gk(AH, AI, -1, yd, ye, yf)
+    if zA and Aw >= 4
+        float A3 = array.get(yo, Aw - 4)
+        float A4 = array.get(yo, Aw - 3)
+        float A5 = array.get(yo, Aw - 2)
+        float A6 = array.get(yo, Aw - 1)
+        bool A7 = Ax == -1 and Ay == 1 and Az == -1 and AA == 1 and A5 > A3 and A5 < A4 and A6 > A4
+        bool A8 = Ax == 1 and Ay == -1 and Az == 1 and AA == -1 and A5 < A3 and A5 > A4 and A6 < A4
+        int A9 = array.get(yq, Aw - 4)
+        int Ba = array.get(ys, Aw - 4)
+        int Bb = array.get(yr, Aw - 4)
+        int Bc = array.get(yt, Aw - 4)
+        bool Bd = not na(A9) and Bb != 2 and Bb != 3
+        bool Be = not na(Ba) and Bc != 2 and Bc != 3
+        bool Bf = AJ or AK
+        bool Bg = AL or AM
+        bool Bh = AT or AU
+        bool Bi = AV or AW
+        int Bj = bar_index - AC
+        int Bk = bar_index - AE
+        int Bl = Bj >= 0 and Bj <= 4999 ? g2[Bj] : na
+        int Bm = Bk >= 0 and Bk <= 4999 ? g2[Bk] : na
+        int Bn = Bj >= 0 and Bj <= 4999 ? g3[Bj] : na
+        int Bo = Bk >= 0 and Bk <= 4999 ? g3[Bk] : na
+        bool Bp = not na(Bl) and Bl <= AC - AB
+        bool Bq = not na(Bm) and Bm <= AE - AD
+        bool Br = not na(Bn) and Bn <= AC - AB
+        bool Bs = not na(Bo) and Bo <= AE - AD
+        bool Bt = Bp or Bq
+        bool Bu = Br or Bs
+        bool Bv = zL(1, AD, A5)
+        bool Bw = zL(-1, AD, A5)
+        bool Bx = yk != "Option B only"
+        bool Bz = yk != "Option A only"
+        bool BA = Bx and A7 and Bd and Bf and not na(AN) and Bt
+        bool BB = Bx and A8 and Be and Bg and not na(AQ) and Bu
+        bool BC = Bz and A7 and Bd and not Bf and not Bp and Bq and Bh and not na(AX) and Bv
+        bool BD = Bz and A8 and Be and not Bg and not Br and Bs and Bi and not na(A0) and Bw
+        bool BE = BA or BC
+        bool BF = BB or BD
+        bool BG = not jr or qF
+        bool BH = jr and jC and qE == -1 and qu
+        bool BI = jr and jC and qE == 1 and qv
+        bool BJ = not jr or (qF and (qE == 0 or qE == 1 or BH))
+        bool BK = not jr or (qF and (qE == 0 or qE == -1 or BI))
+        bool BL = BE and BG and BJ
+        bool BM = BF and BG and BK
+        if jr and jD and BE and not BJ
+            string BN = not qF ? "invalid HTF bias slot configuration" : not jC ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
+            aP(AE, A6, "BULLISH OPTION " + (BC ? "B" : "A") + " REJECTED · " + BN + " · strong HTF bias " + (qE == -1 ? "bearish" : "unavailable/invalid"), true, false)
+        if jr and jD and BF and not BK
+            string BO = not qF ? "invalid HTF bias slot configuration" : not jC ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
+            aP(AE, A6, "BEARISH OPTION " + (BD ? "B" : "A") + " REJECTED · " + BO + " · strong HTF bias " + (qE == 1 ? "bullish" : "unavailable/invalid"), false, false)
+        if BL and (na(Ab) or AE != Ab)
+            int BP = Au
+            int BQ = BC ? AD : AB
+            int BR = BC ? AE : AC
+            int BS = bar_index - BQ
+            int BT = bar_index - BR
+            int BU = BS >= 0 and BS <= 4999 ? time[BS] : na
+            int BV = BT >= 0 and BT <= 4999 ? time_close[BT] : na
+            Au += 1
+            bool BW = BC
+            int BX = BW ? AX : AN
+            float BY = BW ? AY : AO
+            float BZ = BW ? AZ : AP
+            int B0 = BW ? 2 : 1
+            float B1 = BW ? A5 : na
+            [B2, B3, B4] = f5(mh, mi, mk, mn, 1, A5)
+            int B5 = BW and ym ? B2 : na
+            float B6 = BW and ym ? B3 : na
+            string B7 = BW and ym ? B4 : ""
+            Ab := AE
+            if BH
+                alert("Bullish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + qG + " | parent setup #" + str.tostring(BP) + " | Option " + (BC ? "B" : "A") + " | parent sweep #" + str.tostring(A9) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
+            Ac := A9
+            Ad := true
+            Ae := not BW
+            Af := BW and Bh
+            Ag := BW
+            int B8 = bar_index - BX
+            int B9 = 0
+            int Ca = na
+            if B8 > 0
+                int Cb = math.min(B8 - 1, yj)
+                for Cc = Cb to 0
+                    if B9 == 0
+                        bool Cd = hg == "Wick" ? low[Cc] < BZ : close[Cc] < BZ
+                        bool Ce = low[Cc] <= BY and high[Cc] >= BZ
+                        if Cd
+                            B9 := 2
+                            Ca := bar_index - Cc
+                        else if Ce
+                            B9 := 1
+                            Ca := bar_index - Cc
+            if B8 > yj and B9 == 0
+                B9 := 3
+                Ca := bar_index
+            int Cf = Av
+            Av += 1
+            box Cg = box.new(left=BX, eZ=BY, right=bar_index, e0=BZ, xloc=xloc.bar_index, extend=B9 == 0 ? extend.right : extend.none, bgcolor=yh ? color.new(ak, 87) : color.new(ak, 100), border_color=yh ? color.new(ak, 25) : color.new(ak, 100))
+            if B9 != 0
+                box.set_right(Cg, Ca)
+            array.push(zd, Cg)
+            array.push(aC, Cf)
+            array.push(aD, BP)
+            array.push(aE, A9)
+            array.push(aF, B0)
+            array.push(aG, BH)
+            array.push(aH, B1)
+            array.push(ze, B5)
             array.push(zf, false)
-            array.push(zg, B4)
-            array.push(zh, B3)
+            array.push(zg, B7)
+            array.push(zh, B6)
             array.push(aI, 1)
-            array.push(aJ, BV)
-            array.push(aK, BW)
+            array.push(aJ, BY)
+            array.push(aK, BZ)
             array.push(aL, bar_index)
-            array.push(aM, B7)
-            array.push(aN, B6)
-            int Ce = math.max(array.size(zd) - (yi), 0)
-            if Ce > 0
-                for Cf = 0 to Ce - 1
+            array.push(aM, Ca)
+            array.push(aN, B9)
+            int Ch = math.max(array.size(zd) - (yi), 0)
+            if Ch > 0
+                for Ci = 0 to Ch - 1
                     box.delete(array.shift(zd))
                     array.shift(aC)
                     array.shift(aD)
@@ -3553,106 +3551,106 @@ zL(int zM, int zN, bool zO, bool zP, bool zQ, bool zR, bool zS, bool zT, bool zU
                     array.shift(aL)
                     array.shift(aM)
                     array.shift(aN)
-            Ab := true
+            Ah := true
             if x5
-                string Cg = BT ? "Bull Option B · second-leg OB #" : "Bull Option A · first-leg OB #"
-                aP(BU, BW, Cg + str.tostring(Cc) + " · setup #" + str.tostring(BM) + " · sweep #" + str.tostring(A3), true, false)
-                if BT and not na(B2)
-                    aP(BU, AZ, "Protected HL · " + B4 + " #" + str.tostring(B2) + " at " + str.tostring(B3, format.mintick), true, true)
-            if B6 == 1 and x5
-                aP(B7, BV, (BT ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(Cc) + " · setup #" + str.tostring(BM) + " · already retested", true, false)
-            if B6 == 2 and x5
-                aP(B7, BW, (BT ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(Cc) + " · setup #" + str.tostring(BM) + " · already invalidated", true, false)
-            float Ch = AY - AX
-            float Ci = Ch > 0 ? (AY - AZ) / Ch : na
-            float Cj = AY - Ch * yb
+                string Cj = BW ? "Bull Option B · second-leg OB #" : "Bull Option A · first-leg OB #"
+                aP(BX, BZ, Cj + str.tostring(Cf) + " · setup #" + str.tostring(BP) + " · sweep #" + str.tostring(A9), true, false)
+                if BW and not na(B5)
+                    aP(BX, A5, "Protected HL · " + B7 + " #" + str.tostring(B5) + " at " + str.tostring(B6, format.mintick), true, true)
+            if B9 == 1 and x5
+                aP(Ca, BY, (BW ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(Cf) + " · setup #" + str.tostring(BP) + " · already retested", true, false)
+            if B9 == 2 and x5
+                aP(Ca, BZ, (BW ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(Cf) + " · setup #" + str.tostring(BP) + " · already invalidated", true, false)
+            float Ck = A4 - A3
+            float Cl = Ck > 0 ? (A4 - A5) / Ck : na
+            float Cm = A4 - Ck * yb
             if x5 or jD
-                string Ck = BE ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : jr ? (qE == 1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
-                aP(Ay, A0, (jD ? Ck : "") + (BT ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg"), true, false)
-            int Cl = BT ? 2 : 1
+                string Cn = BH ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : jr ? (qE == 1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
+                aP(AE, A6, (jD ? Cn : "") + (BW ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg"), true, false)
+            int Co = BW ? 2 : 1
             if kh and kW
-                eu(ls, 1, ki, 1, BM, Cl, BR, BS, kj, yH, kr, ks)
+                eu(ls, 1, ki, 1, BP, Co, BU, BV, kj, yH, kr, ks)
             if kk and kY
-                eu(lF, 2, kl, 1, BM, Cl, BR, BS, km, yH, kr, ks)
+                eu(lF, 2, kl, 1, BP, Co, BU, BV, km, yH, kr, ks)
             if kn and k0
-                eu(lS, 3, ko, 1, BM, Cl, BR, BS, kp, yH, kr, ks)
-            int Cm = fp(Av, Aw, 1, BM, yW, yX, yY, yV, yZ, y0, y3, x8, x9, ya, x7)
-            Ac := Cm > 0
-            if BT
-                int Cn = fp(Ax, Ay, 1, BM, y4, y5, y6, yV, y7, y8, y9, x8, x9, ya, x7)
-                Ad := Cn > 0
-            if x6 and not na(Ci)
-                aP(array.get(yp, Ap - 2), Cj, "First-leg " + str.tostring(yb * 100, "#") + "% · HL retrace " + str.tostring(Ci * 100, "#.0") + "%", true, true)
-        if BJ and (na(Ae) or Ay != Ae)
-            int Co = Am
-            int Cp = BA ? Ax : Av
-            int Cq = BA ? Ay : Aw
-            int Cr = bar_index - Cp
-            int Cs = bar_index - Cq
-            int Ct = Cr >= 0 and Cr <= 4999 ? time[Cr] : na
-            int Cu = Cs >= 0 and Cs <= 4999 ? time_close[Cs] : na
-            Am += 1
-            bool Cv = BA
-            int Cw = Cv ? AU : AK
-            float Cx = Cv ? AV : AL
-            float Cy = Cv ? AW : AM
-            int Cz = Cv ? 2 : 1
-            float CA = Cv ? AZ : na
-            [CB, CC, CD] = f5(mh, mi, mk, mn, -1, AZ)
-            int CE = Cv and ym ? CB : na
-            float CF = Cv and ym ? CC : na
-            string CG = Cv and ym ? CD : ""
-            Ae := Ay
-            if BF
-                alert("Bearish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + qG + " | parent setup #" + str.tostring(Co) + " | Option " + (BA ? "B" : "A") + " | parent sweep #" + str.tostring(A4) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
-            Af := A4
-            Ag := true
-            Ah := not Cv
-            Ai := Cv and Bc
-            Aj := Cv
-            int CH = bar_index - Cw
-            int CI = 0
-            int CJ = na
-            if CH > 0
-                int CK = math.min(CH - 1, yj)
-                for B9 = CK to 0
-                    if CI == 0
-                        bool CL = hg == "Wick" ? high[B9] > Cx : close[B9] > Cx
-                        bool CM = high[B9] >= Cy and low[B9] <= Cx
-                        if CL
-                            CI := 2
-                            CJ := bar_index - B9
-                        else if CM
-                            CI := 1
-                            CJ := bar_index - B9
-            if CH > yj and CI == 0
-                CI := 3
-                CJ := bar_index
-            int CN = Ao
-            Ao += 1
-            box CO = box.new(left=Cw, eZ=Cx, right=bar_index, e0=Cy, xloc=xloc.bar_index, extend=CI == 0 ? extend.right : extend.none, bgcolor=yh ? color.new(al, 87) : color.new(al, 100), border_color=yh ? color.new(al, 25) : color.new(al, 100))
-            if CI != 0
-                box.set_right(CO, CJ)
-            array.push(zd, CO)
-            array.push(aC, CN)
-            array.push(aD, Co)
-            array.push(aE, A4)
-            array.push(aF, Cz)
-            array.push(aG, BF)
-            array.push(aH, CA)
-            array.push(ze, CE)
+                eu(lS, 3, ko, 1, BP, Co, BU, BV, kp, yH, kr, ks)
+            int Cp = fp(AB, AC, 1, BP, yW, yX, yY, yV, yZ, y0, y3, x8, x9, ya, x7)
+            Ai := Cp > 0
+            if BW
+                int Cq = fp(AD, AE, 1, BP, y4, y5, y6, yV, y7, y8, y9, x8, x9, ya, x7)
+                Aj := Cq > 0
+            if x6 and not na(Cl)
+                aP(array.get(yp, Aw - 2), Cm, "First-leg " + str.tostring(yb * 100, "#") + "% · HL retrace " + str.tostring(Cl * 100, "#.0") + "%", true, true)
+        if BM and (na(Ak) or AE != Ak)
+            int Cr = Au
+            int Cs = BD ? AD : AB
+            int Ct = BD ? AE : AC
+            int Cu = bar_index - Cs
+            int Cv = bar_index - Ct
+            int Cw = Cu >= 0 and Cu <= 4999 ? time[Cu] : na
+            int Cx = Cv >= 0 and Cv <= 4999 ? time_close[Cv] : na
+            Au += 1
+            bool Cy = BD
+            int Cz = Cy ? A0 : AQ
+            float CA = Cy ? A1 : AR
+            float CB = Cy ? A2 : AS
+            int CC = Cy ? 2 : 1
+            float CD = Cy ? A5 : na
+            [CE, CF, CG] = f5(mh, mi, mk, mn, -1, A5)
+            int CH = Cy and ym ? CE : na
+            float CI = Cy and ym ? CF : na
+            string CJ = Cy and ym ? CG : ""
+            Ak := AE
+            if BI
+                alert("Bearish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + qG + " | parent setup #" + str.tostring(Cr) + " | Option " + (BD ? "B" : "A") + " | parent sweep #" + str.tostring(Ba) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
+            Al := Ba
+            Am := true
+            Ao := not Cy
+            Ap := Cy and Bi
+            Aq := Cy
+            int CK = bar_index - Cz
+            int CL = 0
+            int CM = na
+            if CK > 0
+                int CN = math.min(CK - 1, yj)
+                for Cc = CN to 0
+                    if CL == 0
+                        bool CO = hg == "Wick" ? high[Cc] > CA : close[Cc] > CA
+                        bool CP = high[Cc] >= CB and low[Cc] <= CA
+                        if CO
+                            CL := 2
+                            CM := bar_index - Cc
+                        else if CP
+                            CL := 1
+                            CM := bar_index - Cc
+            if CK > yj and CL == 0
+                CL := 3
+                CM := bar_index
+            int CQ = Av
+            Av += 1
+            box CR = box.new(left=Cz, eZ=CA, right=bar_index, e0=CB, xloc=xloc.bar_index, extend=CL == 0 ? extend.right : extend.none, bgcolor=yh ? color.new(al, 87) : color.new(al, 100), border_color=yh ? color.new(al, 25) : color.new(al, 100))
+            if CL != 0
+                box.set_right(CR, CM)
+            array.push(zd, CR)
+            array.push(aC, CQ)
+            array.push(aD, Cr)
+            array.push(aE, Ba)
+            array.push(aF, CC)
+            array.push(aG, BI)
+            array.push(aH, CD)
+            array.push(ze, CH)
             array.push(zf, false)
-            array.push(zg, CG)
-            array.push(zh, CF)
+            array.push(zg, CJ)
+            array.push(zh, CI)
             array.push(aI, -1)
-            array.push(aJ, Cx)
-            array.push(aK, Cy)
+            array.push(aJ, CA)
+            array.push(aK, CB)
             array.push(aL, bar_index)
-            array.push(aM, CJ)
-            array.push(aN, CI)
-            int CP = math.max(array.size(zd) - (yi), 0)
-            if CP > 0
-                for CQ = 0 to CP - 1
+            array.push(aM, CM)
+            array.push(aN, CL)
+            int CS = math.max(array.size(zd) - (yi), 0)
+            if CS > 0
+                for CT = 0 to CS - 1
                     box.delete(array.shift(zd))
                     array.shift(aC)
                     array.shift(aD)
@@ -3670,37 +3668,37 @@ zL(int zM, int zN, bool zO, bool zP, bool zQ, bool zR, bool zS, bool zT, bool zU
                     array.shift(aL)
                     array.shift(aM)
                     array.shift(aN)
-            Ab := true
+            Ah := true
             if x5
-                string CR = Cv ? "Bear Option B · second-leg OB #" : "Bear Option A · first-leg OB #"
-                aP(Cw, Cx, CR + str.tostring(CN) + " · setup #" + str.tostring(Co) + " · sweep #" + str.tostring(A4), false, false)
-                if Cv and not na(CE)
-                    aP(Cw, AZ, "Protected LH · " + CG + " #" + str.tostring(CE) + " at " + str.tostring(CF, format.mintick), false, true)
-            if CI == 1 and x5
-                aP(CJ, Cy, (Cv ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(CN) + " · setup #" + str.tostring(Co) + " · already retested", false, false)
-            if CI == 2 and x5
-                aP(CJ, Cx, (Cv ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(CN) + " · setup #" + str.tostring(Co) + " · already invalidated", false, false)
-            float Ch = AX - AY
-            float Ci = Ch > 0 ? (AZ - AY) / Ch : na
-            float Cj = AY + Ch * yb
+                string CU = Cy ? "Bear Option B · second-leg OB #" : "Bear Option A · first-leg OB #"
+                aP(Cz, CA, CU + str.tostring(CQ) + " · setup #" + str.tostring(Cr) + " · sweep #" + str.tostring(Ba), false, false)
+                if Cy and not na(CH)
+                    aP(Cz, A5, "Protected LH · " + CJ + " #" + str.tostring(CH) + " at " + str.tostring(CI, format.mintick), false, true)
+            if CL == 1 and x5
+                aP(CM, CB, (Cy ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(CQ) + " · setup #" + str.tostring(Cr) + " · already retested", false, false)
+            if CL == 2 and x5
+                aP(CM, CA, (Cy ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(CQ) + " · setup #" + str.tostring(Cr) + " · already invalidated", false, false)
+            float Ck = A3 - A4
+            float Cl = Ck > 0 ? (A5 - A4) / Ck : na
+            float Cm = A4 + Ck * yb
             if x5 or jD
-                string CS = BF ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : jr ? (qE == -1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
-                aP(Ay, A0, (jD ? CS : "") + (Cv ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg"), false, false)
-            int CT = Cv ? 2 : 1
+                string CV = BI ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : jr ? (qE == -1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
+                aP(AE, A6, (jD ? CV : "") + (Cy ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg"), false, false)
+            int CW = Cy ? 2 : 1
             if kh and kW
-                eu(ls, 1, ki, -1, Co, CT, Ct, Cu, kj, yH, kr, ks)
+                eu(ls, 1, ki, -1, Cr, CW, Cw, Cx, kj, yH, kr, ks)
             if kk and kY
-                eu(lF, 2, kl, -1, Co, CT, Ct, Cu, km, yH, kr, ks)
+                eu(lF, 2, kl, -1, Cr, CW, Cw, Cx, km, yH, kr, ks)
             if kn and k0
-                eu(lS, 3, ko, -1, Co, CT, Ct, Cu, kp, yH, kr, ks)
-            int CU = fp(Av, Aw, -1, Co, yW, yX, yY, yV, yZ, y0, y3, x8, x9, ya, x7)
-            Ak := CU > 0
-            if Cv
-                int CV = fp(Ax, Ay, -1, Co, y4, y5, y6, yV, y7, y8, y9, x8, x9, ya, x7)
-                Al := CV > 0
-            if x6 and not na(Ci)
-                aP(array.get(yp, Ap - 2), Cj, "First-leg " + str.tostring(yb * 100, "#") + "% · LH retrace " + str.tostring(Ci * 100, "#.0") + "%", false, true)
-    [z5, z6, z7, z8, z9, Aa, Ab, Ac, Ad, Ae, Af, Ag, Ah, Ai, Aj, Ak, Al, Am, Ao]
+                eu(lS, 3, ko, -1, Cr, CW, Cw, Cx, kp, yH, kr, ks)
+            int CX = fp(AB, AC, -1, Cr, yW, yX, yY, yV, yZ, y0, y3, x8, x9, ya, x7)
+            Ar := CX > 0
+            if Cy
+                int CY = fp(AD, AE, -1, Cr, y4, y5, y6, yV, y7, y8, y9, x8, x9, ya, x7)
+                As := CY > 0
+            if x6 and not na(Cl)
+                aP(array.get(yp, Aw - 2), Cm, "First-leg " + str.tostring(yb * 100, "#") + "% · LH retrace " + str.tostring(Cl * 100, "#.0") + "%", false, true)
+    [Ab, Ac, Ad, Ae, Af, Ag, Ah, Ai, Aj, Ak, Al, Am, Ao, Ap, Aq, Ar, As, Au, Av]
 [
     doubleLegNext_lastBullPatternEnd,
     doubleLegNext_lastBullPatternSweepId,
@@ -3721,7 +3719,7 @@ zL(int zM, int zN, bool zO, bool zP, bool zQ, bool zR, bool zS, bool zT, bool zU
     doubleLegNext_secondLegBearFvgCreated,
     doubleLegNext_nextParentSetupId,
     doubleLegNext_nextFirstLegEntryObId
-] = zL(
+] = zR(
     yu,
     yw,
     yy,
@@ -3761,83 +3759,83 @@ zq := doubleLegNext_firstLegBearFvgCreated
 zb := doubleLegNext_secondLegBearFvgCreated
 yG := doubleLegNext_nextParentSetupId
 zi := doubleLegNext_nextFirstLegEntryObId
-CW(bool CX, bool CY, bool CZ, bool C0, bool C1, bool vX) =>
-    bool C2 = CX
-    bool C3 = CY
-    bool C4 = CZ
+CZ(bool C0, bool C1, bool C2, bool C3, bool C4, bool vX) =>
     bool C5 = C0
     bool C6 = C1
-    bool C7 = vX
+    bool C7 = C2
+    bool C8 = C3
+    bool C9 = C4
+    bool Da = vX
     if barstate.isconfirmed and array.size(zd) > 0
-        for C8 = array.size(zd) - 1 to 0
-            int C9 = array.get(aN, C8)
-            int Da = array.get(aC, C8)
-            int Db = array.get(aF, C8)
-            float Dc = array.get(aH, C8)
-            int Dd = array.get(ze, C8)
-            bool De = array.get(zf, C8)
-            string Df = array.get(zg, C8)
-            float Dg = array.get(zh, C8)
-            int Dh = array.get(aE, C8)
-            int Di = array.get(aD, C8)
-            int Dj = array.get(aI, C8)
-            int Dk = array.get(aL, C8)
-            int Dl = array.get(aM, C8)
-            float Dm = array.get(aJ, C8)
-            float Dn = array.get(aK, C8)
-            if C9 == 0 and bar_index > Dk
-                bool Do = false
-                if Db == 2 and not De and not na(Dd) and array.size(mh) > 0
-                    for Dp = 0 to array.size(mh) - 1
-                        if array.get(mh, Dp) == Dd and array.get(mn, Dp) != 0
-                            Do := true
-                if Do
-                    array.set(zf, C8, true)
-                    C2 := true
-                    if x5
-                        aP(bar_index, Dg, "Option B watched liquidity taken · " + Df + " #" + str.tostring(Dd) + " · setup #" + str.tostring(Di), Dj == 1, false)
-                bool Dq = bar_index - Dk > yj
-                bool Dr = Db == 2 and not na(Dc) and (Dj == 1 ? low < Dc : high > Dc)
-                bool Ds = Dj == 1 ? (hg == "Wick" ? low < Dn : close < Dn) : (hg == "Wick" ? high > Dm : close > Dm)
-                bool Dt = low <= Dm and high >= Dn
-                if Dq
-                    array.set(aN, C8, 3)
-                    array.set(aM, C8, bar_index)
-                    box.set_extend(array.get(zd, C8), extend.none)
-                    box.set_right(array.get(zd, C8), bar_index)
-                    C3 := true
-                    if x5
-                        aP(bar_index, Dj == 1 ? Dn : Dm, (Db == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(Da) + " · setup #" + str.tostring(Di) + " · expired without a timely retest · sweep #" + str.tostring(Dh), Dj == 1, false)
-                else if Dr
-                    array.set(aN, C8, 2)
-                    array.set(aM, C8, bar_index)
-                    box.set_extend(array.get(zd, C8), extend.none)
-                    box.set_right(array.get(zd, C8), bar_index)
-                    C4 := true
+        for Db = array.size(zd) - 1 to 0
+            int Dc = array.get(aN, Db)
+            int Dd = array.get(aC, Db)
+            int De = array.get(aF, Db)
+            float Df = array.get(aH, Db)
+            int Dg = array.get(ze, Db)
+            bool Dh = array.get(zf, Db)
+            string Di = array.get(zg, Db)
+            float Dj = array.get(zh, Db)
+            int Dk = array.get(aE, Db)
+            int Dl = array.get(aD, Db)
+            int Dm = array.get(aI, Db)
+            int Dn = array.get(aL, Db)
+            int Do = array.get(aM, Db)
+            float Dp = array.get(aJ, Db)
+            float Dq = array.get(aK, Db)
+            if Dc == 0 and bar_index > Dn
+                bool Dr = false
+                if De == 2 and not Dh and not na(Dg) and array.size(mh) > 0
+                    for Ds = 0 to array.size(mh) - 1
+                        if array.get(mh, Ds) == Dg and array.get(mn, Ds) != 0
+                            Dr := true
+                if Dr
+                    array.set(zf, Db, true)
                     C5 := true
                     if x5
-                        string Du = Dj == 1 ? "protected higher low" : "protected lower high"
-                        string Dv = not na(Dd) ? " · watched " + Df + " #" + str.tostring(Dd) + " at " + str.tostring(Dg, format.mintick) : " · no nearby open/overlap reference"
-                        aP(bar_index, Dc, "Option B invalidated · " + Du + " broken · OB #" + str.tostring(Da) + " · setup #" + str.tostring(Di) + Dv, Dj == 1, false)
-                else if Ds
-                    array.set(aN, C8, 2)
-                    array.set(aM, C8, bar_index)
-                    box.set_extend(array.get(zd, C8), extend.none)
-                    box.set_right(array.get(zd, C8), bar_index)
-                    C4 := true
-                    if x5
-                        aP(bar_index, Dj == 1 ? Dn : Dm, (Db == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(Da) + " · setup #" + str.tostring(Di) + " · invalidated · sweep #" + str.tostring(Dh), Dj == 1, false)
-                else if Dt
-                    array.set(aN, C8, 1)
-                    array.set(aM, C8, bar_index)
-                    box.set_extend(array.get(zd, C8), extend.none)
-                    box.set_right(array.get(zd, C8), bar_index)
+                        aP(bar_index, Dj, "Option B watched liquidity taken · " + Di + " #" + str.tostring(Dg) + " · setup #" + str.tostring(Dl), Dm == 1, false)
+                bool Dt = bar_index - Dn > yj
+                bool Du = De == 2 and not na(Df) and (Dm == 1 ? low < Df : high > Df)
+                bool Dv = Dm == 1 ? (hg == "Wick" ? low < Dq : close < Dq) : (hg == "Wick" ? high > Dp : close > Dp)
+                bool Dw = low <= Dp and high >= Dq
+                if Dt
+                    array.set(aN, Db, 3)
+                    array.set(aM, Db, bar_index)
+                    box.set_extend(array.get(zd, Db), extend.none)
+                    box.set_right(array.get(zd, Db), bar_index)
                     C6 := true
-                    bool Dw = bk(hL, hM, hN, hO, hP, hQ, Da, "Entry OB", Di, Dk, bar_index, -Dj, hl)
-                    C7 := C7 or Dw
                     if x5
-                        aP(bar_index, Dj == 1 ? Dm : Dn, (Db == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(Da) + " · setup #" + str.tostring(Di) + " · entry zone reached · sweep #" + str.tostring(Dh), Dj == 1, false)
-    [C2, C3, C4, C5, C6, C7]
+                        aP(bar_index, Dm == 1 ? Dq : Dp, (De == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(Dd) + " · setup #" + str.tostring(Dl) + " · expired without a timely retest · sweep #" + str.tostring(Dk), Dm == 1, false)
+                else if Du
+                    array.set(aN, Db, 2)
+                    array.set(aM, Db, bar_index)
+                    box.set_extend(array.get(zd, Db), extend.none)
+                    box.set_right(array.get(zd, Db), bar_index)
+                    C7 := true
+                    C8 := true
+                    if x5
+                        string Dx = Dm == 1 ? "protected higher low" : "protected lower high"
+                        string Dy = not na(Dg) ? " · watched " + Di + " #" + str.tostring(Dg) + " at " + str.tostring(Dj, format.mintick) : " · no nearby open/overlap reference"
+                        aP(bar_index, Df, "Option B invalidated · " + Dx + " broken · OB #" + str.tostring(Dd) + " · setup #" + str.tostring(Dl) + Dy, Dm == 1, false)
+                else if Dv
+                    array.set(aN, Db, 2)
+                    array.set(aM, Db, bar_index)
+                    box.set_extend(array.get(zd, Db), extend.none)
+                    box.set_right(array.get(zd, Db), bar_index)
+                    C7 := true
+                    if x5
+                        aP(bar_index, Dm == 1 ? Dq : Dp, (De == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(Dd) + " · setup #" + str.tostring(Dl) + " · invalidated · sweep #" + str.tostring(Dk), Dm == 1, false)
+                else if Dw
+                    array.set(aN, Db, 1)
+                    array.set(aM, Db, bar_index)
+                    box.set_extend(array.get(zd, Db), extend.none)
+                    box.set_right(array.get(zd, Db), bar_index)
+                    C9 := true
+                    bool Dz = bk(hL, hM, hN, hO, hP, hQ, Dd, "Entry OB", Dl, Dn, bar_index, -Dm, hl)
+                    Da := Da or Dz
+                    if x5
+                        aP(bar_index, Dm == 1 ? Dp : Dq, (De == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(Dd) + " · setup #" + str.tostring(Dl) + " · entry zone reached · sweep #" + str.tostring(Dk), Dm == 1, false)
+    [C5, C6, C7, C8, C9, Da]
 [
     entryObLifecycleNext_optionBSupportLiquidityTaken,
     entryObLifecycleNext_firstLegEntryObExpired,
@@ -3845,7 +3843,7 @@ CW(bool CX, bool CY, bool CZ, bool C0, bool C1, bool vX) =>
     entryObLifecycleNext_optionBProtectedExtremeBroken,
     entryObLifecycleNext_firstLegEntryObRetested,
     entryObLifecycleNext_mitigationPendingOverflow
-] = CW(
+] = CZ(
     zo,
     zm,
     zl,
@@ -3877,79 +3875,79 @@ if barstate.isfirst
         aP(bar_index, close, "LTF projection slot 2 must be strictly lower than chart timeframe", false, false)
     if kn and not k0
         aP(bar_index, close, "LTF projection slot 3 must be strictly lower than chart timeframe", false, false)
-bool Dx = false
+bool DA = false
 if barstate.isconfirmed and array.size(yJ) > 0
-    for Dy = array.size(yJ) - 1 to 0
-        int Dz = array.get(yU, Dy)
-        int DA = array.get(yN, Dy)
-        float DB = array.get(yQ, Dy)
-        bool DC = bar_index > Dz and (DA == 1 ? low <= DB : high >= DB)
-        if DC
-            int eN = array.get(yK, Dy)
-            int DD = array.get(yL, Dy)
-            string DE = array.get(yM, Dy)
-            float DF = array.get(yO, Dy)
-            float DG = array.get(yP, Dy)
-            int DH = array.get(yR, Dy)
-            int DI = array.get(yS, Dy)
-            int DJ = array.get(yT, Dy)
-            box.delete(array.get(yJ, Dy))
-            array.remove(yJ, Dy)
-            array.remove(yK, Dy)
-            array.remove(yL, Dy)
-            array.remove(yM, Dy)
-            array.remove(yN, Dy)
-            array.remove(yO, Dy)
-            array.remove(yP, Dy)
-            array.remove(yQ, Dy)
-            array.remove(yR, Dy)
-            array.remove(yS, Dy)
-            array.remove(yT, Dy)
-            array.remove(yU, Dy)
-            Dx := true
+    for DB = array.size(yJ) - 1 to 0
+        int DC = array.get(yU, DB)
+        int DD = array.get(yN, DB)
+        float DE = array.get(yQ, DB)
+        bool DF = bar_index > DC and (DD == 1 ? low <= DE : high >= DE)
+        if DF
+            int eN = array.get(yK, DB)
+            int DG = array.get(yL, DB)
+            string DH = array.get(yM, DB)
+            float DI = array.get(yO, DB)
+            float DJ = array.get(yP, DB)
+            int DK = array.get(yR, DB)
+            int DL = array.get(yS, DB)
+            int DM = array.get(yT, DB)
+            box.delete(array.get(yJ, DB))
+            array.remove(yJ, DB)
+            array.remove(yK, DB)
+            array.remove(yL, DB)
+            array.remove(yM, DB)
+            array.remove(yN, DB)
+            array.remove(yO, DB)
+            array.remove(yP, DB)
+            array.remove(yQ, DB)
+            array.remove(yR, DB)
+            array.remove(yS, DB)
+            array.remove(yT, DB)
+            array.remove(yU, DB)
+            DA := true
             if ks
-                string DK = (DA == 1 ? "Bullish" : "Bearish") + " projected LTF FVG midpoint mitigated | " + syminfo.ticker + " | slot " + str.tostring(DD) + " | source timeframe " + DE + " | zone #" + str.tostring(eN) + " | bounds " + str.tostring(DG, format.mintick) + "–" + str.tostring(DF, format.mintick) + " | parent setup #" + str.tostring(DH) + " | source " + str.format_time(DI, "yyyy-MM-dd HH:mm", syminfo.timezone) + " to " + str.format_time(DJ, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | host mitigation " + str.format_time(time_close, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | analytical annotation only."
-                alert(DK, alert.freq_all)
-bool DL = false
+                string DN = (DD == 1 ? "Bullish" : "Bearish") + " projected LTF FVG midpoint mitigated | " + syminfo.ticker + " | slot " + str.tostring(DG) + " | source timeframe " + DH + " | zone #" + str.tostring(eN) + " | bounds " + str.tostring(DJ, format.mintick) + "–" + str.tostring(DI, format.mintick) + " | parent setup #" + str.tostring(DK) + " | source " + str.format_time(DL, "yyyy-MM-dd HH:mm", syminfo.timezone) + " to " + str.format_time(DM, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | host mitigation " + str.format_time(time_close, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | analytical annotation only."
+                alert(DN, alert.freq_all)
+bool DO = false
 if barstate.isconfirmed and array.size(yW) > 0
-    for DM = array.size(yW) - 1 to 0
-        float fK = array.get(y0, DM)
-        int a6 = array.get(y3, DM)
-        int DN = array.get(yX, DM)
-        int DO = array.get(yZ, DM)
-        int DP = array.get(yY, DM)
-        bool DQ = a6 == 1 ? low <= fK : high >= fK
-        if DQ
-            DL := true
-            if bar_index > DO
-                bool DR = bk(hL, hM, hN, hO, hP, hQ, DN, "FVG", DP, DO, bar_index, -a6, hl)
-                h8 := h8 or DR
-            box.delete(array.get(yW, DM))
-            array.remove(yW, DM)
-            array.remove(yX, DM)
-            array.remove(yY, DM)
-            array.remove(yZ, DM)
-            array.remove(y0, DM)
-            array.remove(y3, DM)
+    for DP = array.size(yW) - 1 to 0
+        float fK = array.get(y0, DP)
+        int a6 = array.get(y3, DP)
+        int DQ = array.get(yX, DP)
+        int DR = array.get(yZ, DP)
+        int DS = array.get(yY, DP)
+        bool DT = a6 == 1 ? low <= fK : high >= fK
+        if DT
+            DO := true
+            if bar_index > DR
+                bool DU = bk(hL, hM, hN, hO, hP, hQ, DQ, "FVG", DS, DR, bar_index, -a6, hl)
+                h8 := h8 or DU
+            box.delete(array.get(yW, DP))
+            array.remove(yW, DP)
+            array.remove(yX, DP)
+            array.remove(yY, DP)
+            array.remove(yZ, DP)
+            array.remove(y0, DP)
+            array.remove(y3, DP)
 if barstate.isconfirmed and array.size(y4) > 0
-    for DS = array.size(y4) - 1 to 0
-        float DT = array.get(y8, DS)
-        int DU = array.get(y9, DS)
-        int DV = array.get(y5, DS)
-        int DW = array.get(y7, DS)
-        int DX = array.get(y6, DS)
-        bool DY = DU == 1 ? low <= DT : high >= DT
-        if DY and bar_index > DW
+    for DV = array.size(y4) - 1 to 0
+        float DW = array.get(y8, DV)
+        int DX = array.get(y9, DV)
+        int DY = array.get(y5, DV)
+        int DZ = array.get(y7, DV)
+        int D0 = array.get(y6, DV)
+        bool D1 = DX == 1 ? low <= DW : high >= DW
+        if D1 and bar_index > DZ
             zc := true
-            bool DZ = bk(hL, hM, hN, hO, hP, hQ, DV, "Second-leg FVG", DX, DW, bar_index, -DU, hl)
-            h8 := h8 or DZ
-            box.delete(array.get(y4, DS))
-            array.remove(y4, DS)
-            array.remove(y5, DS)
-            array.remove(y6, DS)
-            array.remove(y7, DS)
-            array.remove(y8, DS)
-            array.remove(y9, DS)
+            bool D2 = bk(hL, hM, hN, hO, hP, hQ, DY, "Second-leg FVG", D0, DZ, bar_index, -DX, hl)
+            h8 := h8 or D2
+            box.delete(array.get(y4, DV))
+            array.remove(y4, DV)
+            array.remove(y5, DV)
+            array.remove(y6, DV)
+            array.remove(y7, DV)
+            array.remove(y8, DV)
+            array.remove(y9, DV)
 alertcondition(jr and not qF, "Invalid HTF bias slot configuration", "At least one HTF bias slot is disabled, duplicated or not strictly higher than the chart timeframe: {{ticker}} {{interval}}")
 alertcondition(zp, "Bullish first-leg FVG created", "Bullish first-leg FVG detected: {{ticker}} {{interval}}")
 alertcondition(zq, "Bearish first-leg FVG created", "Bearish first-leg FVG detected: {{ticker}} {{interval}}")
@@ -3964,7 +3962,7 @@ alertcondition(zl, "Qualified entry order block invalidated", "Price broke the f
 alertcondition(zm, "Qualified entry order block expired", "The selected Option A or Option B entry order block expired without a retest: {{ticker}} {{interval}}")
 alertcondition(yE, "Bullish Option B parent setup confirmed", "Bullish Option B confirmed: first leg had no BOS/momentum; second leg supplied BOS and momentum with protected higher low: {{ticker}} {{interval}}")
 alertcondition(yF, "Bearish Option B parent setup confirmed", "Bearish Option B confirmed: first leg had no BOS/momentum; second leg supplied BOS and momentum with protected lower high: {{ticker}} {{interval}}")
-alertcondition(DL, "First-leg FVG 50% mitigated", "A first-leg FVG reached 50% mitigation: {{ticker}} {{interval}}")
+alertcondition(DO, "First-leg FVG 50% mitigated", "A first-leg FVG reached 50% mitigation: {{ticker}} {{interval}}")
 alertcondition(not na(yu) and bar_index == yu + ad, "Bullish double-leg confirmed", "Bullish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 alertcondition(not na(yv) and bar_index == yv + ad, "Bearish double-leg confirmed", "Bearish double-leg with a structure break in either leg: {{ticker}} {{interval}}")
 alertcondition(yy, "Bullish liquidity-anchored two-leg setup", "Bullish liquidity-anchored Option A or Option B setup confirmed; see setup label for qualification path and entry leg: {{ticker}} {{interval}}")
