@@ -250,7 +250,9 @@ class HtfRegimeContractTests(unittest.TestCase):
         self.assertEqual(source.count("showHtf3FvgZones, showHtfFvgLabels, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
         self.assertIn("bool showLifecycleLabels, int nextZoneId", source)
         self.assertEqual(source.count("showHtfFvgLabels, nextHtfFvgId, maxActiveHtfFvgZones)"), 3)
-        self.assertNotIn("if showHtfFvgLabels", source)
+        helper = source.split("f_process_htf_fvg_source_event(", 1)[1].split("\nf_store_liquidity_level", 1)[0]
+        self.assertIn("if showLifecycleLabels", helper)
+        self.assertNotIn("if showHtfFvgLabels", helper)
 
     def test_invalid_direction_is_rejected(self):
         with self.assertRaises(ValueError):
