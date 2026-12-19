@@ -268,6 +268,50 @@ f_htf_event_flag(int eventMask, int flag) =>
 
 // Each request call evaluates this state machine in its own source-timeframe context.
 // The returned HtfContext UDT is offset by one source bar; callers use lookahead_on.
+// Each written call keeps its own persistent flags and directional history.
+// Swing and internal structure therefore share transition rules, not state.
+f_htf_structure_event_mask(float pivotHighEvent, float pivotLowEvent, float latestHigh, float latestLow) =>
+    var bool highWickDone = false
+    var bool highCloseDone = false
+    var bool lowWickDone = false
+    var bool lowCloseDone = false
+    var int structureBias = 0
+    if not na(pivotHighEvent)
+        highWickDone := false
+        highCloseDone := false
+    if not na(pivotLowEvent)
+        lowWickDone := false
+        lowCloseDone := false
+
+    bool wickUp = not na(latestHigh) and not highWickDone and high > latestHigh
+    bool closeUp = not na(latestHigh) and not highCloseDone and close > latestHigh
+    bool wickDown = not na(latestLow) and not lowWickDone and low < latestLow
+    bool closeDown = not na(latestLow) and not lowCloseDone and close < latestLow
+    int biasBefore = structureBias
+    bool twoSidedWick = wickUp and wickDown
+    int eventMask = 0
+
+    if wickUp
+        highWickDone := true
+        if not twoSidedWick
+            eventMask += biasBefore == -1 ? 16 : 1
+            structureBias := 1
+    if closeUp
+        highCloseDone := true
+        eventMask += biasBefore == -1 ? 32 : 2
+        structureBias := 1
+    if wickDown
+        lowWickDone := true
+        if not twoSidedWick
+            eventMask += biasBefore == 1 ? 64 : 4
+            structureBias := -1
+    if closeDown
+        lowCloseDone := true
+        eventMask += biasBefore == 1 ? 128 : 8
+        structureBias := -1
+    if twoSidedWick
+        eventMask += 256
+    eventMask
 f_confirmed_htf_context(int length) =>
     int internalLength = math.max(1, int(math.floor(length / 2.0)))
     float pivotHigh = ta.pivothigh(high, length, length)
@@ -288,88 +332,8 @@ f_confirmed_htf_context(int length) =>
     int latestInternalHighTime = ta.valuewhen(not na(internalPivotHigh), time[internalLength], 0)
     int latestInternalLowTime = ta.valuewhen(not na(internalPivotLow), time[internalLength], 0)
 
-    var bool highWickDone = false
-    var bool highCloseDone = false
-    var bool lowWickDone = false
-    var bool lowCloseDone = false
-    var int swingBias = 0
-    if not na(pivotHigh)
-        highWickDone := false
-        highCloseDone := false
-    if not na(pivotLow)
-        lowWickDone := false
-        lowCloseDone := false
-
-    bool swingWickUp = not na(latestHigh) and not highWickDone and high > latestHigh
-    bool swingCloseUp = not na(latestHigh) and not highCloseDone and close > latestHigh
-    bool swingWickDown = not na(latestLow) and not lowWickDone and low < latestLow
-    bool swingCloseDown = not na(latestLow) and not lowCloseDone and close < latestLow
-    int swingBiasBefore = swingBias
-    bool swingTwoSidedWick = swingWickUp and swingWickDown
-    int swingEventMask = 0
-
-    if swingWickUp
-        highWickDone := true
-        if not swingTwoSidedWick
-            swingEventMask += swingBiasBefore == -1 ? 16 : 1
-            swingBias := 1
-    if swingCloseUp
-        highCloseDone := true
-        swingEventMask += swingBiasBefore == -1 ? 32 : 2
-        swingBias := 1
-    if swingWickDown
-        lowWickDone := true
-        if not swingTwoSidedWick
-            swingEventMask += swingBiasBefore == 1 ? 64 : 4
-            swingBias := -1
-    if swingCloseDown
-        lowCloseDone := true
-        swingEventMask += swingBiasBefore == 1 ? 128 : 8
-        swingBias := -1
-    if swingTwoSidedWick
-        swingEventMask += 256
-
-    var bool internalHighWickDone = false
-    var bool internalHighCloseDone = false
-    var bool internalLowWickDone = false
-    var bool internalLowCloseDone = false
-    var int internalBias = 0
-    if not na(internalPivotHigh)
-        internalHighWickDone := false
-        internalHighCloseDone := false
-    if not na(internalPivotLow)
-        internalLowWickDone := false
-        internalLowCloseDone := false
-
-    bool internalWickUp = not na(latestInternalHigh) and not internalHighWickDone and high > latestInternalHigh
-    bool internalCloseUp = not na(latestInternalHigh) and not internalHighCloseDone and close > latestInternalHigh
-    bool internalWickDown = not na(latestInternalLow) and not internalLowWickDone and low < latestInternalLow
-    bool internalCloseDown = not na(latestInternalLow) and not internalLowCloseDone and close < latestInternalLow
-    int internalBiasBefore = internalBias
-    bool internalTwoSidedWick = internalWickUp and internalWickDown
-    int internalEventMask = 0
-
-    if internalWickUp
-        internalHighWickDone := true
-        if not internalTwoSidedWick
-            internalEventMask += internalBiasBefore == -1 ? 16 : 1
-            internalBias := 1
-    if internalCloseUp
-        internalHighCloseDone := true
-        internalEventMask += internalBiasBefore == -1 ? 32 : 2
-        internalBias := 1
-    if internalWickDown
-        internalLowWickDone := true
-        if not internalTwoSidedWick
-            internalEventMask += internalBiasBefore == 1 ? 64 : 4
-            internalBias := -1
-    if internalCloseDown
-        internalLowCloseDone := true
-        internalEventMask += internalBiasBefore == 1 ? 128 : 8
-        internalBias := -1
-    if internalTwoSidedWick
-        internalEventMask += 256
-
+    int swingEventMask = f_htf_structure_event_mask(pivotHigh, pivotLow, latestHigh, latestLow)
+    int internalEventMask = f_htf_structure_event_mask(internalPivotHigh, internalPivotLow, latestInternalHigh, latestInternalLow)
     // Three-candle FVG detection is evaluated in the source timeframe. The
     // source fields are shifted one bar before being returned in the HtfContext UDT.
     bool bullishFvg = low > high[2]
