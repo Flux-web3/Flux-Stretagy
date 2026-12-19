@@ -75,5 +75,17 @@ class DirectionalSetupEmitterTests(unittest.TestCase):
         self.assertIn("doubleLegOut_nextParentSetupId := bullEmit_nextParentSetupId", self.double_leg)
         self.assertIn("doubleLegOut_nextParentSetupId", self.double_leg[self.double_leg.index("f_emit_double_leg_setup(-1,"):])
 
+    def test_ltf_event_matching_uses_shared_directional_scans(self):
+        self.assertEqual(len(re.findall(r"^f_has_sequence_in_ranges\\(", self.source, re.MULTILINE)), 1)
+        self.assertEqual(len(re.findall(r"^f_has_sequence_in_range\\(", self.source, re.MULTILINE)), 1)
+        self.assertEqual(len(re.findall(r"^f_latest_sequence_within_age\\(", self.source, re.MULTILINE)), 1)
+        self.assertIn("direction == 1 ? scannerState.fBullBosSequences : scannerState.fBearBosSequences", self.source)
+        self.assertIn("direction == 1 ? scannerState.fBullMomentumSequences : scannerState.fBearMomentumSequences", self.source)
+        self.assertIn("direction == 1 ? scannerState.fBullSweepSequences : scannerState.fBearSweepSequences", self.source)
+        self.assertNotIn("bool lowerBullBosInLeg = false", self.source)
+        self.assertNotIn("bool lowerBearBosInLeg = false", self.source)
+        self.assertNotIn("matchedBullSweepSequence", self.source)
+        self.assertNotIn("matchedBearSweepSequence", self.source)
+
 if __name__ == "__main__":
     unittest.main()
