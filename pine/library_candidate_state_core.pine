@@ -206,3 +206,83 @@ export processPendingMitigationTargets(int initial_nextMitigationId, bool initia
 
     [pendingMitigationOut_nextMitigationId, pendingMitigationOut_mitigationBlockCreated, pendingMitigationOut_mitigationBlockInvalidated, pendingMitigationOut_mitigationBlockMitigated, pendingMitigationOut_mitigationSourceUnavailable]
 
+export processFirstLegEntryObLifecycle(bool initial_optionBSupportLiquidityTaken, bool initial_firstLegEntryObExpired, bool initial_firstLegEntryObInvalidated, bool initial_optionBProtectedExtremeBroken, bool initial_firstLegEntryObRetested, bool initial_mitigationPendingOverflow, array<box> firstLegEntryObBoxes, array<int> firstLegEntryObStates, array<int> firstLegEntryObIds, array<int> firstLegEntryObLegNumbers, array<float> firstLegEntryObProtectedExtremes, array<int> firstLegEntryObSupportLiquidityIds, array<bool> firstLegEntryObSupportConsumed, array<string> firstLegEntryObSupportLiquidityKinds, array<float> firstLegEntryObSupportLiquidityPrices, array<int> firstLegEntryObParentSweepIds, array<int> firstLegEntryObParentSetupIds, array<int> firstLegEntryObDirections, array<int> firstLegEntryObCreatedBars, array<int> firstLegEntryObResolutionBars, array<float> firstLegEntryObTops, array<float> firstLegEntryObBottoms, array<int> liquidityLevelIds, array<int> liquidityLevelStates, array<int> pendingMitigationTargetIds, array<string> pendingMitigationTargetTypes, array<int> pendingMitigationParentSetupIds, array<int> pendingMitigationBreakBars, array<int> pendingMitigationRetestBars, array<int> pendingMitigationDirections, bool showDoubleLegs, int maxFirstLegEntryBlockLifeBars, string blockBreakRule, int maxPendingMitigationTargets, array<label> managedLabels, int maxLabels, string labelSizeChoice, color pivotColor, color bullColor, color bearColor, series int currentBarIndex, series bool isConfirmed, series float sourceHigh, series float sourceLow, series float sourceClose) =>
+    bool entryObLifecycleOut_optionBSupportLiquidityTaken = initial_optionBSupportLiquidityTaken
+    bool entryObLifecycleOut_firstLegEntryObExpired = initial_firstLegEntryObExpired
+    bool entryObLifecycleOut_firstLegEntryObInvalidated = initial_firstLegEntryObInvalidated
+    bool entryObLifecycleOut_optionBProtectedExtremeBroken = initial_optionBProtectedExtremeBroken
+    bool entryObLifecycleOut_firstLegEntryObRetested = initial_firstLegEntryObRetested
+    bool entryObLifecycleOut_mitigationPendingOverflow = initial_mitigationPendingOverflow
+    if isConfirmed and array.size(firstLegEntryObBoxes) > 0
+        for entryObIndex = array.size(firstLegEntryObBoxes) - 1 to 0
+            int entryObState = array.get(firstLegEntryObStates, entryObIndex)
+            int entryObId = array.get(firstLegEntryObIds, entryObIndex)
+            int entryObLegNumber = array.get(firstLegEntryObLegNumbers, entryObIndex)
+            float entryObProtectedExtreme = array.get(firstLegEntryObProtectedExtremes, entryObIndex)
+            int entryObSupportLiquidityId = array.get(firstLegEntryObSupportLiquidityIds, entryObIndex)
+            bool entryObSupportAlreadyConsumed = array.get(firstLegEntryObSupportConsumed, entryObIndex)
+            string entryObSupportLiquidityKind = array.get(firstLegEntryObSupportLiquidityKinds, entryObIndex)
+            float entryObSupportLiquidityPrice = array.get(firstLegEntryObSupportLiquidityPrices, entryObIndex)
+            int entryObSweepId = array.get(firstLegEntryObParentSweepIds, entryObIndex)
+            int entryObParentSetupId = array.get(firstLegEntryObParentSetupIds, entryObIndex)
+            int entryObDirection = array.get(firstLegEntryObDirections, entryObIndex)
+            int entryObCreatedBar = array.get(firstLegEntryObCreatedBars, entryObIndex)
+            int entryObResolutionBar = array.get(firstLegEntryObResolutionBars, entryObIndex)
+            float entryObTop = array.get(firstLegEntryObTops, entryObIndex)
+            float entryObBottom = array.get(firstLegEntryObBottoms, entryObIndex)
+            if entryObState == 0 and currentBarIndex > entryObCreatedBar
+                bool supportReferenceConsumed = false
+                if entryObLegNumber == 2 and not entryObSupportAlreadyConsumed and not na(entryObSupportLiquidityId) and array.size(liquidityLevelIds) > 0
+                    for liquidityIndex = 0 to array.size(liquidityLevelIds) - 1
+                        if array.get(liquidityLevelIds, liquidityIndex) == entryObSupportLiquidityId and array.get(liquidityLevelStates, liquidityIndex) != 0
+                            supportReferenceConsumed := true
+                if supportReferenceConsumed
+                    array.set(firstLegEntryObSupportConsumed, entryObIndex, true)
+                    entryObLifecycleOut_optionBSupportLiquidityTaken := true
+                    if showDoubleLegs
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, currentBarIndex, entryObSupportLiquidityPrice, "Option B watched liquidity taken · " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " · setup #" + str.tostring(entryObParentSetupId), entryObDirection == 1, false)
+                bool entryObExpired = currentBarIndex - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
+                bool optionBProtectedBroken = entryObLegNumber == 2 and not na(entryObProtectedExtreme) and (entryObDirection == 1 ? sourceLow < entryObProtectedExtreme : sourceHigh > entryObProtectedExtreme)
+                bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? sourceLow < entryObBottom : sourceClose < entryObBottom) : (blockBreakRule == "Wick" ? sourceHigh > entryObTop : sourceClose > entryObTop)
+                bool entryObTouched = sourceLow <= entryObTop and sourceHigh >= entryObBottom
+                if entryObExpired
+                    // After its configured lifetime the block is no longer eligible for a late retest or invalidation event.
+                    array.set(firstLegEntryObStates, entryObIndex, 3)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, currentBarIndex)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), currentBarIndex)
+                    entryObLifecycleOut_firstLegEntryObExpired := true
+                    if showDoubleLegs
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, currentBarIndex, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · expired without a timely retest · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                else if optionBProtectedBroken
+                    array.set(firstLegEntryObStates, entryObIndex, 2)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, currentBarIndex)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), currentBarIndex)
+                    entryObLifecycleOut_firstLegEntryObInvalidated := true
+                    entryObLifecycleOut_optionBProtectedExtremeBroken := true
+                    if showDoubleLegs
+                        string protectedKind = entryObDirection == 1 ? "protected higher low" : "protected lower high"
+                        string supportContext = not na(entryObSupportLiquidityId) ? " · watched " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " at " + str.tostring(entryObSupportLiquidityPrice, format.mintick) : " · no nearby open/overlap reference"
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, currentBarIndex, entryObProtectedExtreme, "Option B invalidated · " + protectedKind + " broken · OB #" + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + supportContext, entryObDirection == 1, false)
+                else if entryObInvalidated
+                    array.set(firstLegEntryObStates, entryObIndex, 2)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, currentBarIndex)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), currentBarIndex)
+                    entryObLifecycleOut_firstLegEntryObInvalidated := true
+                    if showDoubleLegs
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, currentBarIndex, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · invalidated · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                else if entryObTouched
+                    array.set(firstLegEntryObStates, entryObIndex, 1)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, currentBarIndex)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), currentBarIndex)
+                    entryObLifecycleOut_firstLegEntryObRetested := true
+                    bool entryObQueueOverflow = queueMitigationTarget(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, entryObId, "Entry OB", entryObParentSetupId, entryObCreatedBar, currentBarIndex, -entryObDirection, maxPendingMitigationTargets)
+                    entryObLifecycleOut_mitigationPendingOverflow := entryObLifecycleOut_mitigationPendingOverflow or entryObQueueOverflow
+                    if showDoubleLegs
+                        f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, currentBarIndex, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+
+    [entryObLifecycleOut_optionBSupportLiquidityTaken, entryObLifecycleOut_firstLegEntryObExpired, entryObLifecycleOut_firstLegEntryObInvalidated, entryObLifecycleOut_optionBProtectedExtremeBroken, entryObLifecycleOut_firstLegEntryObRetested, entryObLifecycleOut_mitigationPendingOverflow]
+

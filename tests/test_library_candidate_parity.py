@@ -220,6 +220,61 @@ class LibraryCandidateParityTests(unittest.TestCase):
             "f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, "
         ), 4)
 
+    def test_first_leg_entry_ob_library_candidate_matches_canonical_and_reuses_state_core_helpers(self):
+        canonical = (ROOT / "pine/liquidity_structure_engine.pine").read_text()
+        library = (ROOT / "pine/library_candidate_state_core.pine").read_text()
+        original = extract_top_level_function(canonical, "f_process_first_leg_entry_ob_lifecycle(")
+        candidate = extract_top_level_function(library, "export processFirstLegEntryObLifecycle(")
+        expected_parameters = (
+            "bool initial_optionBSupportLiquidityTaken, bool initial_firstLegEntryObExpired, "
+            "bool initial_firstLegEntryObInvalidated, bool initial_optionBProtectedExtremeBroken, "
+            "bool initial_firstLegEntryObRetested, bool initial_mitigationPendingOverflow, "
+            "array<box> firstLegEntryObBoxes, array<int> firstLegEntryObStates, "
+            "array<int> firstLegEntryObIds, array<int> firstLegEntryObLegNumbers, "
+            "array<float> firstLegEntryObProtectedExtremes, array<int> firstLegEntryObSupportLiquidityIds, "
+            "array<bool> firstLegEntryObSupportConsumed, array<string> firstLegEntryObSupportLiquidityKinds, "
+            "array<float> firstLegEntryObSupportLiquidityPrices, array<int> firstLegEntryObParentSweepIds, "
+            "array<int> firstLegEntryObParentSetupIds, array<int> firstLegEntryObDirections, "
+            "array<int> firstLegEntryObCreatedBars, array<int> firstLegEntryObResolutionBars, "
+            "array<float> firstLegEntryObTops, array<float> firstLegEntryObBottoms, "
+            "array<int> liquidityLevelIds, array<int> liquidityLevelStates, "
+            "array<int> pendingMitigationTargetIds, array<string> pendingMitigationTargetTypes, "
+            "array<int> pendingMitigationParentSetupIds, array<int> pendingMitigationBreakBars, "
+            "array<int> pendingMitigationRetestBars, array<int> pendingMitigationDirections, "
+            "bool showDoubleLegs, int maxFirstLegEntryBlockLifeBars, string blockBreakRule, "
+            "int maxPendingMitigationTargets, array<label> managedLabels, int maxLabels, "
+            "string labelSizeChoice, color pivotColor, color bullColor, color bearColor, "
+            "series int currentBarIndex, series bool isConfirmed, series float sourceHigh, "
+            "series float sourceLow, series float sourceClose"
+        )
+        self.assertEqual(len(expected_parameters.split(", ")), 45)
+        self.assertEqual(
+            candidate.splitlines()[0],
+            f"export processFirstLegEntryObLifecycle({expected_parameters}) =>",
+        )
+        expected_body = []
+        for line in original.splitlines()[1:]:
+            line = line.replace("barstate.isconfirmed", "isConfirmed")
+            line = line.replace("f_queue_mitigation_target(", "queueMitigationTarget(")
+            line = line.replace(
+                "f_add_label(",
+                "f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, ",
+            )
+            import re
+            for old_name, new_name in (
+                ("bar_index", "currentBarIndex"),
+                ("high", "sourceHigh"),
+                ("low", "sourceLow"),
+                ("close", "sourceClose"),
+            ):
+                line = re.sub(rf"\b{old_name}\b", new_name, line)
+            expected_body.append(line)
+        self.assertEqual(candidate, candidate.splitlines()[0] + "\n" + "\n".join(expected_body))
+        self.assertEqual(candidate.count("queueMitigationTarget("), 1)
+        self.assertEqual(candidate.count("f_library_add_label("), 5)
+        self.assertNotIn("f_queue_mitigation_target(", candidate)
+        self.assertNotIn("f_add_label(", candidate)
+
     def test_library_candidates_are_pine_v6_libraries(self):
         candidates = (
             ("pine/library_candidate_fvg_core.pine", "LiquidityFvgCore"),
