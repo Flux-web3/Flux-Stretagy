@@ -3712,6 +3712,18 @@ if oneNewPivot
             array.shift(dlBullAnchorSweepStates)
             array.shift(dlBearAnchorSweepIds)
             array.shift(dlBearAnchorSweepStates)
+// Shared Option B protection scan. Direction selects the protected extreme:
+// bullish higher-low protection rejects a lower low; bearish lower-high protection
+// rejects a higher high. Keep the original offset ceiling and inclusive scan range.
+f_second_leg_extreme_protected(int direction, int pivotBar, float pivotPrice) =>
+    int protectionOffset = bar_index - pivotBar
+    bool protected = protectionOffset <= maxProtectedSecondLegBars and protectionOffset <= 4997
+    if protected
+        for protectOffset = 0 to protectionOffset
+            if direction == 1 ? low[protectOffset] < pivotPrice : high[protectOffset] > pivotPrice
+                protected := false
+    protected
+
 f_process_double_leg(int initial_lastBullPatternEnd, int initial_lastBullPatternSweepId, bool initial_bullishLiquidityAnchoredPattern, bool initial_bullishFirstLegMomentumQualified, bool initial_bullishSecondLegMomentumQualified, bool initial_bullishOptionBSetupConfirmed, bool initial_firstLegEntryObCreated, bool initial_firstLegBullFvgCreated, bool initial_secondLegBullFvgCreated, int initial_lastBearPatternEnd, int initial_lastBearPatternSweepId, bool initial_bearishLiquidityAnchoredPattern, bool initial_bearishFirstLegMomentumQualified, bool initial_bearishSecondLegMomentumQualified, bool initial_bearishOptionBSetupConfirmed, bool initial_firstLegBearFvgCreated, bool initial_secondLegBearFvgCreated, int initial_nextParentSetupId, int initial_nextFirstLegEntryObId) =>
     int doubleLegOut_lastBullPatternEnd = initial_lastBullPatternEnd
     int doubleLegOut_lastBullPatternSweepId = initial_lastBullPatternSweepId
@@ -3794,18 +3806,8 @@ f_process_double_leg(int initial_lastBullPatternEnd, int initial_lastBullPattern
         // Option A requires first-leg momentum and one BOS in either directional leg.
         // Option B requires no first-leg momentum/BOS, then second-leg momentum+BOS.
         // Its second-leg higher low / lower high must remain protected.
-        int bullSecondLegProtectionOffset = bar_index - b2
-        int bearSecondLegProtectionOffset = bar_index - b2
-        bool bullSecondLegProtected = bullSecondLegProtectionOffset <= maxProtectedSecondLegBars and bullSecondLegProtectionOffset <= 4997
-        bool bearSecondLegProtected = bearSecondLegProtectionOffset <= maxProtectedSecondLegBars and bearSecondLegProtectionOffset <= 4997
-        if bullSecondLegProtected
-            for protectOffset = 0 to bullSecondLegProtectionOffset
-                if low[protectOffset] < v2
-                    bullSecondLegProtected := false
-        if bearSecondLegProtected
-            for protectOffset = 0 to bearSecondLegProtectionOffset
-                if high[protectOffset] > v2
-                    bearSecondLegProtected := false
+        bool bullSecondLegProtected = f_second_leg_extreme_protected(1, b2, v2)
+        bool bearSecondLegProtected = f_second_leg_extreme_protected(-1, b2, v2)
 
         bool optionAEnabled = setupQualificationPath != "Option B only"
         bool optionBEnabled = setupQualificationPath != "Option A only"
