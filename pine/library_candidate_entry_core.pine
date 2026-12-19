@@ -77,30 +77,9 @@ export scanFirstLeg(int firstBar, int lastBar, int patternDirection, int parentS
                             array.shift(directions)
     created
 
-export firstLegMomentum(int firstBar, int lastBar, int direction, int maxScanBars, float atrMultiple, float minBodyShare, float atrSeries) =>
+export analyzeFirstLeg(int firstBar, int lastBar, int direction, int maxScanBars, float atrMultiple, float minBodyShare) =>
     bool hasDirectionalFvg = false
     bool hasDirectionalDisplacement = false
-    int scanStart = math.max(math.max(firstBar, lastBar - maxScanBars + 1), bar_index - 4997)
-    if scanStart <= lastBar
-        for candleBar = scanStart to lastBar
-            int offset = bar_index - candleBar
-            float candleBody = math.abs(close[offset] - open[offset])
-            float candleRange = math.max(high[offset] - low[offset], syminfo.mintick)
-            float candleAtr = atrSeries[offset]
-            bool directionalCandle = direction == 1 ? close[offset] > open[offset] : close[offset] < open[offset]
-            bool displacement = directionalCandle and not na(candleAtr) and candleBody >= candleAtr * atrMultiple and candleBody / candleRange >= minBodyShare
-            if displacement
-                hasDirectionalDisplacement := true
-            if candleBar >= firstBar + 2
-                bool bullishGap = low[offset] > high[offset + 2]
-                bool bearishGap = low[offset + 2] > high[offset]
-                if direction == 1 and bullishGap
-                    hasDirectionalFvg := true
-                if direction == -1 and bearishGap
-                    hasDirectionalFvg := true
-    [hasDirectionalFvg, hasDirectionalDisplacement]
-
-export firstLegOriginOb(int firstBar, int lastBar, int direction, int maxScanBars, float atrMultiple, float minBodyShare, float atrSeries) =>
     int scanStart = math.max(math.max(firstBar, lastBar - maxScanBars + 1), bar_index - 4997)
     int impulseStartBar = na
     if scanStart <= lastBar
@@ -114,6 +93,10 @@ export firstLegOriginOb(int firstBar, int lastBar, int direction, int maxScanBar
             bool directionalGap = false
             if candleBar >= firstBar + 2
                 directionalGap := direction == 1 ? low[offset] > high[offset + 2] : low[offset + 2] > high[offset]
+            if displacement
+                hasDirectionalDisplacement := true
+            if directionalGap
+                hasDirectionalFvg := true
             if na(impulseStartBar) and displacement
                 impulseStartBar := candleBar
             if na(impulseStartBar) and directionalGap
@@ -131,4 +114,4 @@ export firstLegOriginOb(int firstBar, int lastBar, int direction, int maxScanBar
                     originBar := candidateBar
                     originTop := high[candidateOffset]
                     originBottom := low[candidateOffset]
-    [originBar, originTop, originBottom]
+    [hasDirectionalFvg, hasDirectionalDisplacement, originBar, originTop, originBottom]
