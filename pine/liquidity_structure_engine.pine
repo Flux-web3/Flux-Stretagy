@@ -2562,95 +2562,170 @@ if barstate.isconfirmed and (trackSessionOpens or trackSessionExtremes or trackL
     f_add_label(bar_index, close, "Session boundary misalignment · only fully contained chart candles are included; align chart timeframe with session hours for exact opens/extremes", false, false)
     sessionBoundaryWarningShown := true
 // Completed session highs/lows are added only after the session has ended.
-if barstate.isconfirmed
-    if asiaSessionStart
-        asiaRunningHigh := high
-        asiaRunningLow := low
-        asiaOpeningPrice := open
-        asiaStartBar := bar_index
-        if trackSessionOpens
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, asiaOpeningPrice, 0, "Asia Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-    else if inAsiaNow
-        asiaRunningHigh := math.max(nz(asiaRunningHigh, high), high)
-        asiaRunningLow := math.min(nz(asiaRunningLow, low), low)
-    if asiaSessionEnd
-        if trackSessionExtremes and not na(asiaRunningHigh) and not na(asiaRunningLow)
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(asiaStartBar, bar_index), asiaRunningHigh, 1, "Asia High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(asiaStartBar, bar_index), asiaRunningLow, -1, "Asia Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-        asiaRunningHigh := na
-        asiaRunningLow := na
-        asiaOpeningPrice := na
-        asiaStartBar := na
-
-    if londonSessionStart
-        londonRunningHigh := high
-        londonRunningLow := low
-        londonOpeningPrice := open
-        londonStartBar := bar_index
-        if trackSessionOpens
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, londonOpeningPrice, 0, "London Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-    else if inLondonNow
-        londonRunningHigh := math.max(nz(londonRunningHigh, high), high)
-        londonRunningLow := math.min(nz(londonRunningLow, low), low)
-    if londonSessionEnd
-        if trackSessionExtremes and not na(londonRunningHigh) and not na(londonRunningLow)
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(londonStartBar, bar_index), londonRunningHigh, 1, "London High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(londonStartBar, bar_index), londonRunningLow, -1, "London Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-        londonRunningHigh := na
-        londonRunningLow := na
-        londonOpeningPrice := na
-        londonStartBar := na
-
-    if newYorkSessionStart
-        newYorkRunningHigh := high
-        newYorkRunningLow := low
-        newYorkOpeningPrice := open
-        newYorkStartBar := bar_index
-        if trackSessionOpens
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, newYorkOpeningPrice, 0, "New York Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-    else if inNewYorkNow
-        newYorkRunningHigh := math.max(nz(newYorkRunningHigh, high), high)
-        newYorkRunningLow := math.min(nz(newYorkRunningLow, low), low)
-    if newYorkSessionEnd
-        if trackSessionExtremes and not na(newYorkRunningHigh) and not na(newYorkRunningLow)
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(newYorkStartBar, bar_index), newYorkRunningHigh, 1, "New York High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(newYorkStartBar, bar_index), newYorkRunningLow, -1, "New York Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-        newYorkRunningHigh := na
-        newYorkRunningLow := na
-        newYorkOpeningPrice := na
-        newYorkStartBar := na
-
-    if trackLondonNewYorkOverlap
-        if overlapSessionStart
-            overlapRunningHigh := high
-            overlapRunningLow := low
-            overlapOpeningPrice := open
-            overlapStartBar := bar_index
+f_process_session_liquidity(float initial_asiaRunningHigh, float initial_asiaRunningLow, float initial_asiaOpeningPrice, int initial_asiaStartBar, float initial_londonRunningHigh, float initial_londonRunningLow, float initial_londonOpeningPrice, int initial_londonStartBar, float initial_newYorkRunningHigh, float initial_newYorkRunningLow, float initial_newYorkOpeningPrice, int initial_newYorkStartBar, float initial_overlapRunningHigh, float initial_overlapRunningLow, float initial_overlapOpeningPrice, int initial_overlapStartBar, int initial_nextLiquidityLevelId) =>
+    float sessionLiquidityOut_asiaRunningHigh = initial_asiaRunningHigh
+    float sessionLiquidityOut_asiaRunningLow = initial_asiaRunningLow
+    float sessionLiquidityOut_asiaOpeningPrice = initial_asiaOpeningPrice
+    int sessionLiquidityOut_asiaStartBar = initial_asiaStartBar
+    float sessionLiquidityOut_londonRunningHigh = initial_londonRunningHigh
+    float sessionLiquidityOut_londonRunningLow = initial_londonRunningLow
+    float sessionLiquidityOut_londonOpeningPrice = initial_londonOpeningPrice
+    int sessionLiquidityOut_londonStartBar = initial_londonStartBar
+    float sessionLiquidityOut_newYorkRunningHigh = initial_newYorkRunningHigh
+    float sessionLiquidityOut_newYorkRunningLow = initial_newYorkRunningLow
+    float sessionLiquidityOut_newYorkOpeningPrice = initial_newYorkOpeningPrice
+    int sessionLiquidityOut_newYorkStartBar = initial_newYorkStartBar
+    float sessionLiquidityOut_overlapRunningHigh = initial_overlapRunningHigh
+    float sessionLiquidityOut_overlapRunningLow = initial_overlapRunningLow
+    float sessionLiquidityOut_overlapOpeningPrice = initial_overlapOpeningPrice
+    int sessionLiquidityOut_overlapStartBar = initial_overlapStartBar
+    int sessionLiquidityOut_nextLiquidityLevelId = initial_nextLiquidityLevelId
+    if barstate.isconfirmed
+        if asiaSessionStart
+            sessionLiquidityOut_asiaRunningHigh := high
+            sessionLiquidityOut_asiaRunningLow := low
+            sessionLiquidityOut_asiaOpeningPrice := open
+            sessionLiquidityOut_asiaStartBar := bar_index
             if trackSessionOpens
-                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, overlapOpeningPrice, 0, "London / NY Overlap Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-                nextLiquidityLevelId += 1
-        else if inLondonNewYorkOverlap
-            overlapRunningHigh := math.max(nz(overlapRunningHigh, high), high)
-            overlapRunningLow := math.min(nz(overlapRunningLow, low), low)
-        if overlapSessionEnd
-            if trackSessionExtremes and not na(overlapRunningHigh) and not na(overlapRunningLow)
-                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(overlapStartBar, bar_index), overlapRunningHigh, 1, "London / NY Overlap High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-                nextLiquidityLevelId += 1
-                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(overlapStartBar, bar_index), overlapRunningLow, -1, "London / NY Overlap Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-                nextLiquidityLevelId += 1
-            overlapRunningHigh := na
-            overlapRunningLow := na
-            overlapOpeningPrice := na
-            overlapStartBar := na
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, bar_index, sessionLiquidityOut_asiaOpeningPrice, 0, "Asia Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+        else if inAsiaNow
+            sessionLiquidityOut_asiaRunningHigh := math.max(nz(sessionLiquidityOut_asiaRunningHigh, high), high)
+            sessionLiquidityOut_asiaRunningLow := math.min(nz(sessionLiquidityOut_asiaRunningLow, low), low)
+        if asiaSessionEnd
+            if trackSessionExtremes and not na(sessionLiquidityOut_asiaRunningHigh) and not na(sessionLiquidityOut_asiaRunningLow)
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_asiaStartBar, bar_index), sessionLiquidityOut_asiaRunningHigh, 1, "Asia High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_asiaStartBar, bar_index), sessionLiquidityOut_asiaRunningLow, -1, "Asia Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+            sessionLiquidityOut_asiaRunningHigh := na
+            sessionLiquidityOut_asiaRunningLow := na
+            sessionLiquidityOut_asiaOpeningPrice := na
+            sessionLiquidityOut_asiaStartBar := na
+
+        if londonSessionStart
+            sessionLiquidityOut_londonRunningHigh := high
+            sessionLiquidityOut_londonRunningLow := low
+            sessionLiquidityOut_londonOpeningPrice := open
+            sessionLiquidityOut_londonStartBar := bar_index
+            if trackSessionOpens
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, bar_index, sessionLiquidityOut_londonOpeningPrice, 0, "London Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+        else if inLondonNow
+            sessionLiquidityOut_londonRunningHigh := math.max(nz(sessionLiquidityOut_londonRunningHigh, high), high)
+            sessionLiquidityOut_londonRunningLow := math.min(nz(sessionLiquidityOut_londonRunningLow, low), low)
+        if londonSessionEnd
+            if trackSessionExtremes and not na(sessionLiquidityOut_londonRunningHigh) and not na(sessionLiquidityOut_londonRunningLow)
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_londonStartBar, bar_index), sessionLiquidityOut_londonRunningHigh, 1, "London High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_londonStartBar, bar_index), sessionLiquidityOut_londonRunningLow, -1, "London Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+            sessionLiquidityOut_londonRunningHigh := na
+            sessionLiquidityOut_londonRunningLow := na
+            sessionLiquidityOut_londonOpeningPrice := na
+            sessionLiquidityOut_londonStartBar := na
+
+        if newYorkSessionStart
+            sessionLiquidityOut_newYorkRunningHigh := high
+            sessionLiquidityOut_newYorkRunningLow := low
+            sessionLiquidityOut_newYorkOpeningPrice := open
+            sessionLiquidityOut_newYorkStartBar := bar_index
+            if trackSessionOpens
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, bar_index, sessionLiquidityOut_newYorkOpeningPrice, 0, "New York Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+        else if inNewYorkNow
+            sessionLiquidityOut_newYorkRunningHigh := math.max(nz(sessionLiquidityOut_newYorkRunningHigh, high), high)
+            sessionLiquidityOut_newYorkRunningLow := math.min(nz(sessionLiquidityOut_newYorkRunningLow, low), low)
+        if newYorkSessionEnd
+            if trackSessionExtremes and not na(sessionLiquidityOut_newYorkRunningHigh) and not na(sessionLiquidityOut_newYorkRunningLow)
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_newYorkStartBar, bar_index), sessionLiquidityOut_newYorkRunningHigh, 1, "New York High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_newYorkStartBar, bar_index), sessionLiquidityOut_newYorkRunningLow, -1, "New York Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+            sessionLiquidityOut_newYorkRunningHigh := na
+            sessionLiquidityOut_newYorkRunningLow := na
+            sessionLiquidityOut_newYorkOpeningPrice := na
+            sessionLiquidityOut_newYorkStartBar := na
+
+        if trackLondonNewYorkOverlap
+            if overlapSessionStart
+                sessionLiquidityOut_overlapRunningHigh := high
+                sessionLiquidityOut_overlapRunningLow := low
+                sessionLiquidityOut_overlapOpeningPrice := open
+                sessionLiquidityOut_overlapStartBar := bar_index
+                if trackSessionOpens
+                    f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, bar_index, sessionLiquidityOut_overlapOpeningPrice, 0, "London / NY Overlap Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                    sessionLiquidityOut_nextLiquidityLevelId += 1
+            else if inLondonNewYorkOverlap
+                sessionLiquidityOut_overlapRunningHigh := math.max(nz(sessionLiquidityOut_overlapRunningHigh, high), high)
+                sessionLiquidityOut_overlapRunningLow := math.min(nz(sessionLiquidityOut_overlapRunningLow, low), low)
+            if overlapSessionEnd
+                if trackSessionExtremes and not na(sessionLiquidityOut_overlapRunningHigh) and not na(sessionLiquidityOut_overlapRunningLow)
+                    f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_overlapStartBar, bar_index), sessionLiquidityOut_overlapRunningHigh, 1, "London / NY Overlap High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                    sessionLiquidityOut_nextLiquidityLevelId += 1
+                    f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_overlapStartBar, bar_index), sessionLiquidityOut_overlapRunningLow, -1, "London / NY Overlap Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                    sessionLiquidityOut_nextLiquidityLevelId += 1
+                sessionLiquidityOut_overlapRunningHigh := na
+                sessionLiquidityOut_overlapRunningLow := na
+                sessionLiquidityOut_overlapOpeningPrice := na
+                sessionLiquidityOut_overlapStartBar := na
+
+    [sessionLiquidityOut_asiaRunningHigh, sessionLiquidityOut_asiaRunningLow, sessionLiquidityOut_asiaOpeningPrice, sessionLiquidityOut_asiaStartBar, sessionLiquidityOut_londonRunningHigh, sessionLiquidityOut_londonRunningLow, sessionLiquidityOut_londonOpeningPrice, sessionLiquidityOut_londonStartBar, sessionLiquidityOut_newYorkRunningHigh, sessionLiquidityOut_newYorkRunningLow, sessionLiquidityOut_newYorkOpeningPrice, sessionLiquidityOut_newYorkStartBar, sessionLiquidityOut_overlapRunningHigh, sessionLiquidityOut_overlapRunningLow, sessionLiquidityOut_overlapOpeningPrice, sessionLiquidityOut_overlapStartBar, sessionLiquidityOut_nextLiquidityLevelId]
+
+[
+    sessionLiquidityNext_asiaRunningHigh,
+    sessionLiquidityNext_asiaRunningLow,
+    sessionLiquidityNext_asiaOpeningPrice,
+    sessionLiquidityNext_asiaStartBar,
+    sessionLiquidityNext_londonRunningHigh,
+    sessionLiquidityNext_londonRunningLow,
+    sessionLiquidityNext_londonOpeningPrice,
+    sessionLiquidityNext_londonStartBar,
+    sessionLiquidityNext_newYorkRunningHigh,
+    sessionLiquidityNext_newYorkRunningLow,
+    sessionLiquidityNext_newYorkOpeningPrice,
+    sessionLiquidityNext_newYorkStartBar,
+    sessionLiquidityNext_overlapRunningHigh,
+    sessionLiquidityNext_overlapRunningLow,
+    sessionLiquidityNext_overlapOpeningPrice,
+    sessionLiquidityNext_overlapStartBar,
+    sessionLiquidityNext_nextLiquidityLevelId
+] = f_process_session_liquidity(
+    asiaRunningHigh,
+    asiaRunningLow,
+    asiaOpeningPrice,
+    asiaStartBar,
+    londonRunningHigh,
+    londonRunningLow,
+    londonOpeningPrice,
+    londonStartBar,
+    newYorkRunningHigh,
+    newYorkRunningLow,
+    newYorkOpeningPrice,
+    newYorkStartBar,
+    overlapRunningHigh,
+    overlapRunningLow,
+    overlapOpeningPrice,
+    overlapStartBar,
+    nextLiquidityLevelId
+)
+asiaRunningHigh := sessionLiquidityNext_asiaRunningHigh
+asiaRunningLow := sessionLiquidityNext_asiaRunningLow
+asiaOpeningPrice := sessionLiquidityNext_asiaOpeningPrice
+asiaStartBar := sessionLiquidityNext_asiaStartBar
+londonRunningHigh := sessionLiquidityNext_londonRunningHigh
+londonRunningLow := sessionLiquidityNext_londonRunningLow
+londonOpeningPrice := sessionLiquidityNext_londonOpeningPrice
+londonStartBar := sessionLiquidityNext_londonStartBar
+newYorkRunningHigh := sessionLiquidityNext_newYorkRunningHigh
+newYorkRunningLow := sessionLiquidityNext_newYorkRunningLow
+newYorkOpeningPrice := sessionLiquidityNext_newYorkOpeningPrice
+newYorkStartBar := sessionLiquidityNext_newYorkStartBar
+overlapRunningHigh := sessionLiquidityNext_overlapRunningHigh
+overlapRunningLow := sessionLiquidityNext_overlapRunningLow
+overlapOpeningPrice := sessionLiquidityNext_overlapOpeningPrice
+overlapStartBar := sessionLiquidityNext_overlapStartBar
+nextLiquidityLevelId := sessionLiquidityNext_nextLiquidityLevelId
 
 // Detect liquidity consumption independently from the actionable sweep-zone lifecycle.
 // High references are swept above and reclaimed below; low references are swept below
