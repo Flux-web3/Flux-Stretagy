@@ -40,6 +40,30 @@ type LiquidityLevelStore
     array<int> states
     array<int> createdBars
 
+type LtfFvgCandidateStore
+    array<int> directions
+    array<float> tops
+    array<float> bottoms
+    array<float> midpoints
+    array<int> startTimes
+    array<int> confirmedTimes
+    array<bool> mitigated
+
+type LtfProjectedFvgStore
+    array<box> boxes
+    array<int> ids
+    array<int> slots
+    array<string> timeframes
+    array<int> directions
+    array<float> tops
+    array<float> bottoms
+    array<float> midpoints
+    array<int> parentIds
+    array<int> sourceStartTimes
+    array<int> sourceConfirmedTimes
+    array<int> createdBars
+    array<int> nextId
+
 type LtfEntryScanner
     int direction
     int sweepId
@@ -580,56 +604,56 @@ f_process_ltf_fvg_candidates(array<int> sourceTimes, array<int> sourceCloseTimes
 // time-anchored projected zones. Only same-direction FVGs fully contained within
 // the selected leg interval are eligible. Candidate mitigation before parent
 // confirmation excludes the candidate.
-f_associate_ltf_fvgs(array<int> candidateDirections, array<float> candidateTops, array<float> candidateBottoms, array<float> candidateMidpoints, array<int> candidateStartTimes, array<int> candidateConfirmedTimes, array<bool> candidateMitigated, int slot, string sourceTimeframe, int parentDirection, int parentSetupId, int parentLegNumber, int legStartTime, int legEndTime, bool visible, array<box> projectedBoxes, array<int> projectedIds, array<int> projectedSlots, array<string> projectedTimeframes, array<int> projectedDirections, array<float> projectedTops, array<float> projectedBottoms, array<float> projectedMidpoints, array<int> projectedParentIds, array<int> projectedSourceStartTimes, array<int> projectedSourceConfirmedTimes, array<int> projectedCreatedBars, array<int> nextProjectedId, int maxZones, bool sendAlerts) =>
+f_associate_ltf_fvgs(LtfFvgCandidateStore candidates, int slot, string sourceTimeframe, int parentDirection, int parentSetupId, int parentLegNumber, int legStartTime, int legEndTime, bool visible, LtfProjectedFvgStore projected, int maxZones, bool sendAlerts) =>
     int createdCount = 0
-    if not na(legStartTime) and not na(legEndTime) and legEndTime > legStartTime and array.size(candidateDirections) > 0
-        for candidateIndex = 0 to array.size(candidateDirections) - 1
-            int candidateDirection = array.get(candidateDirections, candidateIndex)
-            int candidateStartTime = array.get(candidateStartTimes, candidateIndex)
-            int candidateConfirmedTime = array.get(candidateConfirmedTimes, candidateIndex)
-            bool candidateWasMitigated = array.get(candidateMitigated, candidateIndex)
+    if not na(legStartTime) and not na(legEndTime) and legEndTime > legStartTime and array.size(candidates.directions) > 0
+        for candidateIndex = 0 to array.size(candidates.directions) - 1
+            int candidateDirection = array.get(candidates.directions, candidateIndex)
+            int candidateStartTime = array.get(candidates.startTimes, candidateIndex)
+            int candidateConfirmedTime = array.get(candidates.confirmedTimes, candidateIndex)
+            bool candidateWasMitigated = array.get(candidates.mitigated, candidateIndex)
             bool fullLegContainment = candidateStartTime >= legStartTime and candidateStartTime <= candidateConfirmedTime and candidateConfirmedTime <= legEndTime
             bool alreadyAssociated = false
-            if array.size(projectedBoxes) > 0
-                for existingIndex = 0 to array.size(projectedBoxes) - 1
-                    bool sameAssociation = array.get(projectedSlots, existingIndex) == slot and array.get(projectedSourceConfirmedTimes, existingIndex) == candidateConfirmedTime and array.get(projectedParentIds, existingIndex) == parentSetupId
+            if array.size(projected.boxes) > 0
+                for existingIndex = 0 to array.size(projected.boxes) - 1
+                    bool sameAssociation = array.get(projected.slots, existingIndex) == slot and array.get(projected.sourceConfirmedTimes, existingIndex) == candidateConfirmedTime and array.get(projected.parentIds, existingIndex) == parentSetupId
                     alreadyAssociated := alreadyAssociated or sameAssociation
             bool eligible = candidateDirection == parentDirection and fullLegContainment and not candidateWasMitigated and not alreadyAssociated
             if eligible
-                int projectedId = array.get(nextProjectedId, 0)
-                array.set(nextProjectedId, 0, projectedId + 1)
-                float zoneTop = array.get(candidateTops, candidateIndex)
-                float zoneBottom = array.get(candidateBottoms, candidateIndex)
-                float zoneMidpoint = array.get(candidateMidpoints, candidateIndex)
+                int projectedId = array.get(projected.nextId, 0)
+                array.set(projected.nextId, 0, projectedId + 1)
+                float zoneTop = array.get(candidates.tops, candidateIndex)
+                float zoneBottom = array.get(candidates.bottoms, candidateIndex)
+                float zoneMidpoint = array.get(candidates.midpoints, candidateIndex)
                 color zoneColor = parentDirection == 1 ? bullColor : bearColor
                 box projectedBox = box.new(left=candidateStartTime, top=zoneTop, right=candidateConfirmedTime, bottom=zoneBottom, xloc=xloc.bar_time, extend=extend.right, bgcolor=visible ? color.new(zoneColor, 86) : color.new(zoneColor, 100), border_color=visible ? color.new(zoneColor, 22) : color.new(zoneColor, 100))
-                array.push(projectedBoxes, projectedBox)
-                array.push(projectedIds, projectedId)
-                array.push(projectedSlots, slot)
-                array.push(projectedTimeframes, sourceTimeframe)
-                array.push(projectedDirections, parentDirection)
-                array.push(projectedTops, zoneTop)
-                array.push(projectedBottoms, zoneBottom)
-                array.push(projectedMidpoints, zoneMidpoint)
-                array.push(projectedParentIds, parentSetupId)
-                array.push(projectedSourceStartTimes, candidateStartTime)
-                array.push(projectedSourceConfirmedTimes, candidateConfirmedTime)
-                array.push(projectedCreatedBars, bar_index)
-                int _velaTrimCount07 = math.max(array.size(projectedBoxes) - (maxZones), 0)
+                array.push(projected.boxes, projectedBox)
+                array.push(projected.ids, projectedId)
+                array.push(projected.slots, slot)
+                array.push(projected.timeframes, sourceTimeframe)
+                array.push(projected.directions, parentDirection)
+                array.push(projected.tops, zoneTop)
+                array.push(projected.bottoms, zoneBottom)
+                array.push(projected.midpoints, zoneMidpoint)
+                array.push(projected.parentIds, parentSetupId)
+                array.push(projected.sourceStartTimes, candidateStartTime)
+                array.push(projected.sourceConfirmedTimes, candidateConfirmedTime)
+                array.push(projected.createdBars, bar_index)
+                int _velaTrimCount07 = math.max(array.size(projected.boxes) - (maxZones), 0)
                 if _velaTrimCount07 > 0
                     for _velaTrimIndex07 = 0 to _velaTrimCount07 - 1
-                        box.delete(array.shift(projectedBoxes))
-                        array.shift(projectedIds)
-                        array.shift(projectedSlots)
-                        array.shift(projectedTimeframes)
-                        array.shift(projectedDirections)
-                        array.shift(projectedTops)
-                        array.shift(projectedBottoms)
-                        array.shift(projectedMidpoints)
-                        array.shift(projectedParentIds)
-                        array.shift(projectedSourceStartTimes)
-                        array.shift(projectedSourceConfirmedTimes)
-                        array.shift(projectedCreatedBars)
+                        box.delete(array.shift(projected.boxes))
+                        array.shift(projected.ids)
+                        array.shift(projected.slots)
+                        array.shift(projected.timeframes)
+                        array.shift(projected.directions)
+                        array.shift(projected.tops)
+                        array.shift(projected.bottoms)
+                        array.shift(projected.midpoints)
+                        array.shift(projected.parentIds)
+                        array.shift(projected.sourceStartTimes)
+                        array.shift(projected.sourceConfirmedTimes)
+                        array.shift(projected.createdBars)
                 createdCount += 1
                 if sendAlerts
                     string projectionMessage = (parentDirection == 1 ? "Bullish" : "Bearish") + " projected LTF FVG created | " + syminfo.ticker + " | slot " + str.tostring(slot) + " | source timeframe " + sourceTimeframe + " | zone #" + str.tostring(projectedId) + " | parent setup #" + str.tostring(parentSetupId) + " | parent leg " + str.tostring(parentLegNumber) + " | bounds " + str.tostring(zoneBottom, format.mintick) + "–" + str.tostring(zoneTop, format.mintick) + " | source " + str.format_time(candidateStartTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + " to " + str.format_time(candidateConfirmedTime, "yyyy-MM-dd HH:mm", syminfo.timezone) + " | analytical annotation only."
@@ -1292,6 +1316,7 @@ var array<int> ltf1ProjectionPriorTimes = na
 var array<int> ltf1ProjectionPriorCloseTimes = na
 var array<float> ltf1ProjectionPriorHighs = na
 var array<float> ltf1ProjectionPriorLows = na
+var LtfFvgCandidateStore ltf1CandidateStore = na
 var array<int> ltf1CandidateDirections = na
 var array<float> ltf1CandidateTops = na
 var array<float> ltf1CandidateBottoms = na
@@ -1305,6 +1330,7 @@ var array<int> ltf2ProjectionPriorTimes = na
 var array<int> ltf2ProjectionPriorCloseTimes = na
 var array<float> ltf2ProjectionPriorHighs = na
 var array<float> ltf2ProjectionPriorLows = na
+var LtfFvgCandidateStore ltf2CandidateStore = na
 var array<int> ltf2CandidateDirections = na
 var array<float> ltf2CandidateTops = na
 var array<float> ltf2CandidateBottoms = na
@@ -1318,6 +1344,7 @@ var array<int> ltf3ProjectionPriorTimes = na
 var array<int> ltf3ProjectionPriorCloseTimes = na
 var array<float> ltf3ProjectionPriorHighs = na
 var array<float> ltf3ProjectionPriorLows = na
+var LtfFvgCandidateStore ltf3CandidateStore = na
 var array<int> ltf3CandidateDirections = na
 var array<float> ltf3CandidateTops = na
 var array<float> ltf3CandidateBottoms = na
@@ -1459,6 +1486,7 @@ if barstate.isfirst
     ltf1CandidateStartTimes := array.new<int>()
     ltf1CandidateConfirmedTimes := array.new<int>()
     ltf1CandidateMitigated := array.new<bool>()
+    ltf1CandidateStore := LtfFvgCandidateStore.new(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated)
     ltf2ProjectionLastProcessed := array.new<int>(1, na)
     ltf2ProjectionPriorTimes := array.new<int>()
     ltf2ProjectionPriorCloseTimes := array.new<int>()
@@ -1471,6 +1499,7 @@ if barstate.isfirst
     ltf2CandidateStartTimes := array.new<int>()
     ltf2CandidateConfirmedTimes := array.new<int>()
     ltf2CandidateMitigated := array.new<bool>()
+    ltf2CandidateStore := LtfFvgCandidateStore.new(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated)
     ltf3ProjectionLastProcessed := array.new<int>(1, na)
     ltf3ProjectionPriorTimes := array.new<int>()
     ltf3ProjectionPriorCloseTimes := array.new<int>()
@@ -1483,6 +1512,7 @@ if barstate.isfirst
     ltf3CandidateStartTimes := array.new<int>()
     ltf3CandidateConfirmedTimes := array.new<int>()
     ltf3CandidateMitigated := array.new<bool>()
+    ltf3CandidateStore := LtfFvgCandidateStore.new(ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated)
     liquidityLines := array.new<line>()
     ltfTradeEntryLines := array.new<line>()
     ltfTradeStopLines := array.new<line>()
@@ -3463,6 +3493,7 @@ bool bearishSecondLegMomentumQualified = false
 bool bullishOptionBSetupConfirmed = false
 bool bearishOptionBSetupConfirmed = false
 var int nextParentSetupId = 1
+var LtfProjectedFvgStore ltfProjectedFvgStore = na
 var array<int> nextLtfProjectedZoneId = na
 var array<box> ltfProjectedFvgBoxes = na
 var array<int> ltfProjectedFvgIds = na
@@ -3521,6 +3552,7 @@ if barstate.isfirst
     ltfProjectedFvgSourceStartTimes := array.new<int>()
     ltfProjectedFvgSourceConfirmedTimes := array.new<int>()
     ltfProjectedFvgCreatedBars := array.new<int>()
+    ltfProjectedFvgStore := LtfProjectedFvgStore.new(ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId)
     nextFvgZoneId := array.new<int>(1, 1)
     firstLegFvgBoxes := array.new<box>()
     firstLegFvgIds := array.new<int>()
@@ -3875,11 +3907,11 @@ f_process_double_leg(int initial_lastBullPatternEnd, int initial_lastBullPattern
                 f_add_label(b3, v3, (showHtfRegimeDiagnostics ? bullHtfClassification : "") + (bullUseOptionB ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg"), true, false)
             int bullProjectionLegNumber = bullUseOptionB ? 2 : 1
             if trackLtf1Projection and ltf1ProjectionValid
-                f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, 1, ltf1ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+                f_associate_ltf_fvgs(ltf1CandidateStore, 1, ltf1ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf1Projection, ltfProjectedFvgStore, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             if trackLtf2Projection and ltf2ProjectionValid
-                f_associate_ltf_fvgs(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, 2, ltf2ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf2Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+                f_associate_ltf_fvgs(ltf2CandidateStore, 2, ltf2ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf2Projection, ltfProjectedFvgStore, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             if trackLtf3Projection and ltf3ProjectionValid
-                f_associate_ltf_fvgs(ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, 3, ltf3ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf3Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+                f_associate_ltf_fvgs(ltf3CandidateStore, 3, ltf3ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf3Projection, ltfProjectedFvgStore, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             int createdBullFvgs = f_scan_first_leg(b0, b1, 1, bullParentSetupId, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgParentSetupIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             doubleLegOut_firstLegBullFvgCreated := createdBullFvgs > 0
             if bullUseOptionB
@@ -3992,11 +4024,11 @@ f_process_double_leg(int initial_lastBullPatternEnd, int initial_lastBullPattern
                 f_add_label(b3, v3, (showHtfRegimeDiagnostics ? bearHtfClassification : "") + (bearUseOptionB ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg"), false, false)
             int bearProjectionLegNumber = bearUseOptionB ? 2 : 1
             if trackLtf1Projection and ltf1ProjectionValid
-                f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, 1, ltf1ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+                f_associate_ltf_fvgs(ltf1CandidateStore, 1, ltf1ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf1Projection, ltfProjectedFvgStore, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             if trackLtf2Projection and ltf2ProjectionValid
-                f_associate_ltf_fvgs(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, 2, ltf2ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf2Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+                f_associate_ltf_fvgs(ltf2CandidateStore, 2, ltf2ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf2Projection, ltfProjectedFvgStore, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             if trackLtf3Projection and ltf3ProjectionValid
-                f_associate_ltf_fvgs(ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, 3, ltf3ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf3Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+                f_associate_ltf_fvgs(ltf3CandidateStore, 3, ltf3ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf3Projection, ltfProjectedFvgStore, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
             int createdBearFvgs = f_scan_first_leg(b0, b1, -1, bearParentSetupId, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgParentSetupIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
             doubleLegOut_firstLegBearFvgCreated := createdBearFvgs > 0
             if bearUseOptionB
