@@ -62,4 +62,4 @@ jobs:
       - name: Verify installed Vela runtime versions
         run: npm ls --depth=0 pinets @luxalgo/vela-pinets @luxalgo/vela
       - name: Run canonical Pine source through PineTS and Vela PineEngine
-        run: node tests/pinets_runtime_smoke.mjs
+        run: node tests/pinets_runtime_smoke.mjs --compact-only
