@@ -243,6 +243,11 @@ class HtfRegimeContractTests(unittest.TestCase):
             self.assertIn(f"showHtf{slot}FvgZones", source)
         self.assertIn("sourceCreatedTime != previousCreatedTime", source)
         self.assertIn("updatedNextZoneId += 1", source)
+        self.assertIn("int maxActiveZones) =>", source)
+        self.assertIn("zoneVisible, maxActiveZones)", source)
+        self.assertEqual(source.count("showHtf1FvgZones, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
+        self.assertEqual(source.count("showHtf2FvgZones, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
+        self.assertEqual(source.count("showHtf3FvgZones, nextHtfFvgId, maxActiveHtfFvgZones)"), 1)
 
     def test_invalid_direction_is_rejected(self):
         with self.assertRaises(ValueError):
