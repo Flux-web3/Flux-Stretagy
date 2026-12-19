@@ -1589,6 +1589,34 @@ bool htfBiasConfigurationValid = (not enableHtfBias1 or htfBias1Higher) and (not
 
 // Remove the leading (oldest) sequence numbers below a threshold. Sequence arrays are
 // pushed in ascending order, so the stale entries are always a prefix.
+f_has_sequence_in_ranges(array<int> sequences, int firstStart, int firstEnd, int secondStart, int secondEnd) =>
+    bool found = false
+    if array.size(sequences) > 0
+        for eventIndex = 0 to array.size(sequences) - 1
+            int eventSequence = array.get(sequences, eventIndex)
+            if (eventSequence >= firstStart and eventSequence <= firstEnd) or (eventSequence >= secondStart and eventSequence <= secondEnd)
+                found := true
+    found
+
+f_has_sequence_in_range(array<int> sequences, int rangeStart, int rangeEnd) =>
+    bool found = false
+    if array.size(sequences) > 0
+        for eventIndex = 0 to array.size(sequences) - 1
+            int eventSequence = array.get(sequences, eventIndex)
+            if eventSequence >= rangeStart and eventSequence <= rangeEnd
+                found := true
+    found
+
+f_latest_sequence_within_age(array<int> sequences, int referenceSequence, int maxAge) =>
+    int latestSequence = na
+    if array.size(sequences) > 0
+        for eventIndex = 0 to array.size(sequences) - 1
+            int candidateSequence = array.get(sequences, eventIndex)
+            bool withinAge = referenceSequence >= candidateSequence and referenceSequence - candidateSequence <= maxAge
+            if candidateSequence <= referenceSequence and withinAge and (na(latestSequence) or candidateSequence > latestSequence)
+                latestSequence := candidateSequence
+    latestSequence
+
 f_evict_stale_sequences(array<int> sequences, int threshold) =>
     int staleCount = 0
     if array.size(sequences) > 0
@@ -1873,47 +1901,15 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                         int p3Sequence = array.get(scannerState.fPivotSequences, pivotCount - 1)
                         bool lowerBullSequence = p0Type == -1 and p1Type == 1 and p2Type == -1 and p3Type == 1 and p2Price > p0Price and p2Price < p1Price and p3Price > p1Price
                         bool lowerBearSequence = p0Type == 1 and p1Type == -1 and p2Type == 1 and p3Type == -1 and p2Price < p0Price and p2Price > p1Price and p3Price < p1Price
-                        bool lowerBullBosInLeg = false
-                        bool lowerBearBosInLeg = false
-                        bool lowerBullMomentumInFirstLeg = false
-                        bool lowerBearMomentumInFirstLeg = false
-                        if array.size(scannerState.fBullBosSequences) > 0
-                            for eventIndex = 0 to array.size(scannerState.fBullBosSequences) - 1
-                                int eventSequence = array.get(scannerState.fBullBosSequences, eventIndex)
-                                if (eventSequence >= p0Sequence and eventSequence <= p1Sequence) or (eventSequence >= p2Sequence and eventSequence <= p3Sequence)
-                                    lowerBullBosInLeg := true
-                        if array.size(scannerState.fBearBosSequences) > 0
-                            for eventIndex = 0 to array.size(scannerState.fBearBosSequences) - 1
-                                int eventSequence = array.get(scannerState.fBearBosSequences, eventIndex)
-                                if (eventSequence >= p0Sequence and eventSequence <= p1Sequence) or (eventSequence >= p2Sequence and eventSequence <= p3Sequence)
-                                    lowerBearBosInLeg := true
-                        if array.size(scannerState.fBullMomentumSequences) > 0
-                            for eventIndex = 0 to array.size(scannerState.fBullMomentumSequences) - 1
-                                int eventSequence = array.get(scannerState.fBullMomentumSequences, eventIndex)
-                                if eventSequence >= p0Sequence and eventSequence <= p1Sequence
-                                    lowerBullMomentumInFirstLeg := true
-                        if array.size(scannerState.fBearMomentumSequences) > 0
-                            for eventIndex = 0 to array.size(scannerState.fBearMomentumSequences) - 1
-                                int eventSequence = array.get(scannerState.fBearMomentumSequences, eventIndex)
-                                if eventSequence >= p0Sequence and eventSequence <= p1Sequence
-                                    lowerBearMomentumInFirstLeg := true
-                        int matchedBullSweepSequence = na
-                        int matchedBearSweepSequence = na
-                        if array.size(scannerState.fBullSweepSequences) > 0
-                            for sweepIndex = 0 to array.size(scannerState.fBullSweepSequences) - 1
-                                int candidateSequence = array.get(scannerState.fBullSweepSequences, sweepIndex)
-                                bool precedesBullLeg = candidateSequence <= p0Sequence
-                                bool bullSweepWithinAge = p0Sequence >= candidateSequence and p0Sequence - candidateSequence <= maxEntryTimeframeSweepAgeBars
-                                if precedesBullLeg and bullSweepWithinAge and (na(matchedBullSweepSequence) or candidateSequence > matchedBullSweepSequence)
-                                    matchedBullSweepSequence := candidateSequence
-                        if array.size(scannerState.fBearSweepSequences) > 0
-                            for sweepIndex = 0 to array.size(scannerState.fBearSweepSequences) - 1
-                                int candidateSequence = array.get(scannerState.fBearSweepSequences, sweepIndex)
-                                bool precedesBearLeg = candidateSequence <= p0Sequence
-                                bool bearSweepWithinAge = p0Sequence >= candidateSequence and p0Sequence - candidateSequence <= maxEntryTimeframeSweepAgeBars
-                                if precedesBearLeg and bearSweepWithinAge and (na(matchedBearSweepSequence) or candidateSequence > matchedBearSweepSequence)
-                                    matchedBearSweepSequence := candidateSequence
-                        bool lowerBullSweepFresh = not na(matchedBullSweepSequence)
+                        array<int> directionalBosSequences = scannerState.direction == 1 ? scannerState.fBullBosSequences : scannerState.fBearBosSequences
+                        array<int> directionalMomentumSequences = scannerState.direction == 1 ? scannerState.fBullMomentumSequences : scannerState.fBearMomentumSequences
+                        array<int> directionalSweepSequences = scannerState.direction == 1 ? scannerState.fBullSweepSequences : scannerState.fBearSweepSequences
+                        bool directionalBosInLeg = f_has_sequence_in_ranges(directionalBosSequences, p0Sequence, p1Sequence, p2Sequence, p3Sequence)
+                        bool directionalMomentumInFirstLeg = f_has_sequence_in_range(directionalMomentumSequences, p0Sequence, p1Sequence)
+                        int matchedDirectionalSweepSequence = f_latest_sequence_within_age(directionalSweepSequences, p0Sequence, maxEntryTimeframeSweepAgeBars)
+                        bool directionalSweepFresh = not na(matchedDirectionalSweepSequence)
+                        bool ltfBullReady = scannerState.direction == 1 and lowerBullSequence and directionalSweepFresh and directionalMomentumInFirstLeg and directionalBosInLeg
+                        bool ltfBearReady = scannerState.direction == -1 and lowerBearSequence and directionalSweepFresh and directionalMomentumInFirstLeg and directionalBosInLeg
                         bool lowerBearSweepFresh = not na(matchedBearSweepSequence)
                         bool ltfBullReady = scannerState.direction == 1 and lowerBullSequence and lowerBullSweepFresh and lowerBullMomentumInFirstLeg and lowerBullBosInLeg
                         bool ltfBearReady = scannerState.direction == -1 and lowerBearSequence and lowerBearSweepFresh and lowerBearMomentumInFirstLeg and lowerBearBosInLeg
