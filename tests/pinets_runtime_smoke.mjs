@@ -289,6 +289,57 @@ assert.equal(velaWarnings.length, 0, "Vela PineEngine must not emit runtime warn
 console.log(
   `PASS: Vela PineEngine executed the compact export on ${chartBars.length} synthetic ${CHART_TIMEFRAME}-minute bars; model contains ${velaModel.series.length} series, ${velaModel.boxes?.length ?? 0} boxes, ${velaModel.lines?.length ?? 0} lines and ${velaModel.labels?.length ?? 0} labels; zero runtime warnings.`,
 );
+// Small, independently loadable diagnostics help distinguish a general VELA
+// editor/runtime problem from array handling or browser-side drawing rendering.
+const diagnosticFiles = [
+  "vela_diagnostic_baseline.pine",
+  "vela_diagnostic_array.pine",
+  "vela_diagnostic_drawings.pine",
+];
+for (const file of diagnosticFiles) {
+  const source = await readFile(new URL(`../pine/${file}`, import.meta.url), "utf8");
+  const pine = new PineTS(provider, SYMBOL, CHART_TIMEFRAME, CHART_BARS);
+  const context = await pine.run(source);
+  assert.ok(context?.data?.close?.length > 0, `${file} must execute on synthetic bars`);
+  console.log(`PASS: PineTS diagnostic ${file} executed on ${context.data.close.length} bars.`);
+}
+
+// Run the drawing-only probe through the exact VELA PineEngine adapter as well.
+// Native VELA browser rendering is still required to test the chart renderer.
+const drawingProbeSource = await readFile(
+  new URL("../pine/vela_diagnostic_drawings.pine", import.meta.url),
+  "utf8",
+);
+const drawingProbePrepared = await engine.prepare(drawingProbeSource, "vela-diagnostic-drawings");
+let drawingProbeModel = null;
+let drawingProbeWarnings = [];
+await new Promise((resolve, reject) => {
+  engine.execute(
+    {
+      prepared: drawingProbePrepared,
+      market: { symbol: SYMBOL, timeframe: CHART_TIMEFRAME, symbolInfo },
+      bars: chartBars,
+      fetchSeries,
+      mode: "static",
+      historyState: "complete",
+    },
+    {
+      onModel: (model) => { drawingProbeModel = model; },
+      onWarning: (warning) => { drawingProbeWarnings.push(warning); },
+      onError: reject,
+      onDone: resolve,
+    },
+  );
+});
+assert.ok(drawingProbeModel, "VELA drawing probe must emit a model");
+assert.ok((drawingProbeModel.lines?.length ?? 0) > 0, "VELA drawing probe must emit a line");
+assert.ok((drawingProbeModel.labels?.length ?? 0) > 0, "VELA drawing probe must emit a label");
+assert.ok((drawingProbeModel.boxes?.length ?? 0) > 0, "VELA drawing probe must emit a box");
+assert.equal(drawingProbeWarnings.length, 0, "VELA drawing probe must not emit warnings");
+console.log(
+  `PASS: VELA drawing probe emitted ${drawingProbeModel.lines.length} lines, ${drawingProbeModel.labels.length} labels and ${drawingProbeModel.boxes.length} boxes with zero runtime warnings.`,
+);
+
 console.log(
   "LIMIT: This exercises the Vela PineEngine adapter in Node; native TradingView compilation and Vela browser/chart rendering remain separate release gates.",
 );
