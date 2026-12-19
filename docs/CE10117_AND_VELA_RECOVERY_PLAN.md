@@ -29,9 +29,15 @@ A library must be published before it can be imported. A personal/private indica
 
 ### First isolated library prototype
 
-A non-production prototype now exists at `pine/library_candidate_fvg_core.pine`. It wraps the canonical `f_process_ltf_fvg_candidates` function as an exported function in a Pine v6 library declaration. The function has no references to indicator-global variables and only accepts typed arrays/scalars, making it a low-coupling first extraction.
+A non-production prototype exists at `pine/library_candidate_fvg_core.pine`. It wraps the canonical `f_process_ltf_fvg_candidates` function as an exported function in a Pine v6 library declaration. The function has no references to indicator-global variables and only accepts typed arrays/scalars, making it a low-coupling first extraction.
 
-The prototype is deliberately **not imported by the production indicator**. A new regression test at `tests/test_library_candidate_parity.py` compares the entire extracted function body with the canonical function after changing only its exported name. This protects against silent logic drift while the library boundary is validated. The prototype still requires native TradingView library compilation before it can be considered usable.
+The prototype is deliberately **not imported by the production indicator**. Regression tests at `tests/test_library_candidate_parity.py` compare the extracted function body with the canonical function after changing only its exported name. This protects against silent logic drift while the library boundary is validated. The prototype still requires native TradingView library compilation before it can be considered usable.
+
+### Additional HTF library prototype
+
+A second isolated prototype now exists at `pine/library_candidate_htf_core.pine`. It moves the canonical confirmed HTF structure and regime functions into a Pine v6 library and exports their `HtfContext` and `HtfBiasResult` UDTs. These functions are called as expressions inside the existing `request.security()` calls, so their request-context and one-bar confirmation semantics must be preserved exactly when integrating them.
+
+The parity test now checks both prototypes: the LTF FVG processor plus the HTF UDT definitions and both HTF functions. This proves source-body parity in the repository; it does not prove TradingView library compilation or equivalent request-context behavior. Both prototypes remain disconnected from the production indicator.
 
 ### First extraction candidates
 
