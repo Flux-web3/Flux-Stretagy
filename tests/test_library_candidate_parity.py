@@ -20,6 +20,72 @@ def extract_top_level_function(source: str, signature_prefix: str) -> str:
     return "\n".join(lines[start:end]).rstrip()
 
 
+def transform_library_body(source: str, *, rename_queue_helper: bool = False) -> str:
+    """Apply the exact library-boundary renames to Pine code, not strings/comments."""
+    output: list[str] = []
+    for line in source.splitlines():
+        result: list[str] = []
+        index = 0
+        in_string = False
+        escaped = False
+        while index < len(line):
+            char = line[index]
+            if in_string:
+                result.append(char)
+                index += 1
+                if escaped:
+                    escaped = False
+                elif char == "\\\\":
+                    escaped = True
+                elif char == '"':
+                    in_string = False
+                continue
+            if line.startswith("//", index):
+                result.append(line[index:])
+                break
+            if char == '"':
+                in_string = True
+                result.append(char)
+                index += 1
+                continue
+            if char.isalpha() or char == "_":
+                end = index + 1
+                while end < len(line) and (line[end].isalnum() or line[end] == "_"):
+                    end += 1
+                token = line[index:end]
+                if token == "barstate" and line.startswith(".isconfirmed", end):
+                    result.append("isConfirmed")
+                    index = end + len(".isconfirmed")
+                    continue
+                if token == "f_add_label" and line.startswith("(", end):
+                    result.append(
+                        "f_library_add_label(managedLabels, maxLabels, labelSizeChoice, "
+                        "pivotColor, bullColor, bearColor, "
+                    )
+                    index = end + 1
+                    continue
+                if rename_queue_helper and token == "f_queue_mitigation_target" and line.startswith("(", end):
+                    result.append("queueMitigationTarget")
+                    index = end
+                    continue
+                previous = "".join(result[-5:])
+                if token == "bar_index" and previous.endswith("xloc."):
+                    result.append(token)
+                else:
+                    result.append({
+                        "bar_index": "currentBarIndex",
+                        "high": "sourceHigh",
+                        "low": "sourceLow",
+                        "close": "sourceClose",
+                    }.get(token, token))
+                index = end
+                continue
+            result.append(char)
+            index += 1
+        output.append("".join(result))
+    return "\\n".join(output)
+
+
 class LibraryCandidateParityTests(unittest.TestCase):
     def test_ltf_fvg_candidate_library_matches_canonical_function(self):
         canonical = (ROOT / "pine/liquidity_structure_engine.pine").read_text()
@@ -171,26 +237,8 @@ class LibraryCandidateParityTests(unittest.TestCase):
         self.assertEqual(len(expected_parameters.split(", ")), 43)
         self.assertEqual(candidate.splitlines()[0],
                          f"export processPendingMitigationTargets({expected_parameters}) =>")
-        transformed = original.splitlines()[1:]
-        expected_body = []
-        for line in transformed:
-            line = line.replace("barstate.isconfirmed", "isConfirmed")
-            line = line.replace(
-                "f_add_label(",
-                "f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, ",
-            )
-            line = line.replace("xloc.bar_index", "xloc.__PRESERVE_BAR_INDEX__")
-            import re
-            for old_name, new_name in (
-                ("bar_index", "currentBarIndex"),
-                ("high", "sourceHigh"),
-                ("low", "sourceLow"),
-                ("close", "sourceClose"),
-            ):
-                line = re.sub(rf"\b{old_name}\b", new_name, line)
-            line = line.replace("xloc.__PRESERVE_BAR_INDEX__", "xloc.bar_index")
-            expected_body.append(line)
-        self.assertEqual(candidate, candidate.splitlines()[0] + "\n" + "\n".join(expected_body))
+        expected_body = transform_library_body("\\n".join(original.splitlines()[1:]))
+        self.assertEqual(candidate, candidate.splitlines()[0] + "\\n" + expected_body)
         for required in (
             "array<int> pendingMitigationTargetIds", "array<int> mitigationPivotTypes",
             "array<box> mitigationBoxes", "array<label> managedLabels",
@@ -252,24 +300,10 @@ class LibraryCandidateParityTests(unittest.TestCase):
             candidate.splitlines()[0],
             f"export processFirstLegEntryObLifecycle({expected_parameters}) =>",
         )
-        expected_body = []
-        for line in original.splitlines()[1:]:
-            line = line.replace("barstate.isconfirmed", "isConfirmed")
-            line = line.replace("f_queue_mitigation_target(", "queueMitigationTarget(")
-            line = line.replace(
-                "f_add_label(",
-                "f_library_add_label(managedLabels, maxLabels, labelSizeChoice, pivotColor, bullColor, bearColor, ",
-            )
-            import re
-            for old_name, new_name in (
-                ("bar_index", "currentBarIndex"),
-                ("high", "sourceHigh"),
-                ("low", "sourceLow"),
-                ("close", "sourceClose"),
-            ):
-                line = re.sub(rf"\b{old_name}\b", new_name, line)
-            expected_body.append(line)
-        self.assertEqual(candidate, candidate.splitlines()[0] + "\n" + "\n".join(expected_body))
+        expected_body = transform_library_body(
+            "\\n".join(original.splitlines()[1:]), rename_queue_helper=True
+        )
+        self.assertEqual(candidate, candidate.splitlines()[0] + "\\n" + expected_body)
         self.assertEqual(candidate.count("queueMitigationTarget("), 1)
         self.assertEqual(candidate.count("f_library_add_label("), 5)
         self.assertNotIn("f_queue_mitigation_target(", candidate)
