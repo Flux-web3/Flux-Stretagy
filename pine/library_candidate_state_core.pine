@@ -71,7 +71,7 @@ f_library_size(string choice) =>
     choice == "Tiny" ? size.tiny : choice == "Normal" ? size.normal : choice == "Large" ? size.large : size.small
 
 f_library_add_label(array<label> managedLabels, int maxLabels, string labelSizeChoice, color pivotColor, color bullColor, color bearColor, int x, float y, string txt, bool isBull, bool isPivot) =>
-    label labelStyle = isBull ? label.style_label_up : label.style_label_down
+    string labelStyle = isBull ? label.style_label_up : label.style_label_down
     color labelBackground = isPivot ? color.new(pivotColor, 82) : color.new(isBull ? bullColor : bearColor, 15)
     color labelForeground = isPivot ? pivotColor : (isBull ? color.black : color.white)
     label newLabel = label.new(x, y, txt, style=labelStyle, color=labelBackground, textcolor=labelForeground, size=f_library_size(labelSizeChoice))

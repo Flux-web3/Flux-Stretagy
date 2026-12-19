@@ -256,6 +256,7 @@ class LibraryCandidateParityTests(unittest.TestCase):
             library,
         )
         helper = extract_top_level_function(library, "f_library_add_label(")
+        self.assertIn("string labelStyle =", helper)
         for expected in (
             "label.style_label_up", "label.style_label_down",
             "color.new(pivotColor, 82)",
