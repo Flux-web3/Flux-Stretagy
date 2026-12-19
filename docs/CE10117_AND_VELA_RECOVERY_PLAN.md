@@ -179,3 +179,26 @@ Static verification on the updated source:
 - No `while` loops introduced.
 - Python reference tests and static audit passed in workflow run 50433097643. The PineTS/VELA runtime stage was still in progress at the time of this documentation update.
 - Native TradingView compilation and compiled IL measurement remain open release gates.
+
+
+## Single-indicator, in-script token-reduction build 3 (2026-12-19)
+
+Build 3 applies typed storage contexts to the breaker and HTF FVG drawing helpers:
+
+- `BreakerStore` groups the 12 existing breaker lifecycle arrays. `f_store_breaker` now takes 9 parameters instead of 20; all four call sites pass the shared context.
+- `HtfFvgStore` groups the 9 existing HTF FVG arrays. `f_store_htf_fvg` now takes 11 parameters instead of 19; all three call sites pass the shared context.
+
+Both UDTs hold references to the existing arrays initialized in the original first-bar block. Box creation, ID/slot metadata, state initialization, retention/eviction order, and return values remain as before. No lifecycle processing was moved or removed.
+
+Build 3 source: 338,573 characters / 4,379 lines, compared with Build 2 at 338,808 characters / 4,350 lines. This is a further 235-character reduction; the line count increased because of explicit type fields and initializers. Parameter-count reductions are measurable, but actual compiled IL savings remain unmeasured.
+
+Static verification:
+- Canonical and TradingView sources remain byte-identical.
+- Breaker helper: 20 → 9 parameters; four call sites use `breakerStore`.
+- HTF FVG helper: 19 → 11 parameters; three call sites use `htfFvgStore`.
+- LTF projection helper remains 30 → 12 parameters with all six call sites on typed contexts.
+- Existing request and alert call counts remain 14 `request.security`, 6 `request.security_lower_tf`, 64 `alertcondition`, and 6 dynamic `alert`.
+- Lexical scan has balanced delimiters and no unterminated strings; no `while` loops introduced.
+- Compact VELA export regenerated and round-trip checked; VELA remains outside the current user-facing release focus.
+- Python reference tests and static audit passed in workflow run 50433275469; PineTS/VELA runtime stage is pending/in progress.
+- Native TradingView compile and compiled IL count remain mandatory open gates.
