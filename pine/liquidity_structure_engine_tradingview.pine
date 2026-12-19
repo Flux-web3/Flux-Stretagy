@@ -3429,343 +3429,422 @@ if oneNewPivot
             array.shift(dlBullAnchorSweepStates)
             array.shift(dlBearAnchorSweepIds)
             array.shift(dlBearAnchorSweepStates)
-int n = array.size(dlTypes)
-int t0 = n >= 4 ? array.get(dlTypes, n - 4) : na
-int t1 = n >= 4 ? array.get(dlTypes, n - 3) : na
-int t2 = n >= 4 ? array.get(dlTypes, n - 2) : na
-int t3 = n >= 4 ? array.get(dlTypes, n - 1) : na
-float v0 = n >= 4 ? array.get(dlPrices, n - 4) : na
-float v1 = n >= 4 ? array.get(dlPrices, n - 3) : na
-float v2 = n >= 4 ? array.get(dlPrices, n - 2) : na
-float v3 = n >= 4 ? array.get(dlPrices, n - 1) : na
-int b0 = n >= 4 ? array.get(dlBars, n - 4) : na
-int b1 = n >= 4 ? array.get(dlBars, n - 3) : na
-int b2 = n >= 4 ? array.get(dlBars, n - 2) : na
-int b3 = n >= 4 ? array.get(dlBars, n - 1) : na
-int firstLegMomentumFirstBar = oneNewPivot and n >= 4 ? b0 : na
-int firstLegMomentumFirstLegEndBar = oneNewPivot and n >= 4 ? b1 : na
-int firstLegMomentumSecondLegStartBar = oneNewPivot and n >= 4 ? b2 : na
-int firstLegMomentumSecondLegEndBar = oneNewPivot and n >= 4 ? b3 : na
-[bullFirstLegHasFvg, bullFirstLegHasDisplacement] = f_first_leg_momentum(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-[bearFirstLegHasFvg, bearFirstLegHasDisplacement] = f_first_leg_momentum(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-[bullEntryObOriginBar, bullEntryObTop, bullEntryObBottom] = f_find_first_leg_origin_ob(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-[bearEntryObOriginBar, bearEntryObTop, bearEntryObBottom] = f_find_first_leg_origin_ob(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-[bullSecondLegHasFvg, bullSecondLegHasDisplacement] = f_first_leg_momentum(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-[bearSecondLegHasFvg, bearSecondLegHasDisplacement] = f_first_leg_momentum(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-[bullSecondObOriginBar, bullSecondObTop, bullSecondObBottom] = f_find_first_leg_origin_ob(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-[bearSecondObOriginBar, bearSecondObTop, bearSecondObBottom] = f_find_first_leg_origin_ob(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+f_process_double_leg(int initial_lastBullPatternEnd, int initial_lastBullPatternSweepId, bool initial_bullishLiquidityAnchoredPattern, bool initial_bullishFirstLegMomentumQualified, bool initial_bullishSecondLegMomentumQualified, bool initial_bullishOptionBSetupConfirmed, bool initial_firstLegEntryObCreated, bool initial_firstLegBullFvgCreated, bool initial_secondLegBullFvgCreated, int initial_lastBearPatternEnd, int initial_lastBearPatternSweepId, bool initial_bearishLiquidityAnchoredPattern, bool initial_bearishFirstLegMomentumQualified, bool initial_bearishSecondLegMomentumQualified, bool initial_bearishOptionBSetupConfirmed, bool initial_firstLegBearFvgCreated, bool initial_secondLegBearFvgCreated, int initial_nextParentSetupId, int initial_nextFirstLegEntryObId) =>
+    int doubleLegOut_lastBullPatternEnd = initial_lastBullPatternEnd
+    int doubleLegOut_lastBullPatternSweepId = initial_lastBullPatternSweepId
+    bool doubleLegOut_bullishLiquidityAnchoredPattern = initial_bullishLiquidityAnchoredPattern
+    bool doubleLegOut_bullishFirstLegMomentumQualified = initial_bullishFirstLegMomentumQualified
+    bool doubleLegOut_bullishSecondLegMomentumQualified = initial_bullishSecondLegMomentumQualified
+    bool doubleLegOut_bullishOptionBSetupConfirmed = initial_bullishOptionBSetupConfirmed
+    bool doubleLegOut_firstLegEntryObCreated = initial_firstLegEntryObCreated
+    bool doubleLegOut_firstLegBullFvgCreated = initial_firstLegBullFvgCreated
+    bool doubleLegOut_secondLegBullFvgCreated = initial_secondLegBullFvgCreated
+    int doubleLegOut_lastBearPatternEnd = initial_lastBearPatternEnd
+    int doubleLegOut_lastBearPatternSweepId = initial_lastBearPatternSweepId
+    bool doubleLegOut_bearishLiquidityAnchoredPattern = initial_bearishLiquidityAnchoredPattern
+    bool doubleLegOut_bearishFirstLegMomentumQualified = initial_bearishFirstLegMomentumQualified
+    bool doubleLegOut_bearishSecondLegMomentumQualified = initial_bearishSecondLegMomentumQualified
+    bool doubleLegOut_bearishOptionBSetupConfirmed = initial_bearishOptionBSetupConfirmed
+    bool doubleLegOut_firstLegBearFvgCreated = initial_firstLegBearFvgCreated
+    bool doubleLegOut_secondLegBearFvgCreated = initial_secondLegBearFvgCreated
+    int doubleLegOut_nextParentSetupId = initial_nextParentSetupId
+    int doubleLegOut_nextFirstLegEntryObId = initial_nextFirstLegEntryObId
+    int n = array.size(dlTypes)
+    int t0 = n >= 4 ? array.get(dlTypes, n - 4) : na
+    int t1 = n >= 4 ? array.get(dlTypes, n - 3) : na
+    int t2 = n >= 4 ? array.get(dlTypes, n - 2) : na
+    int t3 = n >= 4 ? array.get(dlTypes, n - 1) : na
+    int b0 = n >= 4 ? array.get(dlBars, n - 4) : na
+    int b1 = n >= 4 ? array.get(dlBars, n - 3) : na
+    int b2 = n >= 4 ? array.get(dlBars, n - 2) : na
+    int b3 = n >= 4 ? array.get(dlBars, n - 1) : na
+    int firstLegMomentumFirstBar = oneNewPivot and n >= 4 ? b0 : na
+    int firstLegMomentumFirstLegEndBar = oneNewPivot and n >= 4 ? b1 : na
+    int firstLegMomentumSecondLegStartBar = oneNewPivot and n >= 4 ? b2 : na
+    int firstLegMomentumSecondLegEndBar = oneNewPivot and n >= 4 ? b3 : na
+    [bullFirstLegHasFvg, bullFirstLegHasDisplacement] = f_first_leg_momentum(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+    [bearFirstLegHasFvg, bearFirstLegHasDisplacement] = f_first_leg_momentum(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+    [bullEntryObOriginBar, bullEntryObTop, bullEntryObBottom] = f_find_first_leg_origin_ob(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+    [bearEntryObOriginBar, bearEntryObTop, bearEntryObBottom] = f_find_first_leg_origin_ob(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+    [bullSecondLegHasFvg, bullSecondLegHasDisplacement] = f_first_leg_momentum(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+    [bearSecondLegHasFvg, bearSecondLegHasDisplacement] = f_first_leg_momentum(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+    [bullSecondObOriginBar, bullSecondObTop, bullSecondObBottom] = f_find_first_leg_origin_ob(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+    [bearSecondObOriginBar, bearSecondObTop, bearSecondObBottom] = f_find_first_leg_origin_ob(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
 if oneNewPivot and n >= 4
-    float v0 = array.get(dlPrices, n - 4)
-    float v1 = array.get(dlPrices, n - 3)
-    float v2 = array.get(dlPrices, n - 2)
-    float v3 = array.get(dlPrices, n - 1)
-    bool bullishSequence = t0 == -1 and t1 == 1 and t2 == -1 and t3 == 1 and v2 > v0 and v2 < v1 and v3 > v1
-    bool bearishSequence = t0 == 1 and t1 == -1 and t2 == 1 and t3 == -1 and v2 < v0 and v2 > v1 and v3 < v1
+float v0 = array.get(dlPrices, n - 4)
+float v1 = array.get(dlPrices, n - 3)
+float v2 = array.get(dlPrices, n - 2)
+float v3 = array.get(dlPrices, n - 1)
+bool bullishSequence = t0 == -1 and t1 == 1 and t2 == -1 and t3 == 1 and v2 > v0 and v2 < v1 and v3 > v1
+bool bearishSequence = t0 == 1 and t1 == -1 and t2 == 1 and t3 == -1 and v2 < v0 and v2 > v1 and v3 < v1
 
-    // The parent pattern must begin at/after a sweep of intermediate- or
-    // long-term sell-side liquidity for bullish setups, or buy-side liquidity
-    // for bearish setups. Newest eligible raid is used; array indices are not stored.
-    // The first pivot carries the latest qualifying sweep that existed at its own bar;
-    // the ledger is independent of the capped drawing-zone store.
-    int bullishAnchorSweepId = array.get(dlBullAnchorSweepIds, n - 4)
-    int bearishAnchorSweepId = array.get(dlBearAnchorSweepIds, n - 4)
-    int bullishAnchorSweepState = array.get(dlBullAnchorSweepStates, n - 4)
-    int bearishAnchorSweepState = array.get(dlBearAnchorSweepStates, n - 4)
-    bool bullishAnchorSweepValid = not na(bullishAnchorSweepId) and bullishAnchorSweepState != 2 and bullishAnchorSweepState != 3
-    bool bearishAnchorSweepValid = not na(bearishAnchorSweepId) and bearishAnchorSweepState != 2 and bearishAnchorSweepState != 3
+// The parent pattern must begin at/after a sweep of intermediate- or
+// long-term sell-side liquidity for bullish setups, or buy-side liquidity
+// for bearish setups. Newest eligible raid is used; array indices are not stored.
+// The first pivot carries the latest qualifying sweep that existed at its own bar;
+// the ledger is independent of the capped drawing-zone store.
+int bullishAnchorSweepId = array.get(dlBullAnchorSweepIds, n - 4)
+int bearishAnchorSweepId = array.get(dlBearAnchorSweepIds, n - 4)
+int bullishAnchorSweepState = array.get(dlBullAnchorSweepStates, n - 4)
+int bearishAnchorSweepState = array.get(dlBearAnchorSweepStates, n - 4)
+bool bullishAnchorSweepValid = not na(bullishAnchorSweepId) and bullishAnchorSweepState != 2 and bullishAnchorSweepState != 3
+bool bearishAnchorSweepValid = not na(bearishAnchorSweepId) and bearishAnchorSweepState != 2 and bearishAnchorSweepState != 3
 
-    bool bullFirstLegMomentumOk = bullFirstLegHasFvg or bullFirstLegHasDisplacement
-    bool bearFirstLegMomentumOk = bearFirstLegHasFvg or bearFirstLegHasDisplacement
-    bool bullSecondLegMomentumOk = bullSecondLegHasFvg or bullSecondLegHasDisplacement
-    bool bearSecondLegMomentumOk = bearSecondLegHasFvg or bearSecondLegHasDisplacement
+bool bullFirstLegMomentumOk = bullFirstLegHasFvg or bullFirstLegHasDisplacement
+bool bearFirstLegMomentumOk = bearFirstLegHasFvg or bearFirstLegHasDisplacement
+bool bullSecondLegMomentumOk = bullSecondLegHasFvg or bullSecondLegHasDisplacement
+bool bearSecondLegMomentumOk = bearSecondLegHasFvg or bearSecondLegHasDisplacement
 
-    int firstLegEndOffset = bar_index - b1
-    int secondLegEndOffset = bar_index - b3
-    int bullBosAgeAtFirstLegEnd = firstLegEndOffset >= 0 and firstLegEndOffset <= 4999 ? barsSinceBullishParentBos[firstLegEndOffset] : na
-    int bullBosAgeAtSecondLegEnd = secondLegEndOffset >= 0 and secondLegEndOffset <= 4999 ? barsSinceBullishParentBos[secondLegEndOffset] : na
-    int bearBosAgeAtFirstLegEnd = firstLegEndOffset >= 0 and firstLegEndOffset <= 4999 ? barsSinceBearishParentBos[firstLegEndOffset] : na
-    int bearBosAgeAtSecondLegEnd = secondLegEndOffset >= 0 and secondLegEndOffset <= 4999 ? barsSinceBearishParentBos[secondLegEndOffset] : na
-    bool bullBreakInFirstLeg = not na(bullBosAgeAtFirstLegEnd) and bullBosAgeAtFirstLegEnd <= b1 - b0
-    bool bullBreakInSecondLeg = not na(bullBosAgeAtSecondLegEnd) and bullBosAgeAtSecondLegEnd <= b3 - b2
-    bool bearBreakInFirstLeg = not na(bearBosAgeAtFirstLegEnd) and bearBosAgeAtFirstLegEnd <= b1 - b0
-    bool bearBreakInSecondLeg = not na(bearBosAgeAtSecondLegEnd) and bearBosAgeAtSecondLegEnd <= b3 - b2
-    bool bullBreakInEitherLeg = bullBreakInFirstLeg or bullBreakInSecondLeg
-    bool bearBreakInEitherLeg = bearBreakInFirstLeg or bearBreakInSecondLeg
+int firstLegEndOffset = bar_index - b1
+int secondLegEndOffset = bar_index - b3
+int bullBosAgeAtFirstLegEnd = firstLegEndOffset >= 0 and firstLegEndOffset <= 4999 ? barsSinceBullishParentBos[firstLegEndOffset] : na
+int bullBosAgeAtSecondLegEnd = secondLegEndOffset >= 0 and secondLegEndOffset <= 4999 ? barsSinceBullishParentBos[secondLegEndOffset] : na
+int bearBosAgeAtFirstLegEnd = firstLegEndOffset >= 0 and firstLegEndOffset <= 4999 ? barsSinceBearishParentBos[firstLegEndOffset] : na
+int bearBosAgeAtSecondLegEnd = secondLegEndOffset >= 0 and secondLegEndOffset <= 4999 ? barsSinceBearishParentBos[secondLegEndOffset] : na
+bool bullBreakInFirstLeg = not na(bullBosAgeAtFirstLegEnd) and bullBosAgeAtFirstLegEnd <= b1 - b0
+bool bullBreakInSecondLeg = not na(bullBosAgeAtSecondLegEnd) and bullBosAgeAtSecondLegEnd <= b3 - b2
+bool bearBreakInFirstLeg = not na(bearBosAgeAtFirstLegEnd) and bearBosAgeAtFirstLegEnd <= b1 - b0
+bool bearBreakInSecondLeg = not na(bearBosAgeAtSecondLegEnd) and bearBosAgeAtSecondLegEnd <= b3 - b2
+bool bullBreakInEitherLeg = bullBreakInFirstLeg or bullBreakInSecondLeg
+bool bearBreakInEitherLeg = bearBreakInFirstLeg or bearBreakInSecondLeg
 
-    // Option A requires first-leg momentum and one BOS in either directional leg.
-    // Option B requires no first-leg momentum/BOS, then second-leg momentum+BOS.
-    // Its second-leg higher low / lower high must remain protected.
-    int bullSecondLegProtectionOffset = bar_index - b2
-    int bearSecondLegProtectionOffset = bar_index - b2
-    bool bullSecondLegProtected = bullSecondLegProtectionOffset <= maxProtectedSecondLegBars and bullSecondLegProtectionOffset <= 4997
-    bool bearSecondLegProtected = bearSecondLegProtectionOffset <= maxProtectedSecondLegBars and bearSecondLegProtectionOffset <= 4997
-    if bullSecondLegProtected
-        for protectOffset = 0 to bullSecondLegProtectionOffset
-            if low[protectOffset] < v2
-                bullSecondLegProtected := false
-    if bearSecondLegProtected
-        for protectOffset = 0 to bearSecondLegProtectionOffset
-            if high[protectOffset] > v2
-                bearSecondLegProtected := false
+// Option A requires first-leg momentum and one BOS in either directional leg.
+// Option B requires no first-leg momentum/BOS, then second-leg momentum+BOS.
+// Its second-leg higher low / lower high must remain protected.
+int bullSecondLegProtectionOffset = bar_index - b2
+int bearSecondLegProtectionOffset = bar_index - b2
+bool bullSecondLegProtected = bullSecondLegProtectionOffset <= maxProtectedSecondLegBars and bullSecondLegProtectionOffset <= 4997
+bool bearSecondLegProtected = bearSecondLegProtectionOffset <= maxProtectedSecondLegBars and bearSecondLegProtectionOffset <= 4997
+if bullSecondLegProtected
+    for protectOffset = 0 to bullSecondLegProtectionOffset
+        if low[protectOffset] < v2
+            bullSecondLegProtected := false
+if bearSecondLegProtected
+    for protectOffset = 0 to bearSecondLegProtectionOffset
+        if high[protectOffset] > v2
+            bearSecondLegProtected := false
 
-    bool optionAEnabled = setupQualificationPath != "Option B only"
-    bool optionBEnabled = setupQualificationPath != "Option A only"
-    bool bullOptionAQualified = optionAEnabled and bullishSequence and bullishAnchorSweepValid and bullFirstLegMomentumOk and not na(bullEntryObOriginBar) and bullBreakInEitherLeg
-    bool bearOptionAQualified = optionAEnabled and bearishSequence and bearishAnchorSweepValid and bearFirstLegMomentumOk and not na(bearEntryObOriginBar) and bearBreakInEitherLeg
-    bool bullOptionBQualified = optionBEnabled and bullishSequence and bullishAnchorSweepValid and not bullFirstLegMomentumOk and not bullBreakInFirstLeg and bullBreakInSecondLeg and bullSecondLegMomentumOk and not na(bullSecondObOriginBar) and bullSecondLegProtected
-    bool bearOptionBQualified = optionBEnabled and bearishSequence and bearishAnchorSweepValid and not bearFirstLegMomentumOk and not bearBreakInFirstLeg and bearBreakInSecondLeg and bearSecondLegMomentumOk and not na(bearSecondObOriginBar) and bearSecondLegProtected
-    bool bullSetupQualifiedRaw = bullOptionAQualified or bullOptionBQualified
-    bool bearSetupQualifiedRaw = bearOptionAQualified or bearOptionBQualified
-    bool htfRegimeConfigurationValid = not enableHtfRegimeFilter or htfBiasIsHigher
-    bool bullCountertrendScalp = enableHtfRegimeFilter and allowCountertrendScalps and htfStrongDirection == -1 and htfBullishReversalEvidence
-    bool bearCountertrendScalp = enableHtfRegimeFilter and allowCountertrendScalps and htfStrongDirection == 1 and htfBearishReversalEvidence
-    bool bullHtfAllowed = not enableHtfRegimeFilter or (htfBiasIsHigher and (htfStrongDirection == 0 or htfStrongDirection == 1 or bullCountertrendScalp))
-    bool bearHtfAllowed = not enableHtfRegimeFilter or (htfBiasIsHigher and (htfStrongDirection == 0 or htfStrongDirection == -1 or bearCountertrendScalp))
-    bool bullSetupQualified = bullSetupQualifiedRaw and htfRegimeConfigurationValid and bullHtfAllowed
-    bool bearSetupQualified = bearSetupQualifiedRaw and htfRegimeConfigurationValid and bearHtfAllowed
-    // Annotate otherwise-qualified parent patterns rejected by the separate HTF regime gate.
-    if enableHtfRegimeFilter and showHtfRegimeDiagnostics and bullSetupQualifiedRaw and not bullHtfAllowed
-        string bullHtfRejectReason = not htfBiasIsHigher ? "invalid HTF bias slot configuration" : not allowCountertrendScalps ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
-        f_add_label(b3, v3, "BULLISH OPTION " + (bullOptionBQualified ? "B" : "A") + " REJECTED · " + bullHtfRejectReason + " · strong HTF bias " + (htfStrongDirection == -1 ? "bearish" : "unavailable/invalid"), true, false)
-    if enableHtfRegimeFilter and showHtfRegimeDiagnostics and bearSetupQualifiedRaw and not bearHtfAllowed
-        string bearHtfRejectReason = not htfBiasIsHigher ? "invalid HTF bias slot configuration" : not allowCountertrendScalps ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
-        f_add_label(b3, v3, "BEARISH OPTION " + (bearOptionBQualified ? "B" : "A") + " REJECTED · " + bearHtfRejectReason + " · strong HTF bias " + (htfStrongDirection == 1 ? "bullish" : "unavailable/invalid"), false, false)
-    // The pattern is confirmed only when the fourth pivot itself is confirmed.
-    // A BOS must occur inside leg one or leg two, not only during the intervening retracement.
-    if bullSetupQualified and (na(lastBullPatternEnd) or b3 != lastBullPatternEnd)
-        int bullParentSetupId = nextParentSetupId
-        int bullLegStartBar = bullOptionBQualified ? b2 : b0
-        int bullLegEndBar = bullOptionBQualified ? b3 : b1
-        int bullLegStartOffset = bar_index - bullLegStartBar
-        int bullLegEndOffset = bar_index - bullLegEndBar
-        int bullLegStartTime = bullLegStartOffset >= 0 and bullLegStartOffset <= 4999 ? time[bullLegStartOffset] : na
-        int bullLegEndTime = bullLegEndOffset >= 0 and bullLegEndOffset <= 4999 ? time_close[bullLegEndOffset] : na
-        nextParentSetupId += 1
-        bool bullUseOptionB = bullOptionBQualified
-        int bullChosenObOriginBar = bullUseOptionB ? bullSecondObOriginBar : bullEntryObOriginBar
-        float bullChosenObTop = bullUseOptionB ? bullSecondObTop : bullEntryObTop
-        float bullChosenObBottom = bullUseOptionB ? bullSecondObBottom : bullEntryObBottom
-        int bullChosenObLegNumber = bullUseOptionB ? 2 : 1
-        float bullProtectedExtreme = bullUseOptionB ? v2 : na
-        [bullSupportCandidateId, bullSupportCandidatePrice, bullSupportCandidateKind] = f_find_protected_liquidity(liquidityLevelIds, liquidityLevelPrices, liquidityLevelKinds, liquidityLevelStates, 1, v2)
-        int bullSupportLevelId = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidateId : na
-        float bullSupportLevelPrice = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidatePrice : na
-        string bullSupportLevelKind = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidateKind : ""
-        lastBullPatternEnd := b3
-        if bullCountertrendScalp
-            alert("Bullish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + htfBiasTimeframesLabel + " | parent setup #" + str.tostring(bullParentSetupId) + " | Option " + (bullOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bullishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
-        lastBullPatternSweepId := bullishAnchorSweepId
-        bullishLiquidityAnchoredPattern := true
-        bullishFirstLegMomentumQualified := not bullUseOptionB
-        bullishSecondLegMomentumQualified := bullUseOptionB and bullSecondLegMomentumOk
-        bullishOptionBSetupConfirmed := bullUseOptionB
-        int bullEntryObOffset = bar_index - bullChosenObOriginBar
-        int bullObInitialState = 0
-        int bullObResolutionBar = na
-        if bullEntryObOffset > 0
-            int bullObScanOffset = math.min(bullEntryObOffset - 1, maxFirstLegEntryBlockLifeBars)
-            for obOffset = bullObScanOffset to 0
-                if bullObInitialState == 0
-                    bool bullObInvalidated = blockBreakRule == "Wick" ? low[obOffset] < bullChosenObBottom : close[obOffset] < bullChosenObBottom
-                    bool bullObTouched = low[obOffset] <= bullChosenObTop and high[obOffset] >= bullChosenObBottom
-                    if bullObInvalidated
-                        bullObInitialState := 2
-                        bullObResolutionBar := bar_index - obOffset
-                    else if bullObTouched
-                        bullObInitialState := 1
-                        bullObResolutionBar := bar_index - obOffset
-        if bullEntryObOffset > maxFirstLegEntryBlockLifeBars and bullObInitialState == 0
-            bullObInitialState := 3
-            bullObResolutionBar := bar_index
-        int bullEntryObId = nextFirstLegEntryObId
-        nextFirstLegEntryObId += 1
-        box bullEntryObBox = box.new(left=bullChosenObOriginBar, top=bullChosenObTop, right=bar_index, bottom=bullChosenObBottom, xloc=xloc.bar_index, extend=bullObInitialState == 0 ? extend.right : extend.none, bgcolor=showFirstLegEntryOrderBlocks ? color.new(bullColor, 87) : color.new(bullColor, 100), border_color=showFirstLegEntryOrderBlocks ? color.new(bullColor, 25) : color.new(bullColor, 100))
-        if bullObInitialState != 0
-            box.set_right(bullEntryObBox, bullObResolutionBar)
-        array.push(firstLegEntryObBoxes, bullEntryObBox)
-        array.push(firstLegEntryObIds, bullEntryObId)
-        array.push(firstLegEntryObParentSetupIds, bullParentSetupId)
-        array.push(firstLegEntryObParentSweepIds, bullishAnchorSweepId)
-        array.push(firstLegEntryObLegNumbers, bullChosenObLegNumber)
-        array.push(firstLegEntryObScalpOnly, bullCountertrendScalp)
-        array.push(firstLegEntryObProtectedExtremes, bullProtectedExtreme)
-        array.push(firstLegEntryObSupportLiquidityIds, bullSupportLevelId)
-        array.push(firstLegEntryObSupportConsumed, false)
-        array.push(firstLegEntryObSupportLiquidityKinds, bullSupportLevelKind)
-        array.push(firstLegEntryObSupportLiquidityPrices, bullSupportLevelPrice)
-        array.push(firstLegEntryObDirections, 1)
-        array.push(firstLegEntryObTops, bullChosenObTop)
-        array.push(firstLegEntryObBottoms, bullChosenObBottom)
-        array.push(firstLegEntryObCreatedBars, bar_index)
-        array.push(firstLegEntryObResolutionBars, bullObResolutionBar)
-        array.push(firstLegEntryObStates, bullObInitialState)
-        int _velaTrimCount28 = math.max(array.size(firstLegEntryObBoxes) - (maxFirstLegEntryBlocks), 0)
-        if _velaTrimCount28 > 0
-            for _velaTrimIndex28 = 0 to _velaTrimCount28 - 1
-                box.delete(array.shift(firstLegEntryObBoxes))
-                array.shift(firstLegEntryObIds)
-                array.shift(firstLegEntryObParentSetupIds)
-                array.shift(firstLegEntryObParentSweepIds)
-                array.shift(firstLegEntryObLegNumbers)
-                array.shift(firstLegEntryObScalpOnly)
-                array.shift(firstLegEntryObProtectedExtremes)
-                array.shift(firstLegEntryObSupportLiquidityIds)
-                array.shift(firstLegEntryObSupportConsumed)
-                array.shift(firstLegEntryObSupportLiquidityKinds)
-                array.shift(firstLegEntryObSupportLiquidityPrices)
-                array.shift(firstLegEntryObDirections)
-                array.shift(firstLegEntryObTops)
-                array.shift(firstLegEntryObBottoms)
-                array.shift(firstLegEntryObCreatedBars)
-                array.shift(firstLegEntryObResolutionBars)
-                array.shift(firstLegEntryObStates)
-        firstLegEntryObCreated := true
-        if showDoubleLegs
-            string bullEntryObLabel = bullUseOptionB ? "Bull Option B · second-leg OB #" : "Bull Option A · first-leg OB #"
-            f_add_label(bullChosenObOriginBar, bullChosenObBottom, bullEntryObLabel + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · sweep #" + str.tostring(bullishAnchorSweepId), true, false)
-            if bullUseOptionB and not na(bullSupportLevelId)
-                f_add_label(bullChosenObOriginBar, v2, "Protected HL · " + bullSupportLevelKind + " #" + str.tostring(bullSupportLevelId) + " at " + str.tostring(bullSupportLevelPrice, format.mintick), true, true)
-        if bullObInitialState == 1 and showDoubleLegs
-            f_add_label(bullObResolutionBar, bullChosenObTop, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · already retested", true, false)
-        if bullObInitialState == 2 and showDoubleLegs
-            f_add_label(bullObResolutionBar, bullChosenObBottom, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · already invalidated", true, false)
-        float firstLegRange = v1 - v0
-        float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
-        float retracePrice = v1 - firstLegRange * retracementRatio
-        if showDoubleLegs or showHtfRegimeDiagnostics
-            string bullHtfClassification = bullCountertrendScalp ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : enableHtfRegimeFilter ? (htfStrongDirection == 1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
-            f_add_label(b3, v3, (showHtfRegimeDiagnostics ? bullHtfClassification : "") + (bullUseOptionB ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg"), true, false)
-        int bullProjectionLegNumber = bullUseOptionB ? 2 : 1
-        if trackLtf1Projection and ltf1ProjectionValid
-            f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, 1, ltf1ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
-        if trackLtf2Projection and ltf2ProjectionValid
-            f_associate_ltf_fvgs(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, 2, ltf2ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf2Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
-        if trackLtf3Projection and ltf3ProjectionValid
-            f_associate_ltf_fvgs(ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, 3, ltf3ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf3Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
-        int createdBullFvgs = f_scan_first_leg(b0, b1, 1, bullParentSetupId, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgParentSetupIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
-        firstLegBullFvgCreated := createdBullFvgs > 0
-        if bullUseOptionB
-            int createdBullSecondFvgs = f_scan_first_leg(b2, b3, 1, bullParentSetupId, secondLegFvgBoxes, secondLegFvgIds, secondLegFvgParentSetupIds, nextFvgZoneId, secondLegFvgCreatedBars, secondLegFvgMidpoints, secondLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
-            secondLegBullFvgCreated := createdBullSecondFvgs > 0
-        if showFirstLegRetracement and not na(firstLegRetracement)
-            f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
-    if bearSetupQualified and (na(lastBearPatternEnd) or b3 != lastBearPatternEnd)
-        int bearParentSetupId = nextParentSetupId
-        int bearLegStartBar = bearOptionBQualified ? b2 : b0
-        int bearLegEndBar = bearOptionBQualified ? b3 : b1
-        int bearLegStartOffset = bar_index - bearLegStartBar
-        int bearLegEndOffset = bar_index - bearLegEndBar
-        int bearLegStartTime = bearLegStartOffset >= 0 and bearLegStartOffset <= 4999 ? time[bearLegStartOffset] : na
-        int bearLegEndTime = bearLegEndOffset >= 0 and bearLegEndOffset <= 4999 ? time_close[bearLegEndOffset] : na
-        nextParentSetupId += 1
-        bool bearUseOptionB = bearOptionBQualified
-        int bearChosenObOriginBar = bearUseOptionB ? bearSecondObOriginBar : bearEntryObOriginBar
-        float bearChosenObTop = bearUseOptionB ? bearSecondObTop : bearEntryObTop
-        float bearChosenObBottom = bearUseOptionB ? bearSecondObBottom : bearEntryObBottom
-        int bearChosenObLegNumber = bearUseOptionB ? 2 : 1
-        float bearProtectedExtreme = bearUseOptionB ? v2 : na
-        [bearSupportCandidateId, bearSupportCandidatePrice, bearSupportCandidateKind] = f_find_protected_liquidity(liquidityLevelIds, liquidityLevelPrices, liquidityLevelKinds, liquidityLevelStates, -1, v2)
-        int bearSupportLevelId = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidateId : na
-        float bearSupportLevelPrice = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidatePrice : na
-        string bearSupportLevelKind = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidateKind : ""
-        lastBearPatternEnd := b3
-        if bearCountertrendScalp
-            alert("Bearish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + htfBiasTimeframesLabel + " | parent setup #" + str.tostring(bearParentSetupId) + " | Option " + (bearOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bearishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
-        lastBearPatternSweepId := bearishAnchorSweepId
-        bearishLiquidityAnchoredPattern := true
-        bearishFirstLegMomentumQualified := not bearUseOptionB
-        bearishSecondLegMomentumQualified := bearUseOptionB and bearSecondLegMomentumOk
-        bearishOptionBSetupConfirmed := bearUseOptionB
-        int bearEntryObOffset = bar_index - bearChosenObOriginBar
-        int bearObInitialState = 0
-        int bearObResolutionBar = na
-        if bearEntryObOffset > 0
-            int bearObScanOffset = math.min(bearEntryObOffset - 1, maxFirstLegEntryBlockLifeBars)
-            for obOffset = bearObScanOffset to 0
-                if bearObInitialState == 0
-                    bool bearObInvalidated = blockBreakRule == "Wick" ? high[obOffset] > bearChosenObTop : close[obOffset] > bearChosenObTop
-                    bool bearObTouched = high[obOffset] >= bearChosenObBottom and low[obOffset] <= bearChosenObTop
-                    if bearObInvalidated
-                        bearObInitialState := 2
-                        bearObResolutionBar := bar_index - obOffset
-                    else if bearObTouched
-                        bearObInitialState := 1
-                        bearObResolutionBar := bar_index - obOffset
-        if bearEntryObOffset > maxFirstLegEntryBlockLifeBars and bearObInitialState == 0
-            bearObInitialState := 3
-            bearObResolutionBar := bar_index
-        int bearEntryObId = nextFirstLegEntryObId
-        nextFirstLegEntryObId += 1
-        box bearEntryObBox = box.new(left=bearChosenObOriginBar, top=bearChosenObTop, right=bar_index, bottom=bearChosenObBottom, xloc=xloc.bar_index, extend=bearObInitialState == 0 ? extend.right : extend.none, bgcolor=showFirstLegEntryOrderBlocks ? color.new(bearColor, 87) : color.new(bearColor, 100), border_color=showFirstLegEntryOrderBlocks ? color.new(bearColor, 25) : color.new(bearColor, 100))
-        if bearObInitialState != 0
-            box.set_right(bearEntryObBox, bearObResolutionBar)
-        array.push(firstLegEntryObBoxes, bearEntryObBox)
-        array.push(firstLegEntryObIds, bearEntryObId)
-        array.push(firstLegEntryObParentSetupIds, bearParentSetupId)
-        array.push(firstLegEntryObParentSweepIds, bearishAnchorSweepId)
-        array.push(firstLegEntryObLegNumbers, bearChosenObLegNumber)
-        array.push(firstLegEntryObScalpOnly, bearCountertrendScalp)
-        array.push(firstLegEntryObProtectedExtremes, bearProtectedExtreme)
-        array.push(firstLegEntryObSupportLiquidityIds, bearSupportLevelId)
-        array.push(firstLegEntryObSupportConsumed, false)
-        array.push(firstLegEntryObSupportLiquidityKinds, bearSupportLevelKind)
-        array.push(firstLegEntryObSupportLiquidityPrices, bearSupportLevelPrice)
-        array.push(firstLegEntryObDirections, -1)
-        array.push(firstLegEntryObTops, bearChosenObTop)
-        array.push(firstLegEntryObBottoms, bearChosenObBottom)
-        array.push(firstLegEntryObCreatedBars, bar_index)
-        array.push(firstLegEntryObResolutionBars, bearObResolutionBar)
-        array.push(firstLegEntryObStates, bearObInitialState)
-        int _velaTrimCount29 = math.max(array.size(firstLegEntryObBoxes) - (maxFirstLegEntryBlocks), 0)
-        if _velaTrimCount29 > 0
-            for _velaTrimIndex29 = 0 to _velaTrimCount29 - 1
-                box.delete(array.shift(firstLegEntryObBoxes))
-                array.shift(firstLegEntryObIds)
-                array.shift(firstLegEntryObParentSetupIds)
-                array.shift(firstLegEntryObParentSweepIds)
-                array.shift(firstLegEntryObLegNumbers)
-                array.shift(firstLegEntryObScalpOnly)
-                array.shift(firstLegEntryObProtectedExtremes)
-                array.shift(firstLegEntryObSupportLiquidityIds)
-                array.shift(firstLegEntryObSupportConsumed)
-                array.shift(firstLegEntryObSupportLiquidityKinds)
-                array.shift(firstLegEntryObSupportLiquidityPrices)
-                array.shift(firstLegEntryObDirections)
-                array.shift(firstLegEntryObTops)
-                array.shift(firstLegEntryObBottoms)
-                array.shift(firstLegEntryObCreatedBars)
-                array.shift(firstLegEntryObResolutionBars)
-                array.shift(firstLegEntryObStates)
-        firstLegEntryObCreated := true
-        if showDoubleLegs
-            string bearEntryObLabel = bearUseOptionB ? "Bear Option B · second-leg OB #" : "Bear Option A · first-leg OB #"
-            f_add_label(bearChosenObOriginBar, bearChosenObTop, bearEntryObLabel + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · sweep #" + str.tostring(bearishAnchorSweepId), false, false)
-            if bearUseOptionB and not na(bearSupportLevelId)
-                f_add_label(bearChosenObOriginBar, v2, "Protected LH · " + bearSupportLevelKind + " #" + str.tostring(bearSupportLevelId) + " at " + str.tostring(bearSupportLevelPrice, format.mintick), false, true)
-        if bearObInitialState == 1 and showDoubleLegs
-            f_add_label(bearObResolutionBar, bearChosenObBottom, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · already retested", false, false)
-        if bearObInitialState == 2 and showDoubleLegs
-            f_add_label(bearObResolutionBar, bearChosenObTop, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · already invalidated", false, false)
-        float firstLegRange = v0 - v1
-        float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
-        float retracePrice = v1 + firstLegRange * retracementRatio
-        if showDoubleLegs or showHtfRegimeDiagnostics
-            string bearHtfClassification = bearCountertrendScalp ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : enableHtfRegimeFilter ? (htfStrongDirection == -1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
-            f_add_label(b3, v3, (showHtfRegimeDiagnostics ? bearHtfClassification : "") + (bearUseOptionB ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg"), false, false)
-        int bearProjectionLegNumber = bearUseOptionB ? 2 : 1
-        if trackLtf1Projection and ltf1ProjectionValid
-            f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, 1, ltf1ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
-        if trackLtf2Projection and ltf2ProjectionValid
-            f_associate_ltf_fvgs(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, 2, ltf2ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf2Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
-        if trackLtf3Projection and ltf3ProjectionValid
-            f_associate_ltf_fvgs(ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, 3, ltf3ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf3Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
-        int createdBearFvgs = f_scan_first_leg(b0, b1, -1, bearParentSetupId, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgParentSetupIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
-        firstLegBearFvgCreated := createdBearFvgs > 0
-        if bearUseOptionB
-            int createdBearSecondFvgs = f_scan_first_leg(b2, b3, -1, bearParentSetupId, secondLegFvgBoxes, secondLegFvgIds, secondLegFvgParentSetupIds, nextFvgZoneId, secondLegFvgCreatedBars, secondLegFvgMidpoints, secondLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
-            secondLegBearFvgCreated := createdBearSecondFvgs > 0
-        if showFirstLegRetracement and not na(firstLegRetracement)
-            f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · LH retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", false, true)
+bool optionAEnabled = setupQualificationPath != "Option B only"
+bool optionBEnabled = setupQualificationPath != "Option A only"
+bool bullOptionAQualified = optionAEnabled and bullishSequence and bullishAnchorSweepValid and bullFirstLegMomentumOk and not na(bullEntryObOriginBar) and bullBreakInEitherLeg
+bool bearOptionAQualified = optionAEnabled and bearishSequence and bearishAnchorSweepValid and bearFirstLegMomentumOk and not na(bearEntryObOriginBar) and bearBreakInEitherLeg
+bool bullOptionBQualified = optionBEnabled and bullishSequence and bullishAnchorSweepValid and not bullFirstLegMomentumOk and not bullBreakInFirstLeg and bullBreakInSecondLeg and bullSecondLegMomentumOk and not na(bullSecondObOriginBar) and bullSecondLegProtected
+bool bearOptionBQualified = optionBEnabled and bearishSequence and bearishAnchorSweepValid and not bearFirstLegMomentumOk and not bearBreakInFirstLeg and bearBreakInSecondLeg and bearSecondLegMomentumOk and not na(bearSecondObOriginBar) and bearSecondLegProtected
+bool bullSetupQualifiedRaw = bullOptionAQualified or bullOptionBQualified
+bool bearSetupQualifiedRaw = bearOptionAQualified or bearOptionBQualified
+bool htfRegimeConfigurationValid = not enableHtfRegimeFilter or htfBiasIsHigher
+bool bullCountertrendScalp = enableHtfRegimeFilter and allowCountertrendScalps and htfStrongDirection == -1 and htfBullishReversalEvidence
+bool bearCountertrendScalp = enableHtfRegimeFilter and allowCountertrendScalps and htfStrongDirection == 1 and htfBearishReversalEvidence
+bool bullHtfAllowed = not enableHtfRegimeFilter or (htfBiasIsHigher and (htfStrongDirection == 0 or htfStrongDirection == 1 or bullCountertrendScalp))
+bool bearHtfAllowed = not enableHtfRegimeFilter or (htfBiasIsHigher and (htfStrongDirection == 0 or htfStrongDirection == -1 or bearCountertrendScalp))
+bool bullSetupQualified = bullSetupQualifiedRaw and htfRegimeConfigurationValid and bullHtfAllowed
+bool bearSetupQualified = bearSetupQualifiedRaw and htfRegimeConfigurationValid and bearHtfAllowed
+// Annotate otherwise-qualified parent patterns rejected by the separate HTF regime gate.
+if enableHtfRegimeFilter and showHtfRegimeDiagnostics and bullSetupQualifiedRaw and not bullHtfAllowed
+    string bullHtfRejectReason = not htfBiasIsHigher ? "invalid HTF bias slot configuration" : not allowCountertrendScalps ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
+    f_add_label(b3, v3, "BULLISH OPTION " + (bullOptionBQualified ? "B" : "A") + " REJECTED · " + bullHtfRejectReason + " · strong HTF bias " + (htfStrongDirection == -1 ? "bearish" : "unavailable/invalid"), true, false)
+if enableHtfRegimeFilter and showHtfRegimeDiagnostics and bearSetupQualifiedRaw and not bearHtfAllowed
+    string bearHtfRejectReason = not htfBiasIsHigher ? "invalid HTF bias slot configuration" : not allowCountertrendScalps ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
+    f_add_label(b3, v3, "BEARISH OPTION " + (bearOptionBQualified ? "B" : "A") + " REJECTED · " + bearHtfRejectReason + " · strong HTF bias " + (htfStrongDirection == 1 ? "bullish" : "unavailable/invalid"), false, false)
+// The pattern is confirmed only when the fourth pivot itself is confirmed.
+// A BOS must occur inside leg one or leg two, not only during the intervening retracement.
+if bullSetupQualified and (na(doubleLegOut_lastBullPatternEnd) or b3 != doubleLegOut_lastBullPatternEnd)
+    int bullParentSetupId = doubleLegOut_nextParentSetupId
+    int bullLegStartBar = bullOptionBQualified ? b2 : b0
+    int bullLegEndBar = bullOptionBQualified ? b3 : b1
+    int bullLegStartOffset = bar_index - bullLegStartBar
+    int bullLegEndOffset = bar_index - bullLegEndBar
+    int bullLegStartTime = bullLegStartOffset >= 0 and bullLegStartOffset <= 4999 ? time[bullLegStartOffset] : na
+    int bullLegEndTime = bullLegEndOffset >= 0 and bullLegEndOffset <= 4999 ? time_close[bullLegEndOffset] : na
+    doubleLegOut_nextParentSetupId += 1
+    bool bullUseOptionB = bullOptionBQualified
+    int bullChosenObOriginBar = bullUseOptionB ? bullSecondObOriginBar : bullEntryObOriginBar
+    float bullChosenObTop = bullUseOptionB ? bullSecondObTop : bullEntryObTop
+    float bullChosenObBottom = bullUseOptionB ? bullSecondObBottom : bullEntryObBottom
+    int bullChosenObLegNumber = bullUseOptionB ? 2 : 1
+    float bullProtectedExtreme = bullUseOptionB ? v2 : na
+    [bullSupportCandidateId, bullSupportCandidatePrice, bullSupportCandidateKind] = f_find_protected_liquidity(liquidityLevelIds, liquidityLevelPrices, liquidityLevelKinds, liquidityLevelStates, 1, v2)
+    int bullSupportLevelId = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidateId : na
+    float bullSupportLevelPrice = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidatePrice : na
+    string bullSupportLevelKind = bullUseOptionB and watchOptionBSupportLiquidity ? bullSupportCandidateKind : ""
+    doubleLegOut_lastBullPatternEnd := b3
+    if bullCountertrendScalp
+        alert("Bullish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + htfBiasTimeframesLabel + " | parent setup #" + str.tostring(bullParentSetupId) + " | Option " + (bullOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bullishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
+    doubleLegOut_lastBullPatternSweepId := bullishAnchorSweepId
+    doubleLegOut_bullishLiquidityAnchoredPattern := true
+    doubleLegOut_bullishFirstLegMomentumQualified := not bullUseOptionB
+    doubleLegOut_bullishSecondLegMomentumQualified := bullUseOptionB and bullSecondLegMomentumOk
+    doubleLegOut_bullishOptionBSetupConfirmed := bullUseOptionB
+    int bullEntryObOffset = bar_index - bullChosenObOriginBar
+    int bullObInitialState = 0
+    int bullObResolutionBar = na
+    if bullEntryObOffset > 0
+        int bullObScanOffset = math.min(bullEntryObOffset - 1, maxFirstLegEntryBlockLifeBars)
+        for obOffset = bullObScanOffset to 0
+            if bullObInitialState == 0
+                bool bullObInvalidated = blockBreakRule == "Wick" ? low[obOffset] < bullChosenObBottom : close[obOffset] < bullChosenObBottom
+                bool bullObTouched = low[obOffset] <= bullChosenObTop and high[obOffset] >= bullChosenObBottom
+                if bullObInvalidated
+                    bullObInitialState := 2
+                    bullObResolutionBar := bar_index - obOffset
+                else if bullObTouched
+                    bullObInitialState := 1
+                    bullObResolutionBar := bar_index - obOffset
+    if bullEntryObOffset > maxFirstLegEntryBlockLifeBars and bullObInitialState == 0
+        bullObInitialState := 3
+        bullObResolutionBar := bar_index
+    int bullEntryObId = doubleLegOut_nextFirstLegEntryObId
+    doubleLegOut_nextFirstLegEntryObId += 1
+    box bullEntryObBox = box.new(left=bullChosenObOriginBar, top=bullChosenObTop, right=bar_index, bottom=bullChosenObBottom, xloc=xloc.bar_index, extend=bullObInitialState == 0 ? extend.right : extend.none, bgcolor=showFirstLegEntryOrderBlocks ? color.new(bullColor, 87) : color.new(bullColor, 100), border_color=showFirstLegEntryOrderBlocks ? color.new(bullColor, 25) : color.new(bullColor, 100))
+    if bullObInitialState != 0
+        box.set_right(bullEntryObBox, bullObResolutionBar)
+    array.push(firstLegEntryObBoxes, bullEntryObBox)
+    array.push(firstLegEntryObIds, bullEntryObId)
+    array.push(firstLegEntryObParentSetupIds, bullParentSetupId)
+    array.push(firstLegEntryObParentSweepIds, bullishAnchorSweepId)
+    array.push(firstLegEntryObLegNumbers, bullChosenObLegNumber)
+    array.push(firstLegEntryObScalpOnly, bullCountertrendScalp)
+    array.push(firstLegEntryObProtectedExtremes, bullProtectedExtreme)
+    array.push(firstLegEntryObSupportLiquidityIds, bullSupportLevelId)
+    array.push(firstLegEntryObSupportConsumed, false)
+    array.push(firstLegEntryObSupportLiquidityKinds, bullSupportLevelKind)
+    array.push(firstLegEntryObSupportLiquidityPrices, bullSupportLevelPrice)
+    array.push(firstLegEntryObDirections, 1)
+    array.push(firstLegEntryObTops, bullChosenObTop)
+    array.push(firstLegEntryObBottoms, bullChosenObBottom)
+    array.push(firstLegEntryObCreatedBars, bar_index)
+    array.push(firstLegEntryObResolutionBars, bullObResolutionBar)
+    array.push(firstLegEntryObStates, bullObInitialState)
+    int _velaTrimCount28 = math.max(array.size(firstLegEntryObBoxes) - (maxFirstLegEntryBlocks), 0)
+    if _velaTrimCount28 > 0
+        for _velaTrimIndex28 = 0 to _velaTrimCount28 - 1
+            box.delete(array.shift(firstLegEntryObBoxes))
+            array.shift(firstLegEntryObIds)
+            array.shift(firstLegEntryObParentSetupIds)
+            array.shift(firstLegEntryObParentSweepIds)
+            array.shift(firstLegEntryObLegNumbers)
+            array.shift(firstLegEntryObScalpOnly)
+            array.shift(firstLegEntryObProtectedExtremes)
+            array.shift(firstLegEntryObSupportLiquidityIds)
+            array.shift(firstLegEntryObSupportConsumed)
+            array.shift(firstLegEntryObSupportLiquidityKinds)
+            array.shift(firstLegEntryObSupportLiquidityPrices)
+            array.shift(firstLegEntryObDirections)
+            array.shift(firstLegEntryObTops)
+            array.shift(firstLegEntryObBottoms)
+            array.shift(firstLegEntryObCreatedBars)
+            array.shift(firstLegEntryObResolutionBars)
+            array.shift(firstLegEntryObStates)
+    doubleLegOut_firstLegEntryObCreated := true
+    if showDoubleLegs
+        string bullEntryObLabel = bullUseOptionB ? "Bull Option B · second-leg OB #" : "Bull Option A · first-leg OB #"
+        f_add_label(bullChosenObOriginBar, bullChosenObBottom, bullEntryObLabel + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · sweep #" + str.tostring(bullishAnchorSweepId), true, false)
+        if bullUseOptionB and not na(bullSupportLevelId)
+            f_add_label(bullChosenObOriginBar, v2, "Protected HL · " + bullSupportLevelKind + " #" + str.tostring(bullSupportLevelId) + " at " + str.tostring(bullSupportLevelPrice, format.mintick), true, true)
+    if bullObInitialState == 1 and showDoubleLegs
+        f_add_label(bullObResolutionBar, bullChosenObTop, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · already retested", true, false)
+    if bullObInitialState == 2 and showDoubleLegs
+        f_add_label(bullObResolutionBar, bullChosenObBottom, (bullUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bullEntryObId) + " · setup #" + str.tostring(bullParentSetupId) + " · already invalidated", true, false)
+    float firstLegRange = v1 - v0
+    float firstLegRetracement = firstLegRange > 0 ? (v1 - v2) / firstLegRange : na
+    float retracePrice = v1 - firstLegRange * retracementRatio
+    if showDoubleLegs or showHtfRegimeDiagnostics
+        string bullHtfClassification = bullCountertrendScalp ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : enableHtfRegimeFilter ? (htfStrongDirection == 1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
+        f_add_label(b3, v3, (showHtfRegimeDiagnostics ? bullHtfClassification : "") + (bullUseOptionB ? "Bull Option B · second-leg momentum + second-leg BOS" : "Bull Option A · first-leg momentum + BOS in either leg"), true, false)
+    int bullProjectionLegNumber = bullUseOptionB ? 2 : 1
+    if trackLtf1Projection and ltf1ProjectionValid
+        f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, 1, ltf1ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+    if trackLtf2Projection and ltf2ProjectionValid
+        f_associate_ltf_fvgs(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, 2, ltf2ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf2Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+    if trackLtf3Projection and ltf3ProjectionValid
+        f_associate_ltf_fvgs(ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, 3, ltf3ProjectionTimeframe, 1, bullParentSetupId, bullProjectionLegNumber, bullLegStartTime, bullLegEndTime, showLtf3Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+    int createdBullFvgs = f_scan_first_leg(b0, b1, 1, bullParentSetupId, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgParentSetupIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+    doubleLegOut_firstLegBullFvgCreated := createdBullFvgs > 0
+    if bullUseOptionB
+        int createdBullSecondFvgs = f_scan_first_leg(b2, b3, 1, bullParentSetupId, secondLegFvgBoxes, secondLegFvgIds, secondLegFvgParentSetupIds, nextFvgZoneId, secondLegFvgCreatedBars, secondLegFvgMidpoints, secondLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+        doubleLegOut_secondLegBullFvgCreated := createdBullSecondFvgs > 0
+    if showFirstLegRetracement and not na(firstLegRetracement)
+        f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · HL retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", true, true)
+if bearSetupQualified and (na(doubleLegOut_lastBearPatternEnd) or b3 != doubleLegOut_lastBearPatternEnd)
+    int bearParentSetupId = doubleLegOut_nextParentSetupId
+    int bearLegStartBar = bearOptionBQualified ? b2 : b0
+    int bearLegEndBar = bearOptionBQualified ? b3 : b1
+    int bearLegStartOffset = bar_index - bearLegStartBar
+    int bearLegEndOffset = bar_index - bearLegEndBar
+    int bearLegStartTime = bearLegStartOffset >= 0 and bearLegStartOffset <= 4999 ? time[bearLegStartOffset] : na
+    int bearLegEndTime = bearLegEndOffset >= 0 and bearLegEndOffset <= 4999 ? time_close[bearLegEndOffset] : na
+    doubleLegOut_nextParentSetupId += 1
+    bool bearUseOptionB = bearOptionBQualified
+    int bearChosenObOriginBar = bearUseOptionB ? bearSecondObOriginBar : bearEntryObOriginBar
+    float bearChosenObTop = bearUseOptionB ? bearSecondObTop : bearEntryObTop
+    float bearChosenObBottom = bearUseOptionB ? bearSecondObBottom : bearEntryObBottom
+    int bearChosenObLegNumber = bearUseOptionB ? 2 : 1
+    float bearProtectedExtreme = bearUseOptionB ? v2 : na
+    [bearSupportCandidateId, bearSupportCandidatePrice, bearSupportCandidateKind] = f_find_protected_liquidity(liquidityLevelIds, liquidityLevelPrices, liquidityLevelKinds, liquidityLevelStates, -1, v2)
+    int bearSupportLevelId = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidateId : na
+    float bearSupportLevelPrice = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidatePrice : na
+    string bearSupportLevelKind = bearUseOptionB and watchOptionBSupportLiquidity ? bearSupportCandidateKind : ""
+    doubleLegOut_lastBearPatternEnd := b3
+    if bearCountertrendScalp
+        alert("Bearish countertrend setup accepted as SCALP-ONLY | " + syminfo.ticker + " | chart " + timeframe.period + " | bias slots " + htfBiasTimeframesLabel + " | parent setup #" + str.tostring(bearParentSetupId) + " | Option " + (bearOptionBQualified ? "B" : "A") + " | parent sweep #" + str.tostring(bearishAnchorSweepId) + " | HTF sweep → opposing BOS/CHoCH → displacement confirmed. Analytical classification only; no trade executed.", alert.freq_all)
+    doubleLegOut_lastBearPatternSweepId := bearishAnchorSweepId
+    doubleLegOut_bearishLiquidityAnchoredPattern := true
+    doubleLegOut_bearishFirstLegMomentumQualified := not bearUseOptionB
+    doubleLegOut_bearishSecondLegMomentumQualified := bearUseOptionB and bearSecondLegMomentumOk
+    doubleLegOut_bearishOptionBSetupConfirmed := bearUseOptionB
+    int bearEntryObOffset = bar_index - bearChosenObOriginBar
+    int bearObInitialState = 0
+    int bearObResolutionBar = na
+    if bearEntryObOffset > 0
+        int bearObScanOffset = math.min(bearEntryObOffset - 1, maxFirstLegEntryBlockLifeBars)
+        for obOffset = bearObScanOffset to 0
+            if bearObInitialState == 0
+                bool bearObInvalidated = blockBreakRule == "Wick" ? high[obOffset] > bearChosenObTop : close[obOffset] > bearChosenObTop
+                bool bearObTouched = high[obOffset] >= bearChosenObBottom and low[obOffset] <= bearChosenObTop
+                if bearObInvalidated
+                    bearObInitialState := 2
+                    bearObResolutionBar := bar_index - obOffset
+                else if bearObTouched
+                    bearObInitialState := 1
+                    bearObResolutionBar := bar_index - obOffset
+    if bearEntryObOffset > maxFirstLegEntryBlockLifeBars and bearObInitialState == 0
+        bearObInitialState := 3
+        bearObResolutionBar := bar_index
+    int bearEntryObId = doubleLegOut_nextFirstLegEntryObId
+    doubleLegOut_nextFirstLegEntryObId += 1
+    box bearEntryObBox = box.new(left=bearChosenObOriginBar, top=bearChosenObTop, right=bar_index, bottom=bearChosenObBottom, xloc=xloc.bar_index, extend=bearObInitialState == 0 ? extend.right : extend.none, bgcolor=showFirstLegEntryOrderBlocks ? color.new(bearColor, 87) : color.new(bearColor, 100), border_color=showFirstLegEntryOrderBlocks ? color.new(bearColor, 25) : color.new(bearColor, 100))
+    if bearObInitialState != 0
+        box.set_right(bearEntryObBox, bearObResolutionBar)
+    array.push(firstLegEntryObBoxes, bearEntryObBox)
+    array.push(firstLegEntryObIds, bearEntryObId)
+    array.push(firstLegEntryObParentSetupIds, bearParentSetupId)
+    array.push(firstLegEntryObParentSweepIds, bearishAnchorSweepId)
+    array.push(firstLegEntryObLegNumbers, bearChosenObLegNumber)
+    array.push(firstLegEntryObScalpOnly, bearCountertrendScalp)
+    array.push(firstLegEntryObProtectedExtremes, bearProtectedExtreme)
+    array.push(firstLegEntryObSupportLiquidityIds, bearSupportLevelId)
+    array.push(firstLegEntryObSupportConsumed, false)
+    array.push(firstLegEntryObSupportLiquidityKinds, bearSupportLevelKind)
+    array.push(firstLegEntryObSupportLiquidityPrices, bearSupportLevelPrice)
+    array.push(firstLegEntryObDirections, -1)
+    array.push(firstLegEntryObTops, bearChosenObTop)
+    array.push(firstLegEntryObBottoms, bearChosenObBottom)
+    array.push(firstLegEntryObCreatedBars, bar_index)
+    array.push(firstLegEntryObResolutionBars, bearObResolutionBar)
+    array.push(firstLegEntryObStates, bearObInitialState)
+    int _velaTrimCount29 = math.max(array.size(firstLegEntryObBoxes) - (maxFirstLegEntryBlocks), 0)
+    if _velaTrimCount29 > 0
+        for _velaTrimIndex29 = 0 to _velaTrimCount29 - 1
+            box.delete(array.shift(firstLegEntryObBoxes))
+            array.shift(firstLegEntryObIds)
+            array.shift(firstLegEntryObParentSetupIds)
+            array.shift(firstLegEntryObParentSweepIds)
+            array.shift(firstLegEntryObLegNumbers)
+            array.shift(firstLegEntryObScalpOnly)
+            array.shift(firstLegEntryObProtectedExtremes)
+            array.shift(firstLegEntryObSupportLiquidityIds)
+            array.shift(firstLegEntryObSupportConsumed)
+            array.shift(firstLegEntryObSupportLiquidityKinds)
+            array.shift(firstLegEntryObSupportLiquidityPrices)
+            array.shift(firstLegEntryObDirections)
+            array.shift(firstLegEntryObTops)
+            array.shift(firstLegEntryObBottoms)
+            array.shift(firstLegEntryObCreatedBars)
+            array.shift(firstLegEntryObResolutionBars)
+            array.shift(firstLegEntryObStates)
+    doubleLegOut_firstLegEntryObCreated := true
+    if showDoubleLegs
+        string bearEntryObLabel = bearUseOptionB ? "Bear Option B · second-leg OB #" : "Bear Option A · first-leg OB #"
+        f_add_label(bearChosenObOriginBar, bearChosenObTop, bearEntryObLabel + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · sweep #" + str.tostring(bearishAnchorSweepId), false, false)
+        if bearUseOptionB and not na(bearSupportLevelId)
+            f_add_label(bearChosenObOriginBar, v2, "Protected LH · " + bearSupportLevelKind + " #" + str.tostring(bearSupportLevelId) + " at " + str.tostring(bearSupportLevelPrice, format.mintick), false, true)
+    if bearObInitialState == 1 and showDoubleLegs
+        f_add_label(bearObResolutionBar, bearChosenObBottom, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · already retested", false, false)
+    if bearObInitialState == 2 and showDoubleLegs
+        f_add_label(bearObResolutionBar, bearChosenObTop, (bearUseOptionB ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(bearEntryObId) + " · setup #" + str.tostring(bearParentSetupId) + " · already invalidated", false, false)
+    float firstLegRange = v0 - v1
+    float firstLegRetracement = firstLegRange > 0 ? (v2 - v1) / firstLegRange : na
+    float retracePrice = v1 + firstLegRange * retracementRatio
+    if showDoubleLegs or showHtfRegimeDiagnostics
+        string bearHtfClassification = bearCountertrendScalp ? "COUNTERTREND SCALP-ONLY · HTF sweep + opposing BOS/CHoCH + displacement · " : enableHtfRegimeFilter ? (htfStrongDirection == -1 ? "HTF-ALIGNED CONTINUATION · " : "HTF-NEUTRAL ACCEPTANCE · ") : "HTF FILTER DISABLED · "
+        f_add_label(b3, v3, (showHtfRegimeDiagnostics ? bearHtfClassification : "") + (bearUseOptionB ? "Bear Option B · second-leg momentum + second-leg BOS" : "Bear Option A · first-leg momentum + BOS in either leg"), false, false)
+    int bearProjectionLegNumber = bearUseOptionB ? 2 : 1
+    if trackLtf1Projection and ltf1ProjectionValid
+        f_associate_ltf_fvgs(ltf1CandidateDirections, ltf1CandidateTops, ltf1CandidateBottoms, ltf1CandidateMidpoints, ltf1CandidateStartTimes, ltf1CandidateConfirmedTimes, ltf1CandidateMitigated, 1, ltf1ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf1Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+    if trackLtf2Projection and ltf2ProjectionValid
+        f_associate_ltf_fvgs(ltf2CandidateDirections, ltf2CandidateTops, ltf2CandidateBottoms, ltf2CandidateMidpoints, ltf2CandidateStartTimes, ltf2CandidateConfirmedTimes, ltf2CandidateMitigated, 2, ltf2ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf2Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+    if trackLtf3Projection and ltf3ProjectionValid
+        f_associate_ltf_fvgs(ltf3CandidateDirections, ltf3CandidateTops, ltf3CandidateBottoms, ltf3CandidateMidpoints, ltf3CandidateStartTimes, ltf3CandidateConfirmedTimes, ltf3CandidateMitigated, 3, ltf3ProjectionTimeframe, -1, bearParentSetupId, bearProjectionLegNumber, bearLegStartTime, bearLegEndTime, showLtf3Projection, ltfProjectedFvgBoxes, ltfProjectedFvgIds, ltfProjectedFvgSlots, ltfProjectedFvgTimeframes, ltfProjectedFvgDirections, ltfProjectedFvgTops, ltfProjectedFvgBottoms, ltfProjectedFvgMidpoints, ltfProjectedFvgParentSetupIds, ltfProjectedFvgSourceStartTimes, ltfProjectedFvgSourceConfirmedTimes, ltfProjectedFvgCreatedBars, nextLtfProjectedZoneId, maxActiveLtfProjectedFvgs, enableLtfProjectionAlerts)
+    int createdBearFvgs = f_scan_first_leg(b0, b1, -1, bearParentSetupId, firstLegFvgBoxes, firstLegFvgIds, firstLegFvgParentSetupIds, nextFvgZoneId, firstLegFvgCreatedBars, firstLegFvgMidpoints, firstLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+    doubleLegOut_firstLegBearFvgCreated := createdBearFvgs > 0
+    if bearUseOptionB
+        int createdBearSecondFvgs = f_scan_first_leg(b2, b3, -1, bearParentSetupId, secondLegFvgBoxes, secondLegFvgIds, secondLegFvgParentSetupIds, nextFvgZoneId, secondLegFvgCreatedBars, secondLegFvgMidpoints, secondLegFvgDirections, maxFvgZones, maxFirstLegScanBars, maxFvgAgeBars, showFirstLegFvgs)
+        doubleLegOut_secondLegBearFvgCreated := createdBearSecondFvgs > 0
+    if showFirstLegRetracement and not na(firstLegRetracement)
+        f_add_label(array.get(dlBars, n - 2), retracePrice, "First-leg " + str.tostring(retracementRatio * 100, "#") + "% · LH retrace " + str.tostring(firstLegRetracement * 100, "#.0") + "%", false, true)
+
+    [doubleLegOut_lastBullPatternEnd, doubleLegOut_lastBullPatternSweepId, doubleLegOut_bullishLiquidityAnchoredPattern, doubleLegOut_bullishFirstLegMomentumQualified, doubleLegOut_bullishSecondLegMomentumQualified, doubleLegOut_bullishOptionBSetupConfirmed, doubleLegOut_firstLegEntryObCreated, doubleLegOut_firstLegBullFvgCreated, doubleLegOut_secondLegBullFvgCreated, doubleLegOut_lastBearPatternEnd, doubleLegOut_lastBearPatternSweepId, doubleLegOut_bearishLiquidityAnchoredPattern, doubleLegOut_bearishFirstLegMomentumQualified, doubleLegOut_bearishSecondLegMomentumQualified, doubleLegOut_bearishOptionBSetupConfirmed, doubleLegOut_firstLegBearFvgCreated, doubleLegOut_secondLegBearFvgCreated, doubleLegOut_nextParentSetupId, doubleLegOut_nextFirstLegEntryObId]
+
+[
+    doubleLegNext_lastBullPatternEnd,
+    doubleLegNext_lastBullPatternSweepId,
+    doubleLegNext_bullishLiquidityAnchoredPattern,
+    doubleLegNext_bullishFirstLegMomentumQualified,
+    doubleLegNext_bullishSecondLegMomentumQualified,
+    doubleLegNext_bullishOptionBSetupConfirmed,
+    doubleLegNext_firstLegEntryObCreated,
+    doubleLegNext_firstLegBullFvgCreated,
+    doubleLegNext_secondLegBullFvgCreated,
+    doubleLegNext_lastBearPatternEnd,
+    doubleLegNext_lastBearPatternSweepId,
+    doubleLegNext_bearishLiquidityAnchoredPattern,
+    doubleLegNext_bearishFirstLegMomentumQualified,
+    doubleLegNext_bearishSecondLegMomentumQualified,
+    doubleLegNext_bearishOptionBSetupConfirmed,
+    doubleLegNext_firstLegBearFvgCreated,
+    doubleLegNext_secondLegBearFvgCreated,
+    doubleLegNext_nextParentSetupId,
+    doubleLegNext_nextFirstLegEntryObId
+] = f_process_double_leg(
+    lastBullPatternEnd,
+    lastBullPatternSweepId,
+    bullishLiquidityAnchoredPattern,
+    bullishFirstLegMomentumQualified,
+    bullishSecondLegMomentumQualified,
+    bullishOptionBSetupConfirmed,
+    firstLegEntryObCreated,
+    firstLegBullFvgCreated,
+    secondLegBullFvgCreated,
+    lastBearPatternEnd,
+    lastBearPatternSweepId,
+    bearishLiquidityAnchoredPattern,
+    bearishFirstLegMomentumQualified,
+    bearishSecondLegMomentumQualified,
+    bearishOptionBSetupConfirmed,
+    firstLegBearFvgCreated,
+    secondLegBearFvgCreated,
+    nextParentSetupId,
+    nextFirstLegEntryObId
+)
+lastBullPatternEnd := doubleLegNext_lastBullPatternEnd
+lastBullPatternSweepId := doubleLegNext_lastBullPatternSweepId
+bullishLiquidityAnchoredPattern := doubleLegNext_bullishLiquidityAnchoredPattern
+bullishFirstLegMomentumQualified := doubleLegNext_bullishFirstLegMomentumQualified
+bullishSecondLegMomentumQualified := doubleLegNext_bullishSecondLegMomentumQualified
+bullishOptionBSetupConfirmed := doubleLegNext_bullishOptionBSetupConfirmed
+firstLegEntryObCreated := doubleLegNext_firstLegEntryObCreated
+firstLegBullFvgCreated := doubleLegNext_firstLegBullFvgCreated
+secondLegBullFvgCreated := doubleLegNext_secondLegBullFvgCreated
+lastBearPatternEnd := doubleLegNext_lastBearPatternEnd
+lastBearPatternSweepId := doubleLegNext_lastBearPatternSweepId
+bearishLiquidityAnchoredPattern := doubleLegNext_bearishLiquidityAnchoredPattern
+bearishFirstLegMomentumQualified := doubleLegNext_bearishFirstLegMomentumQualified
+bearishSecondLegMomentumQualified := doubleLegNext_bearishSecondLegMomentumQualified
+bearishOptionBSetupConfirmed := doubleLegNext_bearishOptionBSetupConfirmed
+firstLegBearFvgCreated := doubleLegNext_firstLegBearFvgCreated
+secondLegBearFvgCreated := doubleLegNext_secondLegBearFvgCreated
+nextParentSetupId := doubleLegNext_nextParentSetupId
+nextFirstLegEntryObId := doubleLegNext_nextFirstLegEntryObId
 
 // First-leg origin order blocks remain active until a price return, far-boundary
 // invalidation or expiry. The source sweep ID is retained independently.
