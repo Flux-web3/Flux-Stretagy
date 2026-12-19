@@ -152,3 +152,30 @@ Validation available in this build:
 - No `while` loops introduced.
 - GitHub Actions returned no workflow run for the new head at the time of this update; automated CI is therefore **not yet verified**.
 - Native TradingView compilation, compiled IL count, historical behavior parity, and live chart rendering remain open release gates.
+
+
+## Single-indicator, in-script token-reduction build 2 (2026-12-19)
+
+Build 2 applies the same typed-context pattern to LTF FVG projection association without changing the indicator into multiple scripts or using imports.
+
+Two context UDTs now group references to the existing arrays:
+- `LtfFvgCandidateStore`: seven arrays for each of the three independent LTF candidate ledgers.
+- `LtfProjectedFvgStore`: thirteen shared arrays for projected-zone identity, geometry, lifecycle metadata, and next-ID state.
+
+The `f_associate_ltf_fvgs` helper now accepts 12 parameters instead of 30. All six production call sites (three LTF slots × bullish/bearish parent directions) pass the appropriate slot-specific candidate context and the shared projected-zone context. The helper's eligibility checks, duplicate-association identity (slot + source confirmation time + parent setup ID), box creation, retention/eviction order, alert payload, and return count remain unchanged. Existing arrays remain the same array objects; the UDTs hold references to them.
+
+The experimental projection-library prototype and structural tests were updated to match the new canonical helper signature. The library remains a non-production artifact; the indicator does not import it.
+
+Build 2 source: 338,808 characters / 4,350 lines. Build 1 source: 340,317 characters / 4,318 lines. This is a further 1,509-character reduction. The line count increased because UDT fields and initializers are explicit. These character counts do not establish compiled IL savings.
+
+Static verification on the updated source:
+- Canonical and TradingView source files are byte-identical.
+- LTF association helper: 30 parameters reduced to 12; six call sites use contexts.
+- No old candidate/projected array parameter names remain in the helper body.
+- All three candidate contexts and the shared projection context are initialized from the original arrays.
+- Lexical scan: balanced delimiters, no unterminated strings, no structural lexical errors.
+- Existing request call counts unchanged: 14 `request.security` and 6 `request.security_lower_tf`.
+- Existing alert counts unchanged: 64 `alertcondition` and 6 dynamic `alert` calls.
+- No `while` loops introduced.
+- Python reference tests and static audit passed in workflow run 50433097643. The PineTS/VELA runtime stage was still in progress at the time of this documentation update.
+- Native TradingView compilation and compiled IL measurement remain open release gates.
