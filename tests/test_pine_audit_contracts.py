@@ -389,5 +389,30 @@ class SourceContractTests(unittest.TestCase):
         self.assertIsNone(re.search(r"\bfor\b[^\n]*\bby\s*-", self.source))
 
 
+    def test_inline_input_rows_only_title_first_input(self):
+        rows = {}
+        for line_number, line in enumerate(self.source.splitlines(), start=1):
+            if "inline" not in line or "input." not in line:
+                continue
+            group_match = re.search(r'\bgroup\s*=\s*([A-Za-z_]\w*|"[^"]+")', line)
+            inline_match = re.search(r'\binline\s*=\s*"([^"]+)"', line)
+            title_match = re.search(r'\binput\.\w+\s*\([^,]*,\s*"([^"]*)"', line)
+            if not (group_match and inline_match and title_match):
+                continue
+            key = (group_match.group(1), inline_match.group(1))
+            rows.setdefault(key, []).append((line_number, title_match.group(1)))
+
+        self.assertGreater(len(rows), 0, "The source must contain inline input rows")
+        for key, inputs in rows.items():
+            with self.subTest(group=key[0], inline=key[1]):
+                self.assertTrue(inputs[0][1], f"First input title must be non-empty: {inputs[0]}")
+                for line_number, title in inputs[1:]:
+                    self.assertEqual(
+                        title,
+                        "",
+                        f"Only the first input on inline row {key} may have a title (line {line_number})",
+                    )
+
+
 if __name__ == "__main__":
     unittest.main()
