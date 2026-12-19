@@ -1138,12 +1138,12 @@ int equalLiquidityTicks = input.int(10, "Equal-pool tick tolerance", minval=1, m
 int equalLiquidityLookbackBars = input.int(500, "Equal-pool pivot lookback bars", minval=20, maxval=5000, group=G7)
 int effectiveMitigationPivotHistory = math.max(maxMitigationPivotHistory, math.max(equalLiquidityLookbackBars, maxMitigationOriginScanBars))
 bool enableCustomLiquidity1 = input.bool(false, "Enable custom reference 1", group=G7, inline="c1")
-float customLiquidityPrice1 = input.price(0.0, "Price 1", group=G7, inline="c1")
+float customLiquidityPrice1 = input.price(0.0, "", group=G7, inline="c1")
 string customLiquidityDirection1 = input.string("Low", "Custom 1 direction", options=["High", "Low", "Open"], group=G7)
 string customLiquidityClass1 = input.string("Context only", "Custom 1 term class", options=["Context only", "Intermediate", "Long-term"], group=G7)
 string customLiquidityName1 = input.string("Custom 1", "Custom 1 label", group=G7)
 bool enableCustomLiquidity2 = input.bool(false, "Enable custom reference 2", group=G7, inline="c2")
-float customLiquidityPrice2 = input.price(0.0, "Price 2", group=G7, inline="c2")
+float customLiquidityPrice2 = input.price(0.0, "", group=G7, inline="c2")
 string customLiquidityDirection2 = input.string("High", "Custom 2 direction", options=["High", "Low", "Open"], group=G7)
 string customLiquidityClass2 = input.string("Context only", "Custom 2 term class", options=["Context only", "Intermediate", "Long-term"], group=G7)
 string customLiquidityName2 = input.string("Custom 2", "Custom 2 label", group=G7)
@@ -3508,13 +3508,13 @@ if oneNewPivot
         bool bearOptionBQualified = optionBEnabled and bearishSequence and bearishAnchorSweepValid and not bearFirstLegMomentumOk and not bearBreakInFirstLeg and bearBreakInSecondLeg and bearSecondLegMomentumOk and not na(bearSecondObOriginBar) and bearSecondLegProtected
         bool bullSetupQualifiedRaw = bullOptionAQualified or bullOptionBQualified
         bool bearSetupQualifiedRaw = bearOptionAQualified or bearOptionBQualified
-        bool htfBiasConfigurationValid = not enableHtfRegimeFilter or htfBiasIsHigher
+        bool htfRegimeConfigurationValid = not enableHtfRegimeFilter or htfBiasIsHigher
         bool bullCountertrendScalp = enableHtfRegimeFilter and allowCountertrendScalps and htfStrongDirection == -1 and htfBullishReversalEvidence
         bool bearCountertrendScalp = enableHtfRegimeFilter and allowCountertrendScalps and htfStrongDirection == 1 and htfBearishReversalEvidence
         bool bullHtfAllowed = not enableHtfRegimeFilter or (htfBiasIsHigher and (htfStrongDirection == 0 or htfStrongDirection == 1 or bullCountertrendScalp))
         bool bearHtfAllowed = not enableHtfRegimeFilter or (htfBiasIsHigher and (htfStrongDirection == 0 or htfStrongDirection == -1 or bearCountertrendScalp))
-        bool bullSetupQualified = bullSetupQualifiedRaw and htfBiasConfigurationValid and bullHtfAllowed
-        bool bearSetupQualified = bearSetupQualifiedRaw and htfBiasConfigurationValid and bearHtfAllowed
+        bool bullSetupQualified = bullSetupQualifiedRaw and htfRegimeConfigurationValid and bullHtfAllowed
+        bool bearSetupQualified = bearSetupQualifiedRaw and htfRegimeConfigurationValid and bearHtfAllowed
         // Annotate otherwise-qualified parent patterns rejected by the separate HTF regime gate.
         if enableHtfRegimeFilter and showHtfRegimeDiagnostics and bullSetupQualifiedRaw and not bullHtfAllowed
             string bullHtfRejectReason = not htfBiasIsHigher ? "invalid HTF bias slot configuration" : not allowCountertrendScalps ? "countertrend scalp permission disabled" : "missing ordered HTF sweep → opposing BOS/CHoCH → displacement"
