@@ -1609,6 +1609,28 @@ f_evict_stale_sequences(array<int> sequences, int threshold) =>
             array.shift(sequences)
     staleCount
 
+f_evict_stale_fvg_candidates(array<int> sequences, array<float> tops, array<float> bottoms, int threshold) =>
+    int staleCount = f_evict_stale_sequences(sequences, threshold)
+    if staleCount > 0
+        for staleIndex = 0 to staleCount - 1
+            array.shift(tops)
+            array.shift(bottoms)
+    staleCount
+
+f_retire_entry_fvg_candidates(int direction, int currentSequence, float currentLow, float currentHigh, array<int> sequences, array<float> tops, array<float> bottoms) =>
+    int retiredCount = 0
+    if array.size(sequences) > 0
+        for candidateIndex = array.size(sequences) - 1 to 0
+            int candidateSequence = array.get(sequences, candidateIndex)
+            float candidateEntryBoundary = direction == 1 ? array.get(tops, candidateIndex) : array.get(bottoms, candidateIndex)
+            bool entryBoundaryTouched = currentSequence > candidateSequence and (direction == 1 ? currentLow <= candidateEntryBoundary : currentHigh >= candidateEntryBoundary)
+            if entryBoundaryTouched
+                array.remove(sequences, candidateIndex)
+                array.remove(tops, candidateIndex)
+                array.remove(bottoms, candidateIndex)
+                retiredCount += 1
+    retiredCount
+
 f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string scannerTimeframe, int scannerSlot, array<int> scannerTimes, array<float> scannerOpens, array<float> scannerHighs, array<float> scannerLows, array<float> scannerCloses, array<float> scannerAtrs) =>
     if barstate.isconfirmed and scannerValid and array.size(scannerTimes) > 0
         // Stop scanning if the parent entry block was invalidated or expired.
@@ -1713,16 +1735,8 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                     f_evict_stale_sequences(scannerState.fBearBosSequences, oldestEligiblePatternSequence)
                     f_evict_stale_sequences(scannerState.fBullMomentumSequences, oldestEligiblePatternSequence)
                     f_evict_stale_sequences(scannerState.fBearMomentumSequences, oldestEligiblePatternSequence)
-                    int staleBullFvgs = f_evict_stale_sequences(scannerState.fBullFvgSequences, oldestEligiblePatternSequence)
-                    if staleBullFvgs > 0
-                        for staleFvgIndex = 0 to staleBullFvgs - 1
-                            array.shift(scannerState.fBullFvgTops)
-                            array.shift(scannerState.fBullFvgBottoms)
-                    int staleBearFvgs = f_evict_stale_sequences(scannerState.fBearFvgSequences, oldestEligiblePatternSequence)
-                    if staleBearFvgs > 0
-                        for staleFvgIndex = 0 to staleBearFvgs - 1
-                            array.shift(scannerState.fBearFvgTops)
-                            array.shift(scannerState.fBearFvgBottoms)
+                    f_evict_stale_fvg_candidates(scannerState.fBullFvgSequences, scannerState.fBullFvgTops, scannerState.fBullFvgBottoms, oldestEligiblePatternSequence)
+                    f_evict_stale_fvg_candidates(scannerState.fBearFvgSequences, scannerState.fBearFvgTops, scannerState.fBearFvgBottoms, oldestEligiblePatternSequence)
     
                     array.push(scannerState.fRecentHighs, intrabarHigh)
                     array.push(scannerState.fRecentLows, intrabarLow)
@@ -1755,28 +1769,9 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                     if lowerBearSweep
                         scannerState.fLastPivotHighSwept := true
                         array.push(scannerState.fBearSweepSequences, scannerState.fSequence)
-                    // Retire stale entry-side FVG boundaries before evaluating a new pattern.
-                    // A bullish candidate is consumed when a later source candle first touches
-                    // its upper boundary; a bearish candidate is consumed at its lower boundary.
-                    // Remove all three parallel fields together, newest-first, to preserve indices.
-                    if array.size(scannerState.fBullFvgSequences) > 0
-                        for bullishFvgIndex = array.size(scannerState.fBullFvgSequences) - 1 to 0
-                            int bullishCandidateSequence = array.get(scannerState.fBullFvgSequences, bullishFvgIndex)
-                            float bullishCandidateEntryBoundary = array.get(scannerState.fBullFvgTops, bullishFvgIndex)
-                            bool bullishEntryBoundaryTouched = scannerState.fSequence > bullishCandidateSequence and intrabarLow <= bullishCandidateEntryBoundary
-                            if bullishEntryBoundaryTouched
-                                array.remove(scannerState.fBullFvgSequences, bullishFvgIndex)
-                                array.remove(scannerState.fBullFvgTops, bullishFvgIndex)
-                                array.remove(scannerState.fBullFvgBottoms, bullishFvgIndex)
-                    if array.size(scannerState.fBearFvgSequences) > 0
-                        for bearishFvgIndex = array.size(scannerState.fBearFvgSequences) - 1 to 0
-                            int bearishCandidateSequence = array.get(scannerState.fBearFvgSequences, bearishFvgIndex)
-                            float bearishCandidateEntryBoundary = array.get(scannerState.fBearFvgBottoms, bearishFvgIndex)
-                            bool bearishEntryBoundaryTouched = scannerState.fSequence > bearishCandidateSequence and intrabarHigh >= bearishCandidateEntryBoundary
-                            if bearishEntryBoundaryTouched
-                                array.remove(scannerState.fBearFvgSequences, bearishFvgIndex)
-                                array.remove(scannerState.fBearFvgTops, bearishFvgIndex)
-                                array.remove(scannerState.fBearFvgBottoms, bearishFvgIndex)
+                    // Retire entry-side FVG candidates at their direction-specific boundary.
+                    f_retire_entry_fvg_candidates(1, scannerState.fSequence, intrabarLow, intrabarHigh, scannerState.fBullFvgSequences, scannerState.fBullFvgTops, scannerState.fBullFvgBottoms)
+                    f_retire_entry_fvg_candidates(-1, scannerState.fSequence, intrabarLow, intrabarHigh, scannerState.fBearFvgSequences, scannerState.fBearFvgTops, scannerState.fBearFvgBottoms)
     
                     // First-leg LTF momentum can be a directional FVG or displacement.
                     float intrabarBody = math.abs(intrabarClose - intrabarOpen)
