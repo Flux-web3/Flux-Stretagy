@@ -138,12 +138,27 @@ class LibraryCandidateParityTests(unittest.TestCase):
         )
         self.assertEqual(candidate, expected)
 
+    def test_state_library_candidate_matches_canonical_helpers(self):
+        canonical = (ROOT / "pine/liquidity_structure_engine.pine").read_text()
+        library = (ROOT / "pine/library_candidate_state_core.pine").read_text()
+        for original_name, candidate_name in (
+            ("f_queue_mitigation_target(", "export queueMitigationTarget("),
+            ("f_session_containment(", "export sessionContainment("),
+            ("f_evict_stale_sequences(", "export evictStaleSequences("),
+            ("f_find_protected_liquidity(", "export findProtectedLiquidity("),
+        ):
+            original = extract_top_level_function(canonical, original_name)
+            expected = original.replace(original_name, candidate_name, 1)
+            candidate = extract_top_level_function(library, candidate_name)
+            self.assertEqual(candidate, expected, candidate_name)
+
     def test_library_candidates_are_pine_v6_libraries(self):
         candidates = (
             ("pine/library_candidate_fvg_core.pine", "LiquidityFvgCore"),
             ("pine/library_candidate_htf_core.pine", "LiquidityHtfCore"),
             ("pine/library_candidate_entry_core.pine", "LiquidityEntryCore"),
             ("pine/library_candidate_projection_core.pine", "LiquidityProjectionCore"),
+            ("pine/library_candidate_state_core.pine", "LiquidityStateCore"),
         )
         for path, title in candidates:
             with self.subTest(path=path):
