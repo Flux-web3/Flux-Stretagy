@@ -4016,78 +4016,109 @@ nextFirstLegEntryObId := doubleLegNext_nextFirstLegEntryObId
 
 // First-leg origin order blocks remain active until a price return, far-boundary
 // invalidation or expiry. The source sweep ID is retained independently.
-if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
-    for entryObIndex = array.size(firstLegEntryObBoxes) - 1 to 0
-        int entryObState = array.get(firstLegEntryObStates, entryObIndex)
-        int entryObId = array.get(firstLegEntryObIds, entryObIndex)
-        int entryObLegNumber = array.get(firstLegEntryObLegNumbers, entryObIndex)
-        float entryObProtectedExtreme = array.get(firstLegEntryObProtectedExtremes, entryObIndex)
-        int entryObSupportLiquidityId = array.get(firstLegEntryObSupportLiquidityIds, entryObIndex)
-        bool entryObSupportAlreadyConsumed = array.get(firstLegEntryObSupportConsumed, entryObIndex)
-        string entryObSupportLiquidityKind = array.get(firstLegEntryObSupportLiquidityKinds, entryObIndex)
-        float entryObSupportLiquidityPrice = array.get(firstLegEntryObSupportLiquidityPrices, entryObIndex)
-        int entryObSweepId = array.get(firstLegEntryObParentSweepIds, entryObIndex)
-        int entryObParentSetupId = array.get(firstLegEntryObParentSetupIds, entryObIndex)
-        int entryObDirection = array.get(firstLegEntryObDirections, entryObIndex)
-        int entryObCreatedBar = array.get(firstLegEntryObCreatedBars, entryObIndex)
-        int entryObResolutionBar = array.get(firstLegEntryObResolutionBars, entryObIndex)
-        float entryObTop = array.get(firstLegEntryObTops, entryObIndex)
-        float entryObBottom = array.get(firstLegEntryObBottoms, entryObIndex)
-        if entryObState == 0 and bar_index > entryObCreatedBar
-            bool supportReferenceConsumed = false
-            if entryObLegNumber == 2 and not entryObSupportAlreadyConsumed and not na(entryObSupportLiquidityId) and array.size(liquidityLevelIds) > 0
-                for liquidityIndex = 0 to array.size(liquidityLevelIds) - 1
-                    if array.get(liquidityLevelIds, liquidityIndex) == entryObSupportLiquidityId and array.get(liquidityLevelStates, liquidityIndex) != 0
-                        supportReferenceConsumed := true
-            if supportReferenceConsumed
-                array.set(firstLegEntryObSupportConsumed, entryObIndex, true)
-                optionBSupportLiquidityTaken := true
-                if showDoubleLegs
-                    f_add_label(bar_index, entryObSupportLiquidityPrice, "Option B watched liquidity taken · " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " · setup #" + str.tostring(entryObParentSetupId), entryObDirection == 1, false)
-            bool entryObExpired = bar_index - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
-            bool optionBProtectedBroken = entryObLegNumber == 2 and not na(entryObProtectedExtreme) and (entryObDirection == 1 ? low < entryObProtectedExtreme : high > entryObProtectedExtreme)
-            bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? low < entryObBottom : close < entryObBottom) : (blockBreakRule == "Wick" ? high > entryObTop : close > entryObTop)
-            bool entryObTouched = low <= entryObTop and high >= entryObBottom
-            if entryObExpired
-                // After its configured lifetime the block is no longer eligible for a late retest or invalidation event.
-                array.set(firstLegEntryObStates, entryObIndex, 3)
-                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
-                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
-                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
-                firstLegEntryObExpired := true
-                if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · expired without a timely retest · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
-            else if optionBProtectedBroken
-                array.set(firstLegEntryObStates, entryObIndex, 2)
-                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
-                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
-                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
-                firstLegEntryObInvalidated := true
-                optionBProtectedExtremeBroken := true
-                if showDoubleLegs
-                    string protectedKind = entryObDirection == 1 ? "protected higher low" : "protected lower high"
-                    string supportContext = not na(entryObSupportLiquidityId) ? " · watched " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " at " + str.tostring(entryObSupportLiquidityPrice, format.mintick) : " · no nearby open/overlap reference"
-                    f_add_label(bar_index, entryObProtectedExtreme, "Option B invalidated · " + protectedKind + " broken · OB #" + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + supportContext, entryObDirection == 1, false)
-            else if entryObInvalidated
-                array.set(firstLegEntryObStates, entryObIndex, 2)
-                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
-                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
-                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
-                firstLegEntryObInvalidated := true
-                if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · invalidated · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
-            else if entryObTouched
-                array.set(firstLegEntryObStates, entryObIndex, 1)
-                array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
-                box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
-                box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
-                firstLegEntryObRetested := true
-                bool entryObQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, entryObId, "Entry OB", entryObParentSetupId, entryObCreatedBar, bar_index, -entryObDirection, maxPendingMitigationTargets)
-                mitigationPendingOverflow := mitigationPendingOverflow or entryObQueueOverflow
-                if showDoubleLegs
-                    f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+f_process_first_leg_entry_ob_lifecycle(bool initial_optionBSupportLiquidityTaken, bool initial_firstLegEntryObExpired, bool initial_firstLegEntryObInvalidated, bool initial_optionBProtectedExtremeBroken, bool initial_firstLegEntryObRetested, bool initial_mitigationPendingOverflow) =>
+    bool entryObLifecycleOut_optionBSupportLiquidityTaken = initial_optionBSupportLiquidityTaken
+    bool entryObLifecycleOut_firstLegEntryObExpired = initial_firstLegEntryObExpired
+    bool entryObLifecycleOut_firstLegEntryObInvalidated = initial_firstLegEntryObInvalidated
+    bool entryObLifecycleOut_optionBProtectedExtremeBroken = initial_optionBProtectedExtremeBroken
+    bool entryObLifecycleOut_firstLegEntryObRetested = initial_firstLegEntryObRetested
+    bool entryObLifecycleOut_mitigationPendingOverflow = initial_mitigationPendingOverflow
+    if barstate.isconfirmed and array.size(firstLegEntryObBoxes) > 0
+        for entryObIndex = array.size(firstLegEntryObBoxes) - 1 to 0
+            int entryObState = array.get(firstLegEntryObStates, entryObIndex)
+            int entryObId = array.get(firstLegEntryObIds, entryObIndex)
+            int entryObLegNumber = array.get(firstLegEntryObLegNumbers, entryObIndex)
+            float entryObProtectedExtreme = array.get(firstLegEntryObProtectedExtremes, entryObIndex)
+            int entryObSupportLiquidityId = array.get(firstLegEntryObSupportLiquidityIds, entryObIndex)
+            bool entryObSupportAlreadyConsumed = array.get(firstLegEntryObSupportConsumed, entryObIndex)
+            string entryObSupportLiquidityKind = array.get(firstLegEntryObSupportLiquidityKinds, entryObIndex)
+            float entryObSupportLiquidityPrice = array.get(firstLegEntryObSupportLiquidityPrices, entryObIndex)
+            int entryObSweepId = array.get(firstLegEntryObParentSweepIds, entryObIndex)
+            int entryObParentSetupId = array.get(firstLegEntryObParentSetupIds, entryObIndex)
+            int entryObDirection = array.get(firstLegEntryObDirections, entryObIndex)
+            int entryObCreatedBar = array.get(firstLegEntryObCreatedBars, entryObIndex)
+            int entryObResolutionBar = array.get(firstLegEntryObResolutionBars, entryObIndex)
+            float entryObTop = array.get(firstLegEntryObTops, entryObIndex)
+            float entryObBottom = array.get(firstLegEntryObBottoms, entryObIndex)
+            if entryObState == 0 and bar_index > entryObCreatedBar
+                bool supportReferenceConsumed = false
+                if entryObLegNumber == 2 and not entryObSupportAlreadyConsumed and not na(entryObSupportLiquidityId) and array.size(liquidityLevelIds) > 0
+                    for liquidityIndex = 0 to array.size(liquidityLevelIds) - 1
+                        if array.get(liquidityLevelIds, liquidityIndex) == entryObSupportLiquidityId and array.get(liquidityLevelStates, liquidityIndex) != 0
+                            supportReferenceConsumed := true
+                if supportReferenceConsumed
+                    array.set(firstLegEntryObSupportConsumed, entryObIndex, true)
+                    entryObLifecycleOut_optionBSupportLiquidityTaken := true
+                    if showDoubleLegs
+                        f_add_label(bar_index, entryObSupportLiquidityPrice, "Option B watched liquidity taken · " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " · setup #" + str.tostring(entryObParentSetupId), entryObDirection == 1, false)
+                bool entryObExpired = bar_index - entryObCreatedBar > maxFirstLegEntryBlockLifeBars
+                bool optionBProtectedBroken = entryObLegNumber == 2 and not na(entryObProtectedExtreme) and (entryObDirection == 1 ? low < entryObProtectedExtreme : high > entryObProtectedExtreme)
+                bool entryObInvalidated = entryObDirection == 1 ? (blockBreakRule == "Wick" ? low < entryObBottom : close < entryObBottom) : (blockBreakRule == "Wick" ? high > entryObTop : close > entryObTop)
+                bool entryObTouched = low <= entryObTop and high >= entryObBottom
+                if entryObExpired
+                    // After its configured lifetime the block is no longer eligible for a late retest or invalidation event.
+                    array.set(firstLegEntryObStates, entryObIndex, 3)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                    entryObLifecycleOut_firstLegEntryObExpired := true
+                    if showDoubleLegs
+                        f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · expired without a timely retest · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                else if optionBProtectedBroken
+                    array.set(firstLegEntryObStates, entryObIndex, 2)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                    entryObLifecycleOut_firstLegEntryObInvalidated := true
+                    entryObLifecycleOut_optionBProtectedExtremeBroken := true
+                    if showDoubleLegs
+                        string protectedKind = entryObDirection == 1 ? "protected higher low" : "protected lower high"
+                        string supportContext = not na(entryObSupportLiquidityId) ? " · watched " + entryObSupportLiquidityKind + " #" + str.tostring(entryObSupportLiquidityId) + " at " + str.tostring(entryObSupportLiquidityPrice, format.mintick) : " · no nearby open/overlap reference"
+                        f_add_label(bar_index, entryObProtectedExtreme, "Option B invalidated · " + protectedKind + " broken · OB #" + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + supportContext, entryObDirection == 1, false)
+                else if entryObInvalidated
+                    array.set(firstLegEntryObStates, entryObIndex, 2)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                    entryObLifecycleOut_firstLegEntryObInvalidated := true
+                    if showDoubleLegs
+                        f_add_label(bar_index, entryObDirection == 1 ? entryObBottom : entryObTop, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · invalidated · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
+                else if entryObTouched
+                    array.set(firstLegEntryObStates, entryObIndex, 1)
+                    array.set(firstLegEntryObResolutionBars, entryObIndex, bar_index)
+                    box.set_extend(array.get(firstLegEntryObBoxes, entryObIndex), extend.none)
+                    box.set_right(array.get(firstLegEntryObBoxes, entryObIndex), bar_index)
+                    entryObLifecycleOut_firstLegEntryObRetested := true
+                    bool entryObQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, entryObId, "Entry OB", entryObParentSetupId, entryObCreatedBar, bar_index, -entryObDirection, maxPendingMitigationTargets)
+                    entryObLifecycleOut_mitigationPendingOverflow := entryObLifecycleOut_mitigationPendingOverflow or entryObQueueOverflow
+                    if showDoubleLegs
+                        f_add_label(bar_index, entryObDirection == 1 ? entryObTop : entryObBottom, (entryObLegNumber == 2 ? "Option B second-leg OB #" : "Option A first-leg OB #") + str.tostring(entryObId) + " · setup #" + str.tostring(entryObParentSetupId) + " · entry zone reached · sweep #" + str.tostring(entryObSweepId), entryObDirection == 1, false)
 
-// Each slot runs the shared engine with its own persistent state.
+    // Each slot runs the shared engine with its own persistent state.
+    [entryObLifecycleOut_optionBSupportLiquidityTaken, entryObLifecycleOut_firstLegEntryObExpired, entryObLifecycleOut_firstLegEntryObInvalidated, entryObLifecycleOut_optionBProtectedExtremeBroken, entryObLifecycleOut_firstLegEntryObRetested, entryObLifecycleOut_mitigationPendingOverflow]
+
+[
+    entryObLifecycleNext_optionBSupportLiquidityTaken,
+    entryObLifecycleNext_firstLegEntryObExpired,
+    entryObLifecycleNext_firstLegEntryObInvalidated,
+    entryObLifecycleNext_optionBProtectedExtremeBroken,
+    entryObLifecycleNext_firstLegEntryObRetested,
+    entryObLifecycleNext_mitigationPendingOverflow
+] = f_process_first_leg_entry_ob_lifecycle(
+    optionBSupportLiquidityTaken,
+    firstLegEntryObExpired,
+    firstLegEntryObInvalidated,
+    optionBProtectedExtremeBroken,
+    firstLegEntryObRetested,
+    mitigationPendingOverflow
+)
+optionBSupportLiquidityTaken := entryObLifecycleNext_optionBSupportLiquidityTaken
+firstLegEntryObExpired := entryObLifecycleNext_firstLegEntryObExpired
+firstLegEntryObInvalidated := entryObLifecycleNext_firstLegEntryObInvalidated
+optionBProtectedExtremeBroken := entryObLifecycleNext_optionBProtectedExtremeBroken
+firstLegEntryObRetested := entryObLifecycleNext_firstLegEntryObRetested
+mitigationPendingOverflow := entryObLifecycleNext_mitigationPendingOverflow
+
 f_process_entry_scanner(entryScanner1, entryTimeframeValid1, entryLowerTimeframe1, 1, entryLtfTimes, entryLtfOpens, entryLtfHighs, entryLtfLows, entryLtfCloses, entryLtfAtr)
 f_process_entry_scanner(entryScanner2, entryTimeframeValid2, entryLowerTimeframe2, 2, entryLtf2Times, entryLtf2Opens, entryLtf2Highs, entryLtf2Lows, entryLtf2Closes, entryLtf2Atr)
 f_process_entry_scanner(entryScanner3, entryTimeframeValid3, entryLowerTimeframe3, 3, entryLtf3Times, entryLtf3Opens, entryLtf3Highs, entryLtf3Lows, entryLtf3Closes, entryLtf3Atr)
