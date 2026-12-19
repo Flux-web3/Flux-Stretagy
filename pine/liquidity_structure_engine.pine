@@ -1609,6 +1609,19 @@ f_evict_stale_sequences(array<int> sequences, int threshold) =>
             array.shift(sequences)
     staleCount
 
+// Select the most recent eligible entry-side FVG within the first-leg pivot span.
+// Strictly-greater replacement preserves the first array entry when sequence values tie.
+f_find_entry_fvg_candidate(int firstSequence, int lastSequence, array<int> sequences, array<float> entryBoundaries) =>
+    int selectedSequence = na
+    float selectedBoundary = na
+    if array.size(sequences) > 0
+        for candidateIndex = 0 to array.size(sequences) - 1
+            int candidateSequence = array.get(sequences, candidateIndex)
+            if candidateSequence >= firstSequence and candidateSequence <= lastSequence and (na(selectedSequence) or candidateSequence > selectedSequence)
+                selectedSequence := candidateSequence
+                selectedBoundary := array.get(entryBoundaries, candidateIndex)
+    [selectedSequence, selectedBoundary]
+
 f_evict_stale_fvg_candidates(array<int> sequences, array<float> tops, array<float> bottoms, int threshold) =>
     int staleCount = f_evict_stale_sequences(sequences, threshold)
     if staleCount > 0
@@ -1888,20 +1901,9 @@ f_process_entry_scanner(LtfEntryScanner scannerState, bool scannerValid, string 
                         bool ltfBearReady = scannerState.direction == -1 and lowerBearSequence and directionalSweepFresh and directionalMomentumInFirstLeg and directionalBosInLeg
                         if ltfBullReady or ltfBearReady
                             int readyDirection = ltfBullReady ? 1 : -1
-                            int matchedFvgSequence = na
-                            float fvgBoundaryEntry = na
-                            if readyDirection == 1 and array.size(scannerState.fBullFvgSequences) > 0
-                                for fvgIndex = 0 to array.size(scannerState.fBullFvgSequences) - 1
-                                    int candidateSequence = array.get(scannerState.fBullFvgSequences, fvgIndex)
-                                    if candidateSequence >= p0Sequence and candidateSequence <= p1Sequence and (na(matchedFvgSequence) or candidateSequence > matchedFvgSequence)
-                                        matchedFvgSequence := candidateSequence
-                                        fvgBoundaryEntry := array.get(scannerState.fBullFvgTops, fvgIndex)
-                            else if readyDirection == -1 and array.size(scannerState.fBearFvgSequences) > 0
-                                for fvgIndex = 0 to array.size(scannerState.fBearFvgSequences) - 1
-                                    int candidateSequence = array.get(scannerState.fBearFvgSequences, fvgIndex)
-                                    if candidateSequence >= p0Sequence and candidateSequence <= p1Sequence and (na(matchedFvgSequence) or candidateSequence > matchedFvgSequence)
-                                        matchedFvgSequence := candidateSequence
-                                        fvgBoundaryEntry := array.get(scannerState.fBearFvgBottoms, fvgIndex)
+                            array<int> directionalFvgSequences = readyDirection == 1 ? scannerState.fBullFvgSequences : scannerState.fBearFvgSequences
+                            array<float> directionalFvgEntryBoundaries = readyDirection == 1 ? scannerState.fBullFvgTops : scannerState.fBearFvgBottoms
+                            [matchedFvgSequence, fvgBoundaryEntry] = f_find_entry_fvg_candidate(p0Sequence, p1Sequence, directionalFvgSequences, directionalFvgEntryBoundaries)
                             bool hasMatchingFvg = not na(matchedFvgSequence)
                             float parentObBoundaryEntry = readyDirection == 1 ? scannerState.obTop : scannerState.obBottom
     
