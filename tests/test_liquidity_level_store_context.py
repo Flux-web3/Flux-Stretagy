@@ -23,7 +23,7 @@ class LiquidityLevelStoreContextTests(unittest.TestCase):
             "array<int> createdBars",
         ]
         match = re.search(
-            r"type LiquidityLevelStore\\n(?P<body>(?:    .*\\n)+)", self.source
+            r"type LiquidityLevelStore\n(?P<body>(?:    .*\n)+)", self.source
         )
         self.assertIsNotNone(match)
         for field in expected:
@@ -56,7 +56,7 @@ class LiquidityLevelStoreContextTests(unittest.TestCase):
         calls = [
             line for line in self.source.splitlines()
             if "f_store_liquidity_level(" in line
-            and not line.lstrip().startswith("f_store_liquidity_level(")
+            and not line.startswith("f_store_liquidity_level(")
         ]
         self.assertEqual(len(calls), 35)
         self.assertTrue(all("f_store_liquidity_level(liquidityLevelStore," in line
