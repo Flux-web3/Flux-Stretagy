@@ -82,7 +82,7 @@ class LiquidityLevelStoreContextTests(unittest.TestCase):
         }
         for type_name, fields in expected.items():
             match = re.search(
-                rf"type {type_name}\\n(?P<body>(?:    .*\\n)+)", self.source
+                rf"type {type_name}\n(?P<body>(?:    .*\n)+)", self.source
             )
             self.assertIsNotNone(match, type_name)
             for field in fields:
