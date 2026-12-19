@@ -258,7 +258,7 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
             self.assertIn(f'ltf{slot}CandidateMitigated', source)
             self.assertIn(f'ltf{slot}CandidateDirections', source)
             self.assertIn(f'f_process_ltf_fvg_candidates(ltf{slot}ProjectionTimes', source)
-            self.assertEqual(source.count(f'f_associate_ltf_fvgs(ltf{slot}CandidateDirections'), 2)
+            self.assertEqual(source.count(f'f_associate_ltf_fvgs(ltf{slot}CandidateStore'), 2)
         self.assertEqual(source.count("request.security_lower_tf(syminfo.tickerid, ltf"), 3)
 
     def test_projection_slots_keep_duplicate_timeframe_identity(self):
@@ -266,7 +266,7 @@ class MultiTimeframeSlotContractTests(unittest.TestCase):
         self.assertIn("ltfProjectedFvgSlots", source)
         self.assertIn("ltfProjectedFvgTimeframes", source)
         self.assertIn(
-            "array.get(projectedSlots, existingIndex) == slot and array.get(projectedSourceConfirmedTimes, existingIndex) == candidateConfirmedTime and array.get(projectedParentIds, existingIndex) == parentSetupId",
+            "array.get(projected.slots, existingIndex) == slot and array.get(projected.sourceConfirmedTimes, existingIndex) == candidateConfirmedTime and array.get(projected.parentIds, existingIndex) == parentSetupId",
             source,
         )
 
