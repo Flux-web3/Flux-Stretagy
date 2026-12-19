@@ -2562,95 +2562,170 @@ if barstate.isconfirmed and (trackSessionOpens or trackSessionExtremes or trackL
     f_add_label(bar_index, close, "Session boundary misalignment · only fully contained chart candles are included; align chart timeframe with session hours for exact opens/extremes", false, false)
     sessionBoundaryWarningShown := true
 // Completed session highs/lows are added only after the session has ended.
-if barstate.isconfirmed
-    if asiaSessionStart
-        asiaRunningHigh := high
-        asiaRunningLow := low
-        asiaOpeningPrice := open
-        asiaStartBar := bar_index
-        if trackSessionOpens
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, asiaOpeningPrice, 0, "Asia Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-    else if inAsiaNow
-        asiaRunningHigh := math.max(nz(asiaRunningHigh, high), high)
-        asiaRunningLow := math.min(nz(asiaRunningLow, low), low)
-    if asiaSessionEnd
-        if trackSessionExtremes and not na(asiaRunningHigh) and not na(asiaRunningLow)
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(asiaStartBar, bar_index), asiaRunningHigh, 1, "Asia High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(asiaStartBar, bar_index), asiaRunningLow, -1, "Asia Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-        asiaRunningHigh := na
-        asiaRunningLow := na
-        asiaOpeningPrice := na
-        asiaStartBar := na
-
-    if londonSessionStart
-        londonRunningHigh := high
-        londonRunningLow := low
-        londonOpeningPrice := open
-        londonStartBar := bar_index
-        if trackSessionOpens
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, londonOpeningPrice, 0, "London Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-    else if inLondonNow
-        londonRunningHigh := math.max(nz(londonRunningHigh, high), high)
-        londonRunningLow := math.min(nz(londonRunningLow, low), low)
-    if londonSessionEnd
-        if trackSessionExtremes and not na(londonRunningHigh) and not na(londonRunningLow)
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(londonStartBar, bar_index), londonRunningHigh, 1, "London High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(londonStartBar, bar_index), londonRunningLow, -1, "London Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-        londonRunningHigh := na
-        londonRunningLow := na
-        londonOpeningPrice := na
-        londonStartBar := na
-
-    if newYorkSessionStart
-        newYorkRunningHigh := high
-        newYorkRunningLow := low
-        newYorkOpeningPrice := open
-        newYorkStartBar := bar_index
-        if trackSessionOpens
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, newYorkOpeningPrice, 0, "New York Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-    else if inNewYorkNow
-        newYorkRunningHigh := math.max(nz(newYorkRunningHigh, high), high)
-        newYorkRunningLow := math.min(nz(newYorkRunningLow, low), low)
-    if newYorkSessionEnd
-        if trackSessionExtremes and not na(newYorkRunningHigh) and not na(newYorkRunningLow)
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(newYorkStartBar, bar_index), newYorkRunningHigh, 1, "New York High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-            f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(newYorkStartBar, bar_index), newYorkRunningLow, -1, "New York Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-            nextLiquidityLevelId += 1
-        newYorkRunningHigh := na
-        newYorkRunningLow := na
-        newYorkOpeningPrice := na
-        newYorkStartBar := na
-
-    if trackLondonNewYorkOverlap
-        if overlapSessionStart
-            overlapRunningHigh := high
-            overlapRunningLow := low
-            overlapOpeningPrice := open
-            overlapStartBar := bar_index
+f_process_session_liquidity(float initial_asiaRunningHigh, float initial_asiaRunningLow, float initial_asiaOpeningPrice, int initial_asiaStartBar, float initial_londonRunningHigh, float initial_londonRunningLow, float initial_londonOpeningPrice, int initial_londonStartBar, float initial_newYorkRunningHigh, float initial_newYorkRunningLow, float initial_newYorkOpeningPrice, int initial_newYorkStartBar, float initial_overlapRunningHigh, float initial_overlapRunningLow, float initial_overlapOpeningPrice, int initial_overlapStartBar, int initial_nextLiquidityLevelId) =>
+    float sessionLiquidityOut_asiaRunningHigh = initial_asiaRunningHigh
+    float sessionLiquidityOut_asiaRunningLow = initial_asiaRunningLow
+    float sessionLiquidityOut_asiaOpeningPrice = initial_asiaOpeningPrice
+    int sessionLiquidityOut_asiaStartBar = initial_asiaStartBar
+    float sessionLiquidityOut_londonRunningHigh = initial_londonRunningHigh
+    float sessionLiquidityOut_londonRunningLow = initial_londonRunningLow
+    float sessionLiquidityOut_londonOpeningPrice = initial_londonOpeningPrice
+    int sessionLiquidityOut_londonStartBar = initial_londonStartBar
+    float sessionLiquidityOut_newYorkRunningHigh = initial_newYorkRunningHigh
+    float sessionLiquidityOut_newYorkRunningLow = initial_newYorkRunningLow
+    float sessionLiquidityOut_newYorkOpeningPrice = initial_newYorkOpeningPrice
+    int sessionLiquidityOut_newYorkStartBar = initial_newYorkStartBar
+    float sessionLiquidityOut_overlapRunningHigh = initial_overlapRunningHigh
+    float sessionLiquidityOut_overlapRunningLow = initial_overlapRunningLow
+    float sessionLiquidityOut_overlapOpeningPrice = initial_overlapOpeningPrice
+    int sessionLiquidityOut_overlapStartBar = initial_overlapStartBar
+    int sessionLiquidityOut_nextLiquidityLevelId = initial_nextLiquidityLevelId
+    if barstate.isconfirmed
+        if asiaSessionStart
+            sessionLiquidityOut_asiaRunningHigh := high
+            sessionLiquidityOut_asiaRunningLow := low
+            sessionLiquidityOut_asiaOpeningPrice := open
+            sessionLiquidityOut_asiaStartBar := bar_index
             if trackSessionOpens
-                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, bar_index, overlapOpeningPrice, 0, "London / NY Overlap Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-                nextLiquidityLevelId += 1
-        else if inLondonNewYorkOverlap
-            overlapRunningHigh := math.max(nz(overlapRunningHigh, high), high)
-            overlapRunningLow := math.min(nz(overlapRunningLow, low), low)
-        if overlapSessionEnd
-            if trackSessionExtremes and not na(overlapRunningHigh) and not na(overlapRunningLow)
-                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(overlapStartBar, bar_index), overlapRunningHigh, 1, "London / NY Overlap High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-                nextLiquidityLevelId += 1
-                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, nextLiquidityLevelId, nz(overlapStartBar, bar_index), overlapRunningLow, -1, "London / NY Overlap Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
-                nextLiquidityLevelId += 1
-            overlapRunningHigh := na
-            overlapRunningLow := na
-            overlapOpeningPrice := na
-            overlapStartBar := na
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, bar_index, sessionLiquidityOut_asiaOpeningPrice, 0, "Asia Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+        else if inAsiaNow
+            sessionLiquidityOut_asiaRunningHigh := math.max(nz(sessionLiquidityOut_asiaRunningHigh, high), high)
+            sessionLiquidityOut_asiaRunningLow := math.min(nz(sessionLiquidityOut_asiaRunningLow, low), low)
+        if asiaSessionEnd
+            if trackSessionExtremes and not na(sessionLiquidityOut_asiaRunningHigh) and not na(sessionLiquidityOut_asiaRunningLow)
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_asiaStartBar, bar_index), sessionLiquidityOut_asiaRunningHigh, 1, "Asia High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_asiaStartBar, bar_index), sessionLiquidityOut_asiaRunningLow, -1, "Asia Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+            sessionLiquidityOut_asiaRunningHigh := na
+            sessionLiquidityOut_asiaRunningLow := na
+            sessionLiquidityOut_asiaOpeningPrice := na
+            sessionLiquidityOut_asiaStartBar := na
+
+        if londonSessionStart
+            sessionLiquidityOut_londonRunningHigh := high
+            sessionLiquidityOut_londonRunningLow := low
+            sessionLiquidityOut_londonOpeningPrice := open
+            sessionLiquidityOut_londonStartBar := bar_index
+            if trackSessionOpens
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, bar_index, sessionLiquidityOut_londonOpeningPrice, 0, "London Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+        else if inLondonNow
+            sessionLiquidityOut_londonRunningHigh := math.max(nz(sessionLiquidityOut_londonRunningHigh, high), high)
+            sessionLiquidityOut_londonRunningLow := math.min(nz(sessionLiquidityOut_londonRunningLow, low), low)
+        if londonSessionEnd
+            if trackSessionExtremes and not na(sessionLiquidityOut_londonRunningHigh) and not na(sessionLiquidityOut_londonRunningLow)
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_londonStartBar, bar_index), sessionLiquidityOut_londonRunningHigh, 1, "London High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_londonStartBar, bar_index), sessionLiquidityOut_londonRunningLow, -1, "London Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+            sessionLiquidityOut_londonRunningHigh := na
+            sessionLiquidityOut_londonRunningLow := na
+            sessionLiquidityOut_londonOpeningPrice := na
+            sessionLiquidityOut_londonStartBar := na
+
+        if newYorkSessionStart
+            sessionLiquidityOut_newYorkRunningHigh := high
+            sessionLiquidityOut_newYorkRunningLow := low
+            sessionLiquidityOut_newYorkOpeningPrice := open
+            sessionLiquidityOut_newYorkStartBar := bar_index
+            if trackSessionOpens
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, bar_index, sessionLiquidityOut_newYorkOpeningPrice, 0, "New York Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+        else if inNewYorkNow
+            sessionLiquidityOut_newYorkRunningHigh := math.max(nz(sessionLiquidityOut_newYorkRunningHigh, high), high)
+            sessionLiquidityOut_newYorkRunningLow := math.min(nz(sessionLiquidityOut_newYorkRunningLow, low), low)
+        if newYorkSessionEnd
+            if trackSessionExtremes and not na(sessionLiquidityOut_newYorkRunningHigh) and not na(sessionLiquidityOut_newYorkRunningLow)
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_newYorkStartBar, bar_index), sessionLiquidityOut_newYorkRunningHigh, 1, "New York High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+                f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_newYorkStartBar, bar_index), sessionLiquidityOut_newYorkRunningLow, -1, "New York Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                sessionLiquidityOut_nextLiquidityLevelId += 1
+            sessionLiquidityOut_newYorkRunningHigh := na
+            sessionLiquidityOut_newYorkRunningLow := na
+            sessionLiquidityOut_newYorkOpeningPrice := na
+            sessionLiquidityOut_newYorkStartBar := na
+
+        if trackLondonNewYorkOverlap
+            if overlapSessionStart
+                sessionLiquidityOut_overlapRunningHigh := high
+                sessionLiquidityOut_overlapRunningLow := low
+                sessionLiquidityOut_overlapOpeningPrice := open
+                sessionLiquidityOut_overlapStartBar := bar_index
+                if trackSessionOpens
+                    f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, bar_index, sessionLiquidityOut_overlapOpeningPrice, 0, "London / NY Overlap Open", pivotColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                    sessionLiquidityOut_nextLiquidityLevelId += 1
+            else if inLondonNewYorkOverlap
+                sessionLiquidityOut_overlapRunningHigh := math.max(nz(sessionLiquidityOut_overlapRunningHigh, high), high)
+                sessionLiquidityOut_overlapRunningLow := math.min(nz(sessionLiquidityOut_overlapRunningLow, low), low)
+            if overlapSessionEnd
+                if trackSessionExtremes and not na(sessionLiquidityOut_overlapRunningHigh) and not na(sessionLiquidityOut_overlapRunningLow)
+                    f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_overlapStartBar, bar_index), sessionLiquidityOut_overlapRunningHigh, 1, "London / NY Overlap High", bearColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                    sessionLiquidityOut_nextLiquidityLevelId += 1
+                    f_store_liquidity_level(liquidityLines, liquidityLevelIds, liquidityLevelPrices, liquidityLevelDirections, liquidityLevelKinds, liquidityLevelClasses, liquidityLevelStates, liquidityLevelCreatedBars, sessionLiquidityOut_nextLiquidityLevelId, nz(sessionLiquidityOut_overlapStartBar, bar_index), sessionLiquidityOut_overlapRunningLow, -1, "London / NY Overlap Low", bullColor, showLiquidityReferences, showLiquidityLabels, maxActiveLiquidityLevels)
+                    sessionLiquidityOut_nextLiquidityLevelId += 1
+                sessionLiquidityOut_overlapRunningHigh := na
+                sessionLiquidityOut_overlapRunningLow := na
+                sessionLiquidityOut_overlapOpeningPrice := na
+                sessionLiquidityOut_overlapStartBar := na
+
+    [sessionLiquidityOut_asiaRunningHigh, sessionLiquidityOut_asiaRunningLow, sessionLiquidityOut_asiaOpeningPrice, sessionLiquidityOut_asiaStartBar, sessionLiquidityOut_londonRunningHigh, sessionLiquidityOut_londonRunningLow, sessionLiquidityOut_londonOpeningPrice, sessionLiquidityOut_londonStartBar, sessionLiquidityOut_newYorkRunningHigh, sessionLiquidityOut_newYorkRunningLow, sessionLiquidityOut_newYorkOpeningPrice, sessionLiquidityOut_newYorkStartBar, sessionLiquidityOut_overlapRunningHigh, sessionLiquidityOut_overlapRunningLow, sessionLiquidityOut_overlapOpeningPrice, sessionLiquidityOut_overlapStartBar, sessionLiquidityOut_nextLiquidityLevelId]
+
+[
+    sessionLiquidityNext_asiaRunningHigh,
+    sessionLiquidityNext_asiaRunningLow,
+    sessionLiquidityNext_asiaOpeningPrice,
+    sessionLiquidityNext_asiaStartBar,
+    sessionLiquidityNext_londonRunningHigh,
+    sessionLiquidityNext_londonRunningLow,
+    sessionLiquidityNext_londonOpeningPrice,
+    sessionLiquidityNext_londonStartBar,
+    sessionLiquidityNext_newYorkRunningHigh,
+    sessionLiquidityNext_newYorkRunningLow,
+    sessionLiquidityNext_newYorkOpeningPrice,
+    sessionLiquidityNext_newYorkStartBar,
+    sessionLiquidityNext_overlapRunningHigh,
+    sessionLiquidityNext_overlapRunningLow,
+    sessionLiquidityNext_overlapOpeningPrice,
+    sessionLiquidityNext_overlapStartBar,
+    sessionLiquidityNext_nextLiquidityLevelId
+] = f_process_session_liquidity(
+    asiaRunningHigh,
+    asiaRunningLow,
+    asiaOpeningPrice,
+    asiaStartBar,
+    londonRunningHigh,
+    londonRunningLow,
+    londonOpeningPrice,
+    londonStartBar,
+    newYorkRunningHigh,
+    newYorkRunningLow,
+    newYorkOpeningPrice,
+    newYorkStartBar,
+    overlapRunningHigh,
+    overlapRunningLow,
+    overlapOpeningPrice,
+    overlapStartBar,
+    nextLiquidityLevelId
+)
+asiaRunningHigh := sessionLiquidityNext_asiaRunningHigh
+asiaRunningLow := sessionLiquidityNext_asiaRunningLow
+asiaOpeningPrice := sessionLiquidityNext_asiaOpeningPrice
+asiaStartBar := sessionLiquidityNext_asiaStartBar
+londonRunningHigh := sessionLiquidityNext_londonRunningHigh
+londonRunningLow := sessionLiquidityNext_londonRunningLow
+londonOpeningPrice := sessionLiquidityNext_londonOpeningPrice
+londonStartBar := sessionLiquidityNext_londonStartBar
+newYorkRunningHigh := sessionLiquidityNext_newYorkRunningHigh
+newYorkRunningLow := sessionLiquidityNext_newYorkRunningLow
+newYorkOpeningPrice := sessionLiquidityNext_newYorkOpeningPrice
+newYorkStartBar := sessionLiquidityNext_newYorkStartBar
+overlapRunningHigh := sessionLiquidityNext_overlapRunningHigh
+overlapRunningLow := sessionLiquidityNext_overlapRunningLow
+overlapOpeningPrice := sessionLiquidityNext_overlapOpeningPrice
+overlapStartBar := sessionLiquidityNext_overlapStartBar
+nextLiquidityLevelId := sessionLiquidityNext_nextLiquidityLevelId
 
 // Detect liquidity consumption independently from the actionable sweep-zone lifecycle.
 // High references are swept above and reclaimed below; low references are swept below
@@ -2661,119 +2736,150 @@ float liquidityCandleRange = math.max(high - low, syminfo.mintick)
 bool bullishStructureBosNow = (swWickUpValid or swCloseUp) and biasBeforeCurrentBreaks != -1 or (inWickUpValid or inCloseUp) and internalBiasBeforeCurrentBreaks != -1
 bool bearishStructureBosNow = (swWickDownValid or swCloseDown) and biasBeforeCurrentBreaks != 1 or (inWickDownValid or inCloseDown) and internalBiasBeforeCurrentBreaks != 1
 
-if barstate.isconfirmed and array.size(liquidityLevelIds) > 0
-    for levelIndex = array.size(liquidityLevelIds) - 1 to 0
-        if array.get(liquidityLevelStates, levelIndex) == 0
-            int levelId = array.get(liquidityLevelIds, levelIndex)
-            float levelPrice = array.get(liquidityLevelPrices, levelIndex)
-            int levelDirection = array.get(liquidityLevelDirections, levelIndex)
-            string levelKind = array.get(liquidityLevelKinds, levelIndex)
-            string levelClass = array.get(liquidityLevelClasses, levelIndex)
-            bool canSweepAbove = levelDirection != -1
-            bool canSweepBelow = levelDirection != 1
-            bool bothSidesWicked = levelDirection == 0 and high > levelPrice and low < levelPrice
-            bool sweptAbove = canSweepAbove and high > levelPrice and close < levelPrice
-            bool sweptBelow = canSweepBelow and low < levelPrice and close > levelPrice
-            bool closeBreakAbove = canSweepAbove and close > levelPrice and (na(close[1]) or close[1] <= levelPrice)
-            bool closeBreakBelow = canSweepBelow and close < levelPrice and (na(close[1]) or close[1] >= levelPrice)
-            bool wickHoldAbove = canSweepAbove and high > levelPrice and close >= levelPrice and not closeBreakAbove
-            bool wickHoldBelow = canSweepBelow and low < levelPrice and close <= levelPrice and not closeBreakBelow
-            bool wasSwept = sweptAbove or sweptBelow
-            bool wasCloseBroken = closeBreakAbove or closeBreakBelow
-            bool wasWickHeld = wickHoldAbove or wickHoldBelow
-            if bothSidesWicked
-                array.set(liquidityLevelStates, levelIndex, 4)
-                liquidityWickAmbiguous := true
-                if showLiquidityLabels
-                    f_add_label(bar_index, levelPrice, levelKind + " · two-sided wick ambiguous", false, false)
-            else if wasSwept
-                array.set(liquidityLevelStates, levelIndex, 1)
-                liquidityWickSweep := true
-                int sweepDirection = sweptAbove ? -1 : 1
-                float sweepTop = sweptAbove ? high : levelPrice
-                float sweepBottom = sweptAbove ? levelPrice : low
-                int sweepId = nextActionableSweepId
-                nextActionableSweepId += 1
-                // Only Intermediate/Long-term sweeps can anchor a parent setup.
-                if levelClass == "Intermediate" or levelClass == "Long-term"
-                    if sweepDirection == 1
-                        int lastBullAnchorIndex = array.size(bullishParentAnchorSweepIds) - 1
-                        if lastBullAnchorIndex >= 0 and array.get(bullishParentAnchorSweepBars, math.max(lastBullAnchorIndex, 0)) == bar_index
-                            array.set(bullishParentAnchorSweepIds, lastBullAnchorIndex, sweepId)
-                            array.set(bullishParentAnchorSweepTops, lastBullAnchorIndex, sweepTop)
-                            array.set(bullishParentAnchorSweepBottoms, lastBullAnchorIndex, sweepBottom)
+f_process_liquidity_level_lifecycle(int initial_nextActionableSweepId, bool initial_liquidityWickAmbiguous, bool initial_liquidityWickSweep, bool initial_actionableSweepOverflow, bool initial_liquidityCloseBreakout, bool initial_liquidityWickBreakHold) =>
+    int liquidityLifecycleOut_nextActionableSweepId = initial_nextActionableSweepId
+    bool liquidityLifecycleOut_liquidityWickAmbiguous = initial_liquidityWickAmbiguous
+    bool liquidityLifecycleOut_liquidityWickSweep = initial_liquidityWickSweep
+    bool liquidityLifecycleOut_actionableSweepOverflow = initial_actionableSweepOverflow
+    bool liquidityLifecycleOut_liquidityCloseBreakout = initial_liquidityCloseBreakout
+    bool liquidityLifecycleOut_liquidityWickBreakHold = initial_liquidityWickBreakHold
+    if barstate.isconfirmed and array.size(liquidityLevelIds) > 0
+        for levelIndex = array.size(liquidityLevelIds) - 1 to 0
+            if array.get(liquidityLevelStates, levelIndex) == 0
+                int levelId = array.get(liquidityLevelIds, levelIndex)
+                float levelPrice = array.get(liquidityLevelPrices, levelIndex)
+                int levelDirection = array.get(liquidityLevelDirections, levelIndex)
+                string levelKind = array.get(liquidityLevelKinds, levelIndex)
+                string levelClass = array.get(liquidityLevelClasses, levelIndex)
+                bool canSweepAbove = levelDirection != -1
+                bool canSweepBelow = levelDirection != 1
+                bool bothSidesWicked = levelDirection == 0 and high > levelPrice and low < levelPrice
+                bool sweptAbove = canSweepAbove and high > levelPrice and close < levelPrice
+                bool sweptBelow = canSweepBelow and low < levelPrice and close > levelPrice
+                bool closeBreakAbove = canSweepAbove and close > levelPrice and (na(close[1]) or close[1] <= levelPrice)
+                bool closeBreakBelow = canSweepBelow and close < levelPrice and (na(close[1]) or close[1] >= levelPrice)
+                bool wickHoldAbove = canSweepAbove and high > levelPrice and close >= levelPrice and not closeBreakAbove
+                bool wickHoldBelow = canSweepBelow and low < levelPrice and close <= levelPrice and not closeBreakBelow
+                bool wasSwept = sweptAbove or sweptBelow
+                bool wasCloseBroken = closeBreakAbove or closeBreakBelow
+                bool wasWickHeld = wickHoldAbove or wickHoldBelow
+                if bothSidesWicked
+                    array.set(liquidityLevelStates, levelIndex, 4)
+                    liquidityLifecycleOut_liquidityWickAmbiguous := true
+                    if showLiquidityLabels
+                        f_add_label(bar_index, levelPrice, levelKind + " · two-sided wick ambiguous", false, false)
+                else if wasSwept
+                    array.set(liquidityLevelStates, levelIndex, 1)
+                    liquidityLifecycleOut_liquidityWickSweep := true
+                    int sweepDirection = sweptAbove ? -1 : 1
+                    float sweepTop = sweptAbove ? high : levelPrice
+                    float sweepBottom = sweptAbove ? levelPrice : low
+                    int sweepId = liquidityLifecycleOut_nextActionableSweepId
+                    liquidityLifecycleOut_nextActionableSweepId += 1
+                    // Only Intermediate/Long-term sweeps can anchor a parent setup.
+                    if levelClass == "Intermediate" or levelClass == "Long-term"
+                        if sweepDirection == 1
+                            int lastBullAnchorIndex = array.size(bullishParentAnchorSweepIds) - 1
+                            if lastBullAnchorIndex >= 0 and array.get(bullishParentAnchorSweepBars, math.max(lastBullAnchorIndex, 0)) == bar_index
+                                array.set(bullishParentAnchorSweepIds, lastBullAnchorIndex, sweepId)
+                                array.set(bullishParentAnchorSweepTops, lastBullAnchorIndex, sweepTop)
+                                array.set(bullishParentAnchorSweepBottoms, lastBullAnchorIndex, sweepBottom)
+                            else
+                                array.push(bullishParentAnchorSweepIds, sweepId)
+                                array.push(bullishParentAnchorSweepBars, bar_index)
+                                array.push(bullishParentAnchorSweepTops, sweepTop)
+                                array.push(bullishParentAnchorSweepBottoms, sweepBottom)
+                                array.push(bullishParentAnchorSweepStates, 0)
                         else
-                            array.push(bullishParentAnchorSweepIds, sweepId)
-                            array.push(bullishParentAnchorSweepBars, bar_index)
-                            array.push(bullishParentAnchorSweepTops, sweepTop)
-                            array.push(bullishParentAnchorSweepBottoms, sweepBottom)
-                            array.push(bullishParentAnchorSweepStates, 0)
-                    else
-                        int lastBearAnchorIndex = array.size(bearishParentAnchorSweepIds) - 1
-                        if lastBearAnchorIndex >= 0 and array.get(bearishParentAnchorSweepBars, math.max(lastBearAnchorIndex, 0)) == bar_index
-                            array.set(bearishParentAnchorSweepIds, lastBearAnchorIndex, sweepId)
-                            array.set(bearishParentAnchorSweepTops, lastBearAnchorIndex, sweepTop)
-                            array.set(bearishParentAnchorSweepBottoms, lastBearAnchorIndex, sweepBottom)
+                            int lastBearAnchorIndex = array.size(bearishParentAnchorSweepIds) - 1
+                            if lastBearAnchorIndex >= 0 and array.get(bearishParentAnchorSweepBars, math.max(lastBearAnchorIndex, 0)) == bar_index
+                                array.set(bearishParentAnchorSweepIds, lastBearAnchorIndex, sweepId)
+                                array.set(bearishParentAnchorSweepTops, lastBearAnchorIndex, sweepTop)
+                                array.set(bearishParentAnchorSweepBottoms, lastBearAnchorIndex, sweepBottom)
+                            else
+                                array.push(bearishParentAnchorSweepIds, sweepId)
+                                array.push(bearishParentAnchorSweepBars, bar_index)
+                                array.push(bearishParentAnchorSweepTops, sweepTop)
+                                array.push(bearishParentAnchorSweepBottoms, sweepBottom)
+                                array.push(bearishParentAnchorSweepStates, 0)
+                    box newSweepBox = na
+                    if showActionableSweepZones
+                        color sweepColor = sweepDirection == 1 ? bullColor : bearColor
+                        newSweepBox := box.new(left=bar_index, top=sweepTop, right=bar_index, bottom=sweepBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=color.new(sweepColor, 86), border_color=color.new(sweepColor, 28))
+                    array.push(actionableSweepBoxes, newSweepBox)
+                    array.push(actionableSweepIds, sweepId)
+                    array.push(actionableSweepSourceIds, levelId)
+                    array.push(actionableSweepSourceKinds, levelKind)
+                    array.push(actionableSweepDirections, sweepDirection)
+                    array.push(actionableSweepTops, sweepTop)
+                    array.push(actionableSweepBottoms, sweepBottom)
+                    array.push(actionableSweepCreatedBars, bar_index)
+                    array.push(actionableSweepStates, 0)
+                    array.push(actionableSweepFollowThroughDone, false)
+                    int _velaTrimCount25 = math.max(array.size(actionableSweepBoxes) - (maxActiveSweepZones), 0)
+                    if _velaTrimCount25 > 0
+                        for _velaTrimIndex25 = 0 to _velaTrimCount25 - 1
+                            box oldSweep = array.shift(actionableSweepBoxes)
+                            if not na(oldSweep)
+                                box.delete(oldSweep)
+                            array.shift(actionableSweepIds)
+                            array.shift(actionableSweepSourceIds)
+                            array.shift(actionableSweepSourceKinds)
+                            array.shift(actionableSweepDirections)
+                            array.shift(actionableSweepTops)
+                            array.shift(actionableSweepBottoms)
+                            array.shift(actionableSweepCreatedBars)
+                            array.shift(actionableSweepStates)
+                            array.shift(actionableSweepFollowThroughDone)
+                            liquidityLifecycleOut_actionableSweepOverflow := true
+                    if showLiquidityLabels
+                        f_add_label(bar_index, sweptAbove ? high : low, levelKind + " · wick sweep/reclaim · zone #" + str.tostring(sweepId), sweepDirection == 1, false)
+                else if wasCloseBroken
+                    array.set(liquidityLevelStates, levelIndex, 3)
+                    liquidityLifecycleOut_liquidityCloseBreakout := true
+                    if showLiquidityLabels
+                        f_add_label(bar_index, close, levelKind + " · close breakout", close < levelPrice, false)
+                else if wasWickHeld
+                    array.set(liquidityLevelStates, levelIndex, 2)
+                    liquidityLifecycleOut_liquidityWickBreakHold := true
+                    if showLiquidityLabels
+                        f_add_label(bar_index, close, levelKind + " · wick break/hold", close < levelPrice, false)
+
+                if array.get(liquidityLevelStates, levelIndex) != 0
+                    line levelLine = array.get(liquidityLines, levelIndex)
+                    if not na(levelLine)
+                        if showUntakenLiquidityOnly
+                            line.delete(levelLine)
+                            array.set(liquidityLines, levelIndex, na)
                         else
-                            array.push(bearishParentAnchorSweepIds, sweepId)
-                            array.push(bearishParentAnchorSweepBars, bar_index)
-                            array.push(bearishParentAnchorSweepTops, sweepTop)
-                            array.push(bearishParentAnchorSweepBottoms, sweepBottom)
-                            array.push(bearishParentAnchorSweepStates, 0)
-                box newSweepBox = na
-                if showActionableSweepZones
-                    color sweepColor = sweepDirection == 1 ? bullColor : bearColor
-                    newSweepBox := box.new(left=bar_index, top=sweepTop, right=bar_index, bottom=sweepBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=color.new(sweepColor, 86), border_color=color.new(sweepColor, 28))
-                array.push(actionableSweepBoxes, newSweepBox)
-                array.push(actionableSweepIds, sweepId)
-                array.push(actionableSweepSourceIds, levelId)
-                array.push(actionableSweepSourceKinds, levelKind)
-                array.push(actionableSweepDirections, sweepDirection)
-                array.push(actionableSweepTops, sweepTop)
-                array.push(actionableSweepBottoms, sweepBottom)
-                array.push(actionableSweepCreatedBars, bar_index)
-                array.push(actionableSweepStates, 0)
-                array.push(actionableSweepFollowThroughDone, false)
-                int _velaTrimCount25 = math.max(array.size(actionableSweepBoxes) - (maxActiveSweepZones), 0)
-                if _velaTrimCount25 > 0
-                    for _velaTrimIndex25 = 0 to _velaTrimCount25 - 1
-                        box oldSweep = array.shift(actionableSweepBoxes)
-                        if not na(oldSweep)
-                            box.delete(oldSweep)
-                        array.shift(actionableSweepIds)
-                        array.shift(actionableSweepSourceIds)
-                        array.shift(actionableSweepSourceKinds)
-                        array.shift(actionableSweepDirections)
-                        array.shift(actionableSweepTops)
-                        array.shift(actionableSweepBottoms)
-                        array.shift(actionableSweepCreatedBars)
-                        array.shift(actionableSweepStates)
-                        array.shift(actionableSweepFollowThroughDone)
-                        actionableSweepOverflow := true
-                if showLiquidityLabels
-                    f_add_label(bar_index, sweptAbove ? high : low, levelKind + " · wick sweep/reclaim · zone #" + str.tostring(sweepId), sweepDirection == 1, false)
-            else if wasCloseBroken
-                array.set(liquidityLevelStates, levelIndex, 3)
-                liquidityCloseBreakout := true
-                if showLiquidityLabels
-                    f_add_label(bar_index, close, levelKind + " · close breakout", close < levelPrice, false)
-            else if wasWickHeld
-                array.set(liquidityLevelStates, levelIndex, 2)
-                liquidityWickBreakHold := true
-                if showLiquidityLabels
-                    f_add_label(bar_index, close, levelKind + " · wick break/hold", close < levelPrice, false)
+                            line.set_color(levelLine, color.new(color.gray, 65))
 
-            if array.get(liquidityLevelStates, levelIndex) != 0
-                line levelLine = array.get(liquidityLines, levelIndex)
-                if not na(levelLine)
-                    if showUntakenLiquidityOnly
-                        line.delete(levelLine)
-                        array.set(liquidityLines, levelIndex, na)
-                    else
-                        line.set_color(levelLine, color.new(color.gray, 65))
+    // Actionable sweep zones remain extended after the reference level is consumed.
+    // Their midpoint mitigation, far-boundary invalidation and age expiry are distinct.
+    [liquidityLifecycleOut_nextActionableSweepId, liquidityLifecycleOut_liquidityWickAmbiguous, liquidityLifecycleOut_liquidityWickSweep, liquidityLifecycleOut_actionableSweepOverflow, liquidityLifecycleOut_liquidityCloseBreakout, liquidityLifecycleOut_liquidityWickBreakHold]
 
-// Actionable sweep zones remain extended after the reference level is consumed.
-// Their midpoint mitigation, far-boundary invalidation and age expiry are distinct.
+[
+    liquidityLifecycleNext_nextActionableSweepId,
+    liquidityLifecycleNext_liquidityWickAmbiguous,
+    liquidityLifecycleNext_liquidityWickSweep,
+    liquidityLifecycleNext_actionableSweepOverflow,
+    liquidityLifecycleNext_liquidityCloseBreakout,
+    liquidityLifecycleNext_liquidityWickBreakHold
+] = f_process_liquidity_level_lifecycle(
+    nextActionableSweepId,
+    liquidityWickAmbiguous,
+    liquidityWickSweep,
+    actionableSweepOverflow,
+    liquidityCloseBreakout,
+    liquidityWickBreakHold
+)
+nextActionableSweepId := liquidityLifecycleNext_nextActionableSweepId
+liquidityWickAmbiguous := liquidityLifecycleNext_liquidityWickAmbiguous
+liquidityWickSweep := liquidityLifecycleNext_liquidityWickSweep
+actionableSweepOverflow := liquidityLifecycleNext_actionableSweepOverflow
+liquidityCloseBreakout := liquidityLifecycleNext_liquidityCloseBreakout
+liquidityWickBreakHold := liquidityLifecycleNext_liquidityWickBreakHold
+
 if barstate.isconfirmed and array.size(actionableSweepBoxes) > 0
     for sweepIndex = array.size(actionableSweepBoxes) - 1 to 0
         int sweepId = array.get(actionableSweepIds, sweepIndex)
@@ -2915,217 +3021,279 @@ if bearishBreakerTrigger and bar_index - lastHighBar <= 4997
 
 // Lifecycle: original boundary break -> opposite-side retest -> continuation BOS
 // or failed-breaker reversal through the new post-break extreme.
-if barstate.isconfirmed and array.size(breakerBoxes) > 0
-    for blockIndex = 0 to array.size(breakerBoxes) - 1
-        int blockId = array.get(breakerIds, blockIndex)
-        int state = array.get(breakerStates, blockIndex)
-        int originDirection = array.get(breakerOrigins, blockIndex)
-        int createdAt = array.get(breakerCreatedBars, blockIndex)
-        float blockTop = array.get(breakerTops, blockIndex)
-        float blockBottom = array.get(breakerBottoms, blockIndex)
-        int stateSince = array.get(breakerStateBars, blockIndex)
-        if bar_index > createdAt and state <= 2
-            bool originExpired = state == 0 and bar_index - createdAt > maxOriginLifeBars
-            bool retestExpired = state == 1 and bar_index - stateSince > maxRetestWaitBars
-            bool postRetestExpired = state == 2 and bar_index - stateSince > maxPostRetestBars
-            if originExpired or retestExpired or postRetestExpired
-                array.set(breakerStates, blockIndex, 6)
-                array.set(breakerStateBars, blockIndex, bar_index)
-                box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
-                box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
-                breakerExpired := true
-                if showBlockLifecycleLabels
-                    f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, "Breaker #" + str.tostring(blockId) + " · " + (state == 0 ? "origin expired" : state == 1 ? "retest window expired" : "post-retest setup expired"), originDirection == 1, false)
-            else if state == 0
-                bool boundaryBroken = originDirection == 1 ? (blockBreakRule == "Wick" ? low < blockBottom : close < blockBottom) : (blockBreakRule == "Wick" ? high > blockTop : close > blockTop)
-                if boundaryBroken
-                    array.set(breakerStates, blockIndex, 1)
-                    array.set(breakerStateBars, blockIndex, bar_index)
-                    array.set(breakerBreakBars, blockIndex, bar_index)
-                    array.set(breakerPostHighs, blockIndex, high)
-                    array.set(breakerPostLows, blockIndex, low)
-                    breakerBoundaryBroken := true
-                    if showBlockLifecycleLabels
-                        f_add_label(bar_index, originDirection == 1 ? low : high, "Breaker #" + str.tostring(blockId) + " · boundary broken · direction flipped", originDirection == -1, false)
-            else if state == 1
-                float postHigh = math.max(array.get(breakerPostHighs, blockIndex), high)
-                float postLow = math.min(array.get(breakerPostLows, blockIndex), low)
-                array.set(breakerPostHighs, blockIndex, postHigh)
-                array.set(breakerPostLows, blockIndex, postLow)
-                bool farBoundaryReclaimed = originDirection == 1 ? (blockBreakRule == "Wick" ? high > blockTop : close > blockTop) : (blockBreakRule == "Wick" ? low < blockBottom : close < blockBottom)
-                bool retest = originDirection == 1 ? high >= blockBottom : low <= blockTop
-                if invalidateOnFullReclaim and farBoundaryReclaimed
-                    array.set(breakerStates, blockIndex, 5)
+f_process_breaker_lifecycle(bool initial_breakerExpired, bool initial_breakerBoundaryBroken, bool initial_breakerInvalidated, bool initial_breakerRetested, bool initial_mitigationPendingOverflow, bool initial_breakerContinuation, bool initial_breakerFailedReversal) =>
+    bool breakerLifecycleOut_breakerExpired = initial_breakerExpired
+    bool breakerLifecycleOut_breakerBoundaryBroken = initial_breakerBoundaryBroken
+    bool breakerLifecycleOut_breakerInvalidated = initial_breakerInvalidated
+    bool breakerLifecycleOut_breakerRetested = initial_breakerRetested
+    bool breakerLifecycleOut_mitigationPendingOverflow = initial_mitigationPendingOverflow
+    bool breakerLifecycleOut_breakerContinuation = initial_breakerContinuation
+    bool breakerLifecycleOut_breakerFailedReversal = initial_breakerFailedReversal
+    if barstate.isconfirmed and array.size(breakerBoxes) > 0
+        for blockIndex = 0 to array.size(breakerBoxes) - 1
+            int blockId = array.get(breakerIds, blockIndex)
+            int state = array.get(breakerStates, blockIndex)
+            int originDirection = array.get(breakerOrigins, blockIndex)
+            int createdAt = array.get(breakerCreatedBars, blockIndex)
+            float blockTop = array.get(breakerTops, blockIndex)
+            float blockBottom = array.get(breakerBottoms, blockIndex)
+            int stateSince = array.get(breakerStateBars, blockIndex)
+            if bar_index > createdAt and state <= 2
+                bool originExpired = state == 0 and bar_index - createdAt > maxOriginLifeBars
+                bool retestExpired = state == 1 and bar_index - stateSince > maxRetestWaitBars
+                bool postRetestExpired = state == 2 and bar_index - stateSince > maxPostRetestBars
+                if originExpired or retestExpired or postRetestExpired
+                    array.set(breakerStates, blockIndex, 6)
                     array.set(breakerStateBars, blockIndex, bar_index)
                     box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
                     box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
-                    breakerInvalidated := true
+                    breakerLifecycleOut_breakerExpired := true
                     if showBlockLifecycleLabels
-                        f_add_label(bar_index, originDirection == 1 ? high : low, "Breaker #" + str.tostring(blockId) + " · invalidated · full boundary reclaimed", originDirection == -1, false)
-                else if retest
-                    array.set(breakerStates, blockIndex, 2)
-                    array.set(breakerStateBars, blockIndex, bar_index)
-                    breakerRetested := true
-                    bool targetQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, blockId, "Breaker", na, array.get(breakerBreakBars, blockIndex), bar_index, originDirection, maxPendingMitigationTargets)
-                    mitigationPendingOverflow := mitigationPendingOverflow or targetQueueOverflow
-                    if showBlockLifecycleLabels
-                        f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, "Breaker #" + str.tostring(blockId) + " · retest · awaiting structure", originDirection == -1, false)
-            else if state == 2
-                float priorPostHigh = array.get(breakerPostHighs, blockIndex)
-                float priorPostLow = array.get(breakerPostLows, blockIndex)
-                int flippedDirection = -originDirection
-                bool swingContinuationBos = flippedDirection == 1 ? ((swWickUpValid or swCloseUp) and biasBeforeCurrentBreaks != -1) : ((swWickDownValid or swCloseDown) and biasBeforeCurrentBreaks != 1)
-                bool internalContinuationBos = flippedDirection == 1 ? ((inWickUpValid or inCloseUp) and internalBiasBeforeCurrentBreaks != -1) : ((inWickDownValid or inCloseDown) and internalBiasBeforeCurrentBreaks != 1)
-                bool continuationBos = swingContinuationBos or internalContinuationBos
-                bool failedRetest = flippedDirection == 1 ? (blockBreakRule == "Wick" ? low < priorPostLow : close < priorPostLow) : (blockBreakRule == "Wick" ? high > priorPostHigh : close > priorPostHigh)
-                bool farBoundaryReclaimed = originDirection == 1 ? (blockBreakRule == "Wick" ? high > blockTop : close > blockTop) : (blockBreakRule == "Wick" ? low < blockBottom : close < blockBottom)
-                float postHigh = math.max(priorPostHigh, high)
-                float postLow = math.min(priorPostLow, low)
-                array.set(breakerPostHighs, blockIndex, postHigh)
-                array.set(breakerPostLows, blockIndex, postLow)
-                if invalidateOnFullReclaim and farBoundaryReclaimed
-                    array.set(breakerStates, blockIndex, 5)
-                    array.set(breakerStateBars, blockIndex, bar_index)
-                    box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
-                    box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
-                    breakerInvalidated := true
-                    if showBlockLifecycleLabels
-                        f_add_label(bar_index, originDirection == 1 ? high : low, "Breaker #" + str.tostring(blockId) + " · invalidated · full boundary reclaimed", originDirection == -1, false)
-                else if continuationBos
-                    array.set(breakerStates, blockIndex, 3)
-                    array.set(breakerStateBars, blockIndex, bar_index)
-                    box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
-                    box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
-                    breakerContinuation := true
-                    if showBlockLifecycleLabels
-                        f_add_label(bar_index, flippedDirection == 1 ? high : low, "Breaker #" + str.tostring(blockId) + " · retest continuation BOS", flippedDirection == 1, false)
-                else if failedRetest
-                    array.set(breakerStates, blockIndex, 4)
-                    array.set(breakerStateBars, blockIndex, bar_index)
-                    box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
-                    box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
-                    breakerFailedReversal := true
-                    if showBlockLifecycleLabels
-                        f_add_label(bar_index, flippedDirection == 1 ? low : high, "Breaker #" + str.tostring(blockId) + " · failed retest · original direction resumes", originDirection == 1, false)
+                        f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, "Breaker #" + str.tostring(blockId) + " · " + (state == 0 ? "origin expired" : state == 1 ? "retest window expired" : "post-retest setup expired"), originDirection == 1, false)
+                else if state == 0
+                    bool boundaryBroken = originDirection == 1 ? (blockBreakRule == "Wick" ? low < blockBottom : close < blockBottom) : (blockBreakRule == "Wick" ? high > blockTop : close > blockTop)
+                    if boundaryBroken
+                        array.set(breakerStates, blockIndex, 1)
+                        array.set(breakerStateBars, blockIndex, bar_index)
+                        array.set(breakerBreakBars, blockIndex, bar_index)
+                        array.set(breakerPostHighs, blockIndex, high)
+                        array.set(breakerPostLows, blockIndex, low)
+                        breakerLifecycleOut_breakerBoundaryBroken := true
+                        if showBlockLifecycleLabels
+                            f_add_label(bar_index, originDirection == 1 ? low : high, "Breaker #" + str.tostring(blockId) + " · boundary broken · direction flipped", originDirection == -1, false)
+                else if state == 1
+                    float postHigh = math.max(array.get(breakerPostHighs, blockIndex), high)
+                    float postLow = math.min(array.get(breakerPostLows, blockIndex), low)
+                    array.set(breakerPostHighs, blockIndex, postHigh)
+                    array.set(breakerPostLows, blockIndex, postLow)
+                    bool farBoundaryReclaimed = originDirection == 1 ? (blockBreakRule == "Wick" ? high > blockTop : close > blockTop) : (blockBreakRule == "Wick" ? low < blockBottom : close < blockBottom)
+                    bool retest = originDirection == 1 ? high >= blockBottom : low <= blockTop
+                    if invalidateOnFullReclaim and farBoundaryReclaimed
+                        array.set(breakerStates, blockIndex, 5)
+                        array.set(breakerStateBars, blockIndex, bar_index)
+                        box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
+                        box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
+                        breakerLifecycleOut_breakerInvalidated := true
+                        if showBlockLifecycleLabels
+                            f_add_label(bar_index, originDirection == 1 ? high : low, "Breaker #" + str.tostring(blockId) + " · invalidated · full boundary reclaimed", originDirection == -1, false)
+                    else if retest
+                        array.set(breakerStates, blockIndex, 2)
+                        array.set(breakerStateBars, blockIndex, bar_index)
+                        breakerLifecycleOut_breakerRetested := true
+                        bool targetQueueOverflow = f_queue_mitigation_target(pendingMitigationTargetIds, pendingMitigationTargetTypes, pendingMitigationParentSetupIds, pendingMitigationBreakBars, pendingMitigationRetestBars, pendingMitigationDirections, blockId, "Breaker", na, array.get(breakerBreakBars, blockIndex), bar_index, originDirection, maxPendingMitigationTargets)
+                        breakerLifecycleOut_mitigationPendingOverflow := breakerLifecycleOut_mitigationPendingOverflow or targetQueueOverflow
+                        if showBlockLifecycleLabels
+                            f_add_label(bar_index, originDirection == 1 ? blockBottom : blockTop, "Breaker #" + str.tostring(blockId) + " · retest · awaiting structure", originDirection == -1, false)
+                else if state == 2
+                    float priorPostHigh = array.get(breakerPostHighs, blockIndex)
+                    float priorPostLow = array.get(breakerPostLows, blockIndex)
+                    int flippedDirection = -originDirection
+                    bool swingContinuationBos = flippedDirection == 1 ? ((swWickUpValid or swCloseUp) and biasBeforeCurrentBreaks != -1) : ((swWickDownValid or swCloseDown) and biasBeforeCurrentBreaks != 1)
+                    bool internalContinuationBos = flippedDirection == 1 ? ((inWickUpValid or inCloseUp) and internalBiasBeforeCurrentBreaks != -1) : ((inWickDownValid or inCloseDown) and internalBiasBeforeCurrentBreaks != 1)
+                    bool continuationBos = swingContinuationBos or internalContinuationBos
+                    bool failedRetest = flippedDirection == 1 ? (blockBreakRule == "Wick" ? low < priorPostLow : close < priorPostLow) : (blockBreakRule == "Wick" ? high > priorPostHigh : close > priorPostHigh)
+                    bool farBoundaryReclaimed = originDirection == 1 ? (blockBreakRule == "Wick" ? high > blockTop : close > blockTop) : (blockBreakRule == "Wick" ? low < blockBottom : close < blockBottom)
+                    float postHigh = math.max(priorPostHigh, high)
+                    float postLow = math.min(priorPostLow, low)
+                    array.set(breakerPostHighs, blockIndex, postHigh)
+                    array.set(breakerPostLows, blockIndex, postLow)
+                    if invalidateOnFullReclaim and farBoundaryReclaimed
+                        array.set(breakerStates, blockIndex, 5)
+                        array.set(breakerStateBars, blockIndex, bar_index)
+                        box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
+                        box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
+                        breakerLifecycleOut_breakerInvalidated := true
+                        if showBlockLifecycleLabels
+                            f_add_label(bar_index, originDirection == 1 ? high : low, "Breaker #" + str.tostring(blockId) + " · invalidated · full boundary reclaimed", originDirection == -1, false)
+                    else if continuationBos
+                        array.set(breakerStates, blockIndex, 3)
+                        array.set(breakerStateBars, blockIndex, bar_index)
+                        box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
+                        box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
+                        breakerLifecycleOut_breakerContinuation := true
+                        if showBlockLifecycleLabels
+                            f_add_label(bar_index, flippedDirection == 1 ? high : low, "Breaker #" + str.tostring(blockId) + " · retest continuation BOS", flippedDirection == 1, false)
+                    else if failedRetest
+                        array.set(breakerStates, blockIndex, 4)
+                        array.set(breakerStateBars, blockIndex, bar_index)
+                        box.set_extend(array.get(breakerBoxes, blockIndex), extend.none)
+                        box.set_right(array.get(breakerBoxes, blockIndex), bar_index)
+                        breakerLifecycleOut_breakerFailedReversal := true
+                        if showBlockLifecycleLabels
+                            f_add_label(bar_index, flippedDirection == 1 ? low : high, "Breaker #" + str.tostring(blockId) + " · failed retest · original direction resumes", originDirection == 1, false)
+
+    [breakerLifecycleOut_breakerExpired, breakerLifecycleOut_breakerBoundaryBroken, breakerLifecycleOut_breakerInvalidated, breakerLifecycleOut_breakerRetested, breakerLifecycleOut_mitigationPendingOverflow, breakerLifecycleOut_breakerContinuation, breakerLifecycleOut_breakerFailedReversal]
+
+[
+    breakerLifecycleNext_breakerExpired,
+    breakerLifecycleNext_breakerBoundaryBroken,
+    breakerLifecycleNext_breakerInvalidated,
+    breakerLifecycleNext_breakerRetested,
+    breakerLifecycleNext_mitigationPendingOverflow,
+    breakerLifecycleNext_breakerContinuation,
+    breakerLifecycleNext_breakerFailedReversal
+] = f_process_breaker_lifecycle(
+    breakerExpired,
+    breakerBoundaryBroken,
+    breakerInvalidated,
+    breakerRetested,
+    mitigationPendingOverflow,
+    breakerContinuation,
+    breakerFailedReversal
+)
+breakerExpired := breakerLifecycleNext_breakerExpired
+breakerBoundaryBroken := breakerLifecycleNext_breakerBoundaryBroken
+breakerInvalidated := breakerLifecycleNext_breakerInvalidated
+breakerRetested := breakerLifecycleNext_breakerRetested
+mitigationPendingOverflow := breakerLifecycleNext_mitigationPendingOverflow
+breakerContinuation := breakerLifecycleNext_breakerContinuation
+breakerFailedReversal := breakerLifecycleNext_breakerFailedReversal
 
 // Resolve pending target retests only after every pivot candidate preceding the retest
 // could have completed its right-side confirmation window.
-if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
-    for pendingIndex = array.size(pendingMitigationTargetIds) - 1 to 0
-        int targetId = array.get(pendingMitigationTargetIds, pendingIndex)
-        string targetType = array.get(pendingMitigationTargetTypes, pendingIndex)
-        int targetParentSetupId = array.get(pendingMitigationParentSetupIds, pendingIndex)
-        int targetBreakBar = array.get(pendingMitigationBreakBars, pendingIndex)
-        int targetRetestBar = array.get(pendingMitigationRetestBars, pendingIndex)
-        int approachDirection = array.get(pendingMitigationDirections, pendingIndex)
-        if bar_index >= targetRetestBar + pivotLength
-            int requiredPivotType = approachDirection == 1 ? -1 : 1
-            int targetRetestOffset = bar_index - targetRetestBar
-            int selectedPivotIndex = -1
-            int selectedPivotBar = na
-            // Search newest-to-oldest. The candidate must originate inside the
-            // target's break/create-to-mitigation interval and price must depart
-            // beyond that full pivot-candle range in the direction of the target.
-            if array.size(mitigationPivotTypes) > 0
-                for pivotIndex = array.size(mitigationPivotTypes) - 1 to 0
-                    if selectedPivotIndex == -1
-                        int candidateType = array.get(mitigationPivotTypes, pivotIndex)
-                        int candidateBar = array.get(mitigationPivotBars, pivotIndex)
-                        bool candidateInCausalWindow = candidateBar > targetBreakBar and candidateBar < targetRetestBar
-                        int candidateOffset = bar_index - candidateBar
-                        int moveBars = targetRetestBar - candidateBar
-                        bool candidateWithinHistory = candidateOffset <= 4997 and candidateOffset > targetRetestOffset
-                        bool candidateWithinScan = moveBars <= maxMitigationOriginScanBars
-                        float candidateTop = array.get(mitigationPivotTops, pivotIndex)
-                        float candidateBottom = array.get(mitigationPivotBottoms, pivotIndex)
-                        bool candidateDeparted = false
-                        bool candidateRevisitedBeforeTarget = false
-                        if candidateType == requiredPivotType and candidateInCausalWindow and candidateWithinHistory and candidateWithinScan
-                            for checkOffset = candidateOffset - 1 to targetRetestOffset
-                                bool sourceRangeLeft = approachDirection == 1 ? high[checkOffset] > candidateTop : low[checkOffset] < candidateBottom
-                                bool sourceRangeReentered = approachDirection == 1 ? low[checkOffset] <= candidateTop : high[checkOffset] >= candidateBottom
-                                if not candidateDeparted and sourceRangeLeft and sourceRangeReentered
-                                    // One OHLC candle cannot prove whether price left first
-                                    // and re-entered second; reject this ambiguous source path.
-                                    candidateRevisitedBeforeTarget := true
-                                else if not candidateDeparted and sourceRangeLeft
-                                    candidateDeparted := true
-                                else if candidateDeparted and sourceRangeReentered
-                                    candidateRevisitedBeforeTarget := true
-                        if candidateType == requiredPivotType and candidateInCausalWindow and candidateWithinHistory and candidateWithinScan and candidateDeparted and not candidateRevisitedBeforeTarget
-                            selectedPivotIndex := pivotIndex
-                            selectedPivotBar := candidateBar
-            if selectedPivotIndex >= 0
-                float sourceTop = array.get(mitigationPivotTops, selectedPivotIndex)
-                float sourceBottom = array.get(mitigationPivotBottoms, selectedPivotIndex)
-                int sourceBlockId = nextMitigationId
-                nextMitigationId += 1
-                color sourceColor = approachDirection == 1 ? bullColor : bearColor
-                box sourceBox = box.new(left=selectedPivotBar, top=sourceTop, right=bar_index, bottom=sourceBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=showMitigationBlocks ? color.new(sourceColor, 88) : color.new(sourceColor, 100), border_color=showMitigationBlocks ? color.new(sourceColor, 30) : color.new(sourceColor, 100))
-                int initialSourceState = 0
-                int initialSourceResolutionBar = na
-                // The pivot is only known after the right-side wait. Inspect bars
-                // after the target mitigation in chronological order so the first
-                // source-zone interaction determines its terminal state.
-                if targetRetestOffset > 0
-                    for postTargetOffset = targetRetestOffset - 1 to 0
-                        if initialSourceState == 0
-                            bool invalidatedAfterTarget = approachDirection == 1 ? (blockBreakRule == "Wick" ? low[postTargetOffset] < sourceBottom : close[postTargetOffset] < sourceBottom) : (blockBreakRule == "Wick" ? high[postTargetOffset] > sourceTop : close[postTargetOffset] > sourceTop)
-                            bool mitigatedAfterTarget = approachDirection == 1 ? low[postTargetOffset] <= sourceTop : high[postTargetOffset] >= sourceBottom
-                            if invalidatedAfterTarget
-                                initialSourceState := 2
-                                initialSourceResolutionBar := bar_index - postTargetOffset
-                            else if mitigatedAfterTarget
-                                initialSourceState := 1
-                                initialSourceResolutionBar := bar_index - postTargetOffset
-                if initialSourceState != 0
-                    box.set_extend(sourceBox, extend.none)
-                    box.set_right(sourceBox, initialSourceResolutionBar)
-                array.push(mitigationBoxes, sourceBox)
-                array.push(mitigationIds, sourceBlockId)
-                array.push(mitigationTargetIds, targetId)
-                array.push(mitigationTargetTypes, targetType)
-                array.push(mitigationTargetParentSetupIds, targetParentSetupId)
-                array.push(mitigationDirections, approachDirection)
-                array.push(mitigationTops, sourceTop)
-                array.push(mitigationBottoms, sourceBottom)
-                array.push(mitigationSourcePivotBars, selectedPivotBar)
-                array.push(mitigationCreatedBars, bar_index)
-                array.push(mitigationStates, initialSourceState)
-                int _velaTrimCount26 = math.max(array.size(mitigationBoxes) - (maxActiveMitigationBlocks), 0)
-                if _velaTrimCount26 > 0
-                    for _velaTrimIndex26 = 0 to _velaTrimCount26 - 1
-                        box.delete(array.shift(mitigationBoxes))
-                        array.shift(mitigationIds)
-                        array.shift(mitigationTargetIds)
-                        array.shift(mitigationTargetTypes)
-                        array.shift(mitigationTargetParentSetupIds)
-                        array.shift(mitigationDirections)
-                        array.shift(mitigationTops)
-                        array.shift(mitigationBottoms)
-                        array.shift(mitigationSourcePivotBars)
-                        array.shift(mitigationCreatedBars)
-                        array.shift(mitigationStates)
-                mitigationBlockCreated := true
-                mitigationBlockInvalidated := mitigationBlockInvalidated or initialSourceState == 2
-                mitigationBlockMitigated := mitigationBlockMitigated or initialSourceState == 1
-                if showBlockLifecycleLabels
-                    string parentSetupLabel = not na(targetParentSetupId) ? " · parent setup #" + str.tostring(targetParentSetupId) : ""
-                    f_add_label(selectedPivotBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · source for " + targetType + " #" + str.tostring(targetId) + parentSetupLabel, approachDirection == 1, false)
-                    if initialSourceState == 2
-                        f_add_label(initialSourceResolutionBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · already invalidated after target mitigation", approachDirection == 1, false)
-                    if initialSourceState == 1
-                        f_add_label(initialSourceResolutionBar, approachDirection == 1 ? sourceTop : sourceBottom, "Mitigation #" + str.tostring(sourceBlockId) + " · already mitigated after target mitigation", approachDirection == 1, false)
-            else
-                mitigationSourceUnavailable := true
-                if showBlockLifecycleLabels
-                    f_add_label(bar_index, close, "Target " + targetType + " #" + str.tostring(targetId) + " mitigated · no confirmed departed source pivot in the bounded causal interval", approachDirection == 1, false)
-            array.remove(pendingMitigationTargetIds, pendingIndex)
-            array.remove(pendingMitigationTargetTypes, pendingIndex)
-            array.remove(pendingMitigationParentSetupIds, pendingIndex)
-            array.remove(pendingMitigationBreakBars, pendingIndex)
-            array.remove(pendingMitigationRetestBars, pendingIndex)
-            array.remove(pendingMitigationDirections, pendingIndex)
+f_process_pending_mitigation_targets(int initial_nextMitigationId, bool initial_mitigationBlockCreated, bool initial_mitigationBlockInvalidated, bool initial_mitigationBlockMitigated, bool initial_mitigationSourceUnavailable) =>
+    int pendingMitigationOut_nextMitigationId = initial_nextMitigationId
+    bool pendingMitigationOut_mitigationBlockCreated = initial_mitigationBlockCreated
+    bool pendingMitigationOut_mitigationBlockInvalidated = initial_mitigationBlockInvalidated
+    bool pendingMitigationOut_mitigationBlockMitigated = initial_mitigationBlockMitigated
+    bool pendingMitigationOut_mitigationSourceUnavailable = initial_mitigationSourceUnavailable
+    if barstate.isconfirmed and array.size(pendingMitigationTargetIds) > 0
+        for pendingIndex = array.size(pendingMitigationTargetIds) - 1 to 0
+            int targetId = array.get(pendingMitigationTargetIds, pendingIndex)
+            string targetType = array.get(pendingMitigationTargetTypes, pendingIndex)
+            int targetParentSetupId = array.get(pendingMitigationParentSetupIds, pendingIndex)
+            int targetBreakBar = array.get(pendingMitigationBreakBars, pendingIndex)
+            int targetRetestBar = array.get(pendingMitigationRetestBars, pendingIndex)
+            int approachDirection = array.get(pendingMitigationDirections, pendingIndex)
+            if bar_index >= targetRetestBar + pivotLength
+                int requiredPivotType = approachDirection == 1 ? -1 : 1
+                int targetRetestOffset = bar_index - targetRetestBar
+                int selectedPivotIndex = -1
+                int selectedPivotBar = na
+                // Search newest-to-oldest. The candidate must originate inside the
+                // target's break/create-to-mitigation interval and price must depart
+                // beyond that full pivot-candle range in the direction of the target.
+                if array.size(mitigationPivotTypes) > 0
+                    for pivotIndex = array.size(mitigationPivotTypes) - 1 to 0
+                        if selectedPivotIndex == -1
+                            int candidateType = array.get(mitigationPivotTypes, pivotIndex)
+                            int candidateBar = array.get(mitigationPivotBars, pivotIndex)
+                            bool candidateInCausalWindow = candidateBar > targetBreakBar and candidateBar < targetRetestBar
+                            int candidateOffset = bar_index - candidateBar
+                            int moveBars = targetRetestBar - candidateBar
+                            bool candidateWithinHistory = candidateOffset <= 4997 and candidateOffset > targetRetestOffset
+                            bool candidateWithinScan = moveBars <= maxMitigationOriginScanBars
+                            float candidateTop = array.get(mitigationPivotTops, pivotIndex)
+                            float candidateBottom = array.get(mitigationPivotBottoms, pivotIndex)
+                            bool candidateDeparted = false
+                            bool candidateRevisitedBeforeTarget = false
+                            if candidateType == requiredPivotType and candidateInCausalWindow and candidateWithinHistory and candidateWithinScan
+                                for checkOffset = candidateOffset - 1 to targetRetestOffset
+                                    bool sourceRangeLeft = approachDirection == 1 ? high[checkOffset] > candidateTop : low[checkOffset] < candidateBottom
+                                    bool sourceRangeReentered = approachDirection == 1 ? low[checkOffset] <= candidateTop : high[checkOffset] >= candidateBottom
+                                    if not candidateDeparted and sourceRangeLeft and sourceRangeReentered
+                                        // One OHLC candle cannot prove whether price left first
+                                        // and re-entered second; reject this ambiguous source path.
+                                        candidateRevisitedBeforeTarget := true
+                                    else if not candidateDeparted and sourceRangeLeft
+                                        candidateDeparted := true
+                                    else if candidateDeparted and sourceRangeReentered
+                                        candidateRevisitedBeforeTarget := true
+                            if candidateType == requiredPivotType and candidateInCausalWindow and candidateWithinHistory and candidateWithinScan and candidateDeparted and not candidateRevisitedBeforeTarget
+                                selectedPivotIndex := pivotIndex
+                                selectedPivotBar := candidateBar
+                if selectedPivotIndex >= 0
+                    float sourceTop = array.get(mitigationPivotTops, selectedPivotIndex)
+                    float sourceBottom = array.get(mitigationPivotBottoms, selectedPivotIndex)
+                    int sourceBlockId = pendingMitigationOut_nextMitigationId
+                    pendingMitigationOut_nextMitigationId += 1
+                    color sourceColor = approachDirection == 1 ? bullColor : bearColor
+                    box sourceBox = box.new(left=selectedPivotBar, top=sourceTop, right=bar_index, bottom=sourceBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=showMitigationBlocks ? color.new(sourceColor, 88) : color.new(sourceColor, 100), border_color=showMitigationBlocks ? color.new(sourceColor, 30) : color.new(sourceColor, 100))
+                    int initialSourceState = 0
+                    int initialSourceResolutionBar = na
+                    // The pivot is only known after the right-side wait. Inspect bars
+                    // after the target mitigation in chronological order so the first
+                    // source-zone interaction determines its terminal state.
+                    if targetRetestOffset > 0
+                        for postTargetOffset = targetRetestOffset - 1 to 0
+                            if initialSourceState == 0
+                                bool invalidatedAfterTarget = approachDirection == 1 ? (blockBreakRule == "Wick" ? low[postTargetOffset] < sourceBottom : close[postTargetOffset] < sourceBottom) : (blockBreakRule == "Wick" ? high[postTargetOffset] > sourceTop : close[postTargetOffset] > sourceTop)
+                                bool mitigatedAfterTarget = approachDirection == 1 ? low[postTargetOffset] <= sourceTop : high[postTargetOffset] >= sourceBottom
+                                if invalidatedAfterTarget
+                                    initialSourceState := 2
+                                    initialSourceResolutionBar := bar_index - postTargetOffset
+                                else if mitigatedAfterTarget
+                                    initialSourceState := 1
+                                    initialSourceResolutionBar := bar_index - postTargetOffset
+                    if initialSourceState != 0
+                        box.set_extend(sourceBox, extend.none)
+                        box.set_right(sourceBox, initialSourceResolutionBar)
+                    array.push(mitigationBoxes, sourceBox)
+                    array.push(mitigationIds, sourceBlockId)
+                    array.push(mitigationTargetIds, targetId)
+                    array.push(mitigationTargetTypes, targetType)
+                    array.push(mitigationTargetParentSetupIds, targetParentSetupId)
+                    array.push(mitigationDirections, approachDirection)
+                    array.push(mitigationTops, sourceTop)
+                    array.push(mitigationBottoms, sourceBottom)
+                    array.push(mitigationSourcePivotBars, selectedPivotBar)
+                    array.push(mitigationCreatedBars, bar_index)
+                    array.push(mitigationStates, initialSourceState)
+                    int _velaTrimCount26 = math.max(array.size(mitigationBoxes) - (maxActiveMitigationBlocks), 0)
+                    if _velaTrimCount26 > 0
+                        for _velaTrimIndex26 = 0 to _velaTrimCount26 - 1
+                            box.delete(array.shift(mitigationBoxes))
+                            array.shift(mitigationIds)
+                            array.shift(mitigationTargetIds)
+                            array.shift(mitigationTargetTypes)
+                            array.shift(mitigationTargetParentSetupIds)
+                            array.shift(mitigationDirections)
+                            array.shift(mitigationTops)
+                            array.shift(mitigationBottoms)
+                            array.shift(mitigationSourcePivotBars)
+                            array.shift(mitigationCreatedBars)
+                            array.shift(mitigationStates)
+                    pendingMitigationOut_mitigationBlockCreated := true
+                    pendingMitigationOut_mitigationBlockInvalidated := pendingMitigationOut_mitigationBlockInvalidated or initialSourceState == 2
+                    pendingMitigationOut_mitigationBlockMitigated := pendingMitigationOut_mitigationBlockMitigated or initialSourceState == 1
+                    if showBlockLifecycleLabels
+                        string parentSetupLabel = not na(targetParentSetupId) ? " · parent setup #" + str.tostring(targetParentSetupId) : ""
+                        f_add_label(selectedPivotBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · source for " + targetType + " #" + str.tostring(targetId) + parentSetupLabel, approachDirection == 1, false)
+                        if initialSourceState == 2
+                            f_add_label(initialSourceResolutionBar, approachDirection == 1 ? sourceBottom : sourceTop, "Mitigation #" + str.tostring(sourceBlockId) + " · already invalidated after target mitigation", approachDirection == 1, false)
+                        if initialSourceState == 1
+                            f_add_label(initialSourceResolutionBar, approachDirection == 1 ? sourceTop : sourceBottom, "Mitigation #" + str.tostring(sourceBlockId) + " · already mitigated after target mitigation", approachDirection == 1, false)
+                else
+                    pendingMitigationOut_mitigationSourceUnavailable := true
+                    if showBlockLifecycleLabels
+                        f_add_label(bar_index, close, "Target " + targetType + " #" + str.tostring(targetId) + " mitigated · no confirmed departed source pivot in the bounded causal interval", approachDirection == 1, false)
+                array.remove(pendingMitigationTargetIds, pendingIndex)
+                array.remove(pendingMitigationTargetTypes, pendingIndex)
+                array.remove(pendingMitigationParentSetupIds, pendingIndex)
+                array.remove(pendingMitigationBreakBars, pendingIndex)
+                array.remove(pendingMitigationRetestBars, pendingIndex)
+                array.remove(pendingMitigationDirections, pendingIndex)
+
+    [pendingMitigationOut_nextMitigationId, pendingMitigationOut_mitigationBlockCreated, pendingMitigationOut_mitigationBlockInvalidated, pendingMitigationOut_mitigationBlockMitigated, pendingMitigationOut_mitigationSourceUnavailable]
+
+[
+    pendingMitigationNext_nextMitigationId,
+    pendingMitigationNext_mitigationBlockCreated,
+    pendingMitigationNext_mitigationBlockInvalidated,
+    pendingMitigationNext_mitigationBlockMitigated,
+    pendingMitigationNext_mitigationSourceUnavailable
+] = f_process_pending_mitigation_targets(
+    nextMitigationId,
+    mitigationBlockCreated,
+    mitigationBlockInvalidated,
+    mitigationBlockMitigated,
+    mitigationSourceUnavailable
+)
+nextMitigationId := pendingMitigationNext_nextMitigationId
+mitigationBlockCreated := pendingMitigationNext_mitigationBlockCreated
+mitigationBlockInvalidated := pendingMitigationNext_mitigationBlockInvalidated
+mitigationBlockMitigated := pendingMitigationNext_mitigationBlockMitigated
+mitigationSourceUnavailable := pendingMitigationNext_mitigationSourceUnavailable
 
 // A causal mitigation source is a separate block with its own lifecycle.
 // Full far-boundary invalidation takes priority over a simple return into the zone.
