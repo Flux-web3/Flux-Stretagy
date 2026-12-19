@@ -63,6 +63,16 @@ A second isolated prototype now exists at `pine/library_candidate_htf_core.pine`
 
 The parity test now checks both prototypes: the LTF FVG processor plus the HTF UDT definitions and both HTF functions. This proves source-body parity in the repository; it does not prove TradingView library compilation or equivalent request-context behavior. Both prototypes remain disconnected from the production indicator.
 
+### Third isolated library prototype: entry-scanner helpers
+
+A third prototype, `pine/library_candidate_entry_core.pine`, now contains three additional functions:
+
+- `scanFirstLeg` — first-leg FVG scan and zone creation (canonical function: 4,467 characters). The original bullish/bearish color globals are explicit parameters.
+- `firstLegMomentum` — first-leg displacement/FVG evidence (1,387 characters). The original ATR global is an explicit series parameter.
+- `firstLegOriginOb` — origin order-block scan (2,024 characters). The original ATR global is an explicit series parameter.
+
+These functions use chart series and drawing APIs, which the official Pine library documentation permits in exported functions subject to the documented restrictions. The prototype has exact-body parity tests after only the above dependency substitutions and exported-name changes. It remains disconnected from production and still needs native TradingView compilation. No compiled-token savings are claimed until the importing indicator is actually compiled.
+
 ### First extraction candidates
 
 | Function | Source size | Global references in function body | Assessment |
