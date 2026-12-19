@@ -21,6 +21,18 @@ Do not make TinyFish or another paid browser automation wallet a project depende
 3. **Optional public-page browser smoke test:** a GitHub Actions Playwright job may inspect whether the VELA public application loads and whether a public editor is available without authentication. It must stop at any login wall. It cannot use the user's authenticated session and is not a substitute for the user's native chart run.
 4. **Local browser automation:** Playwright can be run on the user's own PC at no additional service cost, but it should only be added after confirming the app's editor workflow and any authentication requirements. Do not store TradingView/VELA credentials in GitHub or commit browser profiles/cookies.
 
+### Minimal VELA diagnostic scripts
+
+Three small scripts have been added so the hosted editor can be tested without loading the full strategy:
+
+1. [Baseline plot](../pine/vela_diagnostic_baseline.pine) — checks basic editor/compiler/chart execution.
+2. [Array-size probe](../pine/vela_diagnostic_array.pine) — checks `array.new`, `array.push`, and `array.size` without drawings.
+3. [Drawing probe](../pine/vela_diagnostic_drawings.pine) — creates one line, one label, and one box on the last bar.
+
+For the free native check, open VELA in your own browser and load each script separately, in that order. If the baseline works but the array probe fails, the issue is likely in array execution. If both pass but the drawing probe fails with `n.size is not a function`, that strongly isolates the issue to drawing-object handling or the chart renderer. If all three pass but the full strategy fails, we will narrow the full script's data-dependent execution path.
+
+The same three probes now run in CI through PineTS; the drawing probe also runs through the VELA PineEngine adapter and asserts that a line, label, and box are emitted without warnings. These automated checks are diagnostics only: a successful Node adapter run does not replace the hosted VELA browser test.
+
 ## CE10117: library extraction feasibility
 
 TradingView's official library model is the only currently identified route that can remove substantial implementation code from the importing indicator's compiled token budget. Imported library code is compiled separately; the importing indicator remains subject to its own 100,256-token limit. The total imported-library compiled size is subject to a separate aggregate limit. See the official [Pine libraries documentation](https://www.tradingview.com/pine-script-docs/concepts/libraries/) and [script limitations](https://www.tradingview.com/pine-script-docs/writing/limitations/).
