@@ -848,12 +848,15 @@ f_scan_first_leg(int firstBar, int lastBar, int patternDirection, int parentSetu
                             array.shift(directions)
     created
 
-// First-leg momentum evidence is directional and bounded. A qualifying first leg
-// must contain a three-candle FVG or at least one strong displacement candle.
-f_first_leg_momentum(int firstBar, int lastBar, int direction, int maxScanBars, float atrMultiple, float minBodyShare) =>
+// Analyze a leg once for directional FVG/displacement evidence and its entry OB.
+// The shared chronological pass preserves the original earliest-impulse precedence:
+// displacement is selected before an FVG on the same candle; otherwise the first
+// qualifying FVG anchors the impulse two candles earlier.
+f_analyze_first_leg(int firstBar, int lastBar, int direction, int maxScanBars, float atrMultiple, float minBodyShare) =>
     bool hasDirectionalFvg = false
     bool hasDirectionalDisplacement = false
     int scanStart = math.max(math.max(firstBar, lastBar - maxScanBars + 1), bar_index - 4997)
+    int impulseStartBar = na
     if scanStart <= lastBar
         for candleBar = scanStart to lastBar
             int offset = bar_index - candleBar
@@ -862,16 +865,31 @@ f_first_leg_momentum(int firstBar, int lastBar, int direction, int maxScanBars, 
             float candleAtr = engineAtr14[offset]
             bool directionalCandle = direction == 1 ? close[offset] > open[offset] : close[offset] < open[offset]
             bool displacement = directionalCandle and not na(candleAtr) and candleBody >= candleAtr * atrMultiple and candleBody / candleRange >= minBodyShare
+            bool directionalGap = false
+            if candleBar >= firstBar + 2
+                directionalGap := direction == 1 ? low[offset] > high[offset + 2] : low[offset + 2] > high[offset]
             if displacement
                 hasDirectionalDisplacement := true
-            if candleBar >= firstBar + 2
-                bool bullishGap = low[offset] > high[offset + 2]
-                bool bearishGap = low[offset + 2] > high[offset]
-                if direction == 1 and bullishGap
-                    hasDirectionalFvg := true
-                if direction == -1 and bearishGap
-                    hasDirectionalFvg := true
-    [hasDirectionalFvg, hasDirectionalDisplacement]
+            if directionalGap
+                hasDirectionalFvg := true
+            if na(impulseStartBar) and displacement
+                impulseStartBar := candleBar
+            if na(impulseStartBar) and directionalGap
+                impulseStartBar := candleBar - 2
+    int originBar = na
+    float originTop = na
+    float originBottom = na
+    if not na(impulseStartBar)
+        int originSearchStart = math.max(math.max(firstBar - 1, impulseStartBar - 20), bar_index - 4997)
+        if originSearchStart < impulseStartBar
+            for candidateBar = originSearchStart to impulseStartBar - 1
+                int candidateOffset = bar_index - candidateBar
+                bool opposingCandle = direction == 1 ? close[candidateOffset] < open[candidateOffset] : close[candidateOffset] > open[candidateOffset]
+                if opposingCandle
+                    originBar := candidateBar
+                    originTop := high[candidateOffset]
+                    originBottom := low[candidateOffset]
+    [hasDirectionalFvg, hasDirectionalDisplacement, originBar, originTop, originBottom]
 
 // Find the nearest active liquidity reference on the protected side of an
 // Option B second-leg extreme. It is contextual confluence, not a setup trigger.
@@ -892,42 +910,6 @@ f_find_protected_liquidity(array<int> ids, array<float> prices, array<string> ki
                     selectedPrice := candidatePrice
                     selectedKind := candidateKind
     [selectedId, selectedPrice, selectedKind]
-
-// First-leg entry OB: the last opposing candle immediately before the earliest
-// qualifying momentum impulse. This is deliberately distinct from breaker blocks
-// and causal mitigation blocks.
-f_find_first_leg_origin_ob(int firstBar, int lastBar, int direction, int maxScanBars, float atrMultiple, float minBodyShare) =>
-    int scanStart = math.max(math.max(firstBar, lastBar - maxScanBars + 1), bar_index - 4997)
-    int impulseStartBar = na
-    if scanStart <= lastBar
-        for candleBar = scanStart to lastBar
-            int offset = bar_index - candleBar
-            float candleBody = math.abs(close[offset] - open[offset])
-            float candleRange = math.max(high[offset] - low[offset], syminfo.mintick)
-            float candleAtr = engineAtr14[offset]
-            bool directionalCandle = direction == 1 ? close[offset] > open[offset] : close[offset] < open[offset]
-            bool displacement = directionalCandle and not na(candleAtr) and candleBody >= candleAtr * atrMultiple and candleBody / candleRange >= minBodyShare
-            bool directionalGap = false
-            if candleBar >= firstBar + 2
-                directionalGap := direction == 1 ? low[offset] > high[offset + 2] : low[offset + 2] > high[offset]
-            if na(impulseStartBar) and displacement
-                impulseStartBar := candleBar
-            if na(impulseStartBar) and directionalGap
-                impulseStartBar := candleBar - 2
-    int originBar = na
-    float originTop = na
-    float originBottom = na
-    if not na(impulseStartBar)
-        int originSearchStart = math.max(math.max(firstBar - 1, impulseStartBar - 20), bar_index - 4997)
-        if originSearchStart < impulseStartBar
-            for candidateBar = originSearchStart to impulseStartBar - 1
-                int candidateOffset = bar_index - candidateBar
-                bool opposingCandle = direction == 1 ? close[candidateOffset] < open[candidateOffset] : close[candidateOffset] > open[candidateOffset]
-                if opposingCandle
-                    originBar := candidateBar
-                    originTop := high[candidateOffset]
-                    originBottom := low[candidateOffset]
-    [originBar, originTop, originBottom]
 
 // Swing pivots and classifications.
 float pHigh = ta.pivothigh(high, pivotLength, pivotLength)
@@ -3757,14 +3739,10 @@ f_process_double_leg(int initial_lastBullPatternEnd, int initial_lastBullPattern
     int firstLegMomentumFirstLegEndBar = oneNewPivot and n >= 4 ? b1 : na
     int firstLegMomentumSecondLegStartBar = oneNewPivot and n >= 4 ? b2 : na
     int firstLegMomentumSecondLegEndBar = oneNewPivot and n >= 4 ? b3 : na
-    [bullFirstLegHasFvg, bullFirstLegHasDisplacement] = f_first_leg_momentum(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-    [bearFirstLegHasFvg, bearFirstLegHasDisplacement] = f_first_leg_momentum(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-    [bullEntryObOriginBar, bullEntryObTop, bullEntryObBottom] = f_find_first_leg_origin_ob(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-    [bearEntryObOriginBar, bearEntryObTop, bearEntryObBottom] = f_find_first_leg_origin_ob(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-    [bullSecondLegHasFvg, bullSecondLegHasDisplacement] = f_first_leg_momentum(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-    [bearSecondLegHasFvg, bearSecondLegHasDisplacement] = f_first_leg_momentum(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-    [bullSecondObOriginBar, bullSecondObTop, bullSecondObBottom] = f_find_first_leg_origin_ob(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
-    [bearSecondObOriginBar, bearSecondObTop, bearSecondObBottom] = f_find_first_leg_origin_ob(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+    [bullFirstLegHasFvg, bullFirstLegHasDisplacement, bullEntryObOriginBar, bullEntryObTop, bullEntryObBottom] = f_analyze_first_leg(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+    [bearFirstLegHasFvg, bearFirstLegHasDisplacement, bearEntryObOriginBar, bearEntryObTop, bearEntryObBottom] = f_analyze_first_leg(firstLegMomentumFirstBar, firstLegMomentumFirstLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+    [bullSecondLegHasFvg, bullSecondLegHasDisplacement, bullSecondObOriginBar, bullSecondObTop, bullSecondObBottom] = f_analyze_first_leg(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, 1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
+    [bearSecondLegHasFvg, bearSecondLegHasDisplacement, bearSecondObOriginBar, bearSecondObTop, bearSecondObBottom] = f_analyze_first_leg(firstLegMomentumSecondLegStartBar, firstLegMomentumSecondLegEndBar, -1, maxFirstLegMomentumBars, firstLegDisplacementAtrMultiple, firstLegDisplacementBodyShare)
     if oneNewPivot and n >= 4
         float v0 = array.get(dlPrices, n - 4)
         float v1 = array.get(dlPrices, n - 3)
