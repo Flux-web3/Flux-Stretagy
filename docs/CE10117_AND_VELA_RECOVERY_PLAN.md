@@ -125,7 +125,7 @@ For each extraction stage:
 ## Decision needed before library publication
 
 Choose the TradingView publication model:
-- **Private library:** recommended while the indicator is for personal/private use. It avoids public source exposure, but the importing indicator must also remain private/personal.
-- **Public library:** required if the importing indicator is to be published as a public script. The library source becomes public/open-source under TradingView's library rules.
+- **Private library:** appropriate while the importing indicator is personal/private. It avoids public listing and public access, but TradingView still publishes libraries as open-source; users granted access to import a private library can inspect its source. The importing indicator must also remain private/personal.
+- **Public library:** required if the importing indicator is to be published as a public script. The library source is publicly available/open-source under TradingView's library rules.
 
 Do not publish either form until the library source has passed native compilation and the intended publication model is confirmed.
