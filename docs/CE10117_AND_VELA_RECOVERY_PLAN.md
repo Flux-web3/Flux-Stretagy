@@ -27,6 +27,12 @@ TradingView's official library model is the only currently identified route that
 
 A library must be published before it can be imported. A personal/private indicator can import a private library. A public indicator must import a public library. All published libraries are open-source, so publishing a library publicly exposes its source. Confirm publication/privacy before making a library publication part of the release plan.
 
+### First isolated library prototype
+
+A non-production prototype now exists at `pine/library_candidate_fvg_core.pine`. It wraps the canonical `f_process_ltf_fvg_candidates` function as an exported function in a Pine v6 library declaration. The function has no references to indicator-global variables and only accepts typed arrays/scalars, making it a low-coupling first extraction.
+
+The prototype is deliberately **not imported by the production indicator**. A new regression test at `tests/test_library_candidate_parity.py` compares the entire extracted function body with the canonical function after changing only its exported name. This protects against silent logic drift while the library boundary is validated. The prototype still requires native TradingView library compilation before it can be considered usable.
+
 ### First extraction candidates
 
 | Function | Source size | Global references in function body | Assessment |
