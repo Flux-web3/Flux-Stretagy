@@ -32,6 +32,7 @@ MAX_CHARS = 200_000
 
 # Preserve built-in/enum namespace members even when a script-local identifier
 # has the same spelling (e.g., local "atr" must not rewrite ta.atr()).
+# Keep this rule mirrored in any non-Python tooling that regenerates the export.
 BUILTIN_QUALIFIERS = (
     "alert", "array", "barmerge", "barstate", "chart", "color", "currency",
     "dayofweek", "display", "extend", "font", "format", "input", "label",
