@@ -49,3 +49,6 @@ jobs:
         run: npm ls --depth=0 pinets @luxalgo/vela-pinets @luxalgo/vela
       - name: Run canonical Pine source through PineTS and Vela PineEngine
         run: node tests/pinets_runtime_smoke.mjs
+
+      - name: Verify TradingView indicator + core library match the canonical run in PineTS
+        run: node tests/tradingview_split_equivalence.mjs

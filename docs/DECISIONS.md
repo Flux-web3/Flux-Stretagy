@@ -314,7 +314,7 @@ A third difference was found while porting: PineTS treats the session end as exc
   - Injected types match the declarations.
   - No injected global is ever read with history.
   - The library contains no `input.*`, `request.*` or outputs.
-- PineTS 0.13.1 runtime: the CI smoke test runs the indicator with an import resolver for the library. It requires every label, line and box (coordinates, text, style and colours) to equal the canonical run. Additional local stress runs (multiple seeds, 5/15/60-minute charts, up to 900 bars, 280 labels) were identical. A deliberate one-token library mutation was detected.
+- PineTS 0.13.1 runtime: a dedicated CI step (`tests/tradingview_split_equivalence.mjs`, in its own process because a third full run in the smoke process exceeded the runner heap) runs the indicator with an import resolver for the library. It requires every label, line and box (coordinates, text, style and colours) to equal the canonical run. Additional local stress runs (multiple seeds, 5/15/60-minute charts, up to 900 bars, 280 labels) were identical. A deliberate one-token library mutation was detected.
 - Lexical tokens: canonical 40,243; indicator 23,515; library 20,862. At the calibrated 3.18 ratio that is about 74,800 and 66,300 IL tokens, each under 100,256. **This is a proxy, not a compiler measurement.**
 
 **Consequences and risks:**

@@ -61,8 +61,8 @@ class TradingViewSplitGenerationTests(unittest.TestCase):
     def test_indicator_imports_library_with_placeholder_username(self):
         lines = INDICATOR.split("\n")
         self.assertEqual(lines[0], "//@version=6")
-        self.assertIn(f"import {USERNAME_PLACEHOLDER}/{LIBRARY_NAME}/1 as {LIBRARY_ALIAS}", lines[:5])
-        self.assertTrue(any(line.startswith("indicator(") for line in lines))
+        self.assertEqual(lines[4], f"import {USERNAME_PLACEHOLDER}/{LIBRARY_NAME}/1 as {LIBRARY_ALIAS}")
+        self.assertTrue(lines[3].startswith("indicator("), "import must follow the declaration statement")
         self.assertNotIn("library(", INDICATOR)
 
     def test_library_is_pure_types_and_functions(self):
@@ -103,9 +103,10 @@ class TradingViewSplitGenerationTests(unittest.TestCase):
             self.assertEqual(text, original, f"library copy of {name} differs from canonical")
 
     def test_indicator_reconstructs_canonical_remainder_exactly(self):
-        header = INDICATOR.split("\n")[:4]
-        self.assertTrue(header[1].startswith("// GENERATED"))
-        body = "\n".join(INDICATOR.split("\n")[:1] + INDICATOR.split("\n")[4:])
+        lines = INDICATOR.split("\n")
+        self.assertTrue(lines[1].startswith("// GENERATED") and lines[2].startswith("// Publish"))
+        self.assertTrue(lines[3].startswith("indicator(") and lines[4].startswith("import "))
+        body = "\n".join([lines[0], lines[3]] + lines[5:])
         restored = strip_injections(body, ANALYSIS.extra_params, LIBRARY_ALIAS)
         expected_units = [
             unit

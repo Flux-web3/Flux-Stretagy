@@ -202,19 +202,6 @@ if (compactOnly) {
   console.log("MODE: compact VELA export only (PineTS 0.14.0 source-size ceiling).");
 }
 
-function drawingSnapshot(context) {
-  const fields = ["x", "y", "x1", "y1", "x2", "y2", "left", "top", "right", "bottom", "text", "extend", "style", "textcolor", "color", "bgcolor", "border_color"];
-  const pick = (key) =>
-    (context.plots?.[key]?.data?.[0]?.value || []).map((item) => {
-      const row = {};
-      for (const field of fields) if (item && item[field] !== undefined) row[field] = item[field];
-      return row;
-    });
-  return { labels: pick("__labels__"), lines: pick("__lines__"), boxes: pick("__boxes__") };
-}
-
-const drawingSnapshots = new Map();
-
 for (const file of smokeFiles) {
   const source = await readFile(new URL(`../pine/${file}`, import.meta.url), "utf8");
   assert.ok(source.startsWith("//@version=6\n"), `${file} must target Pine v6`);
@@ -228,32 +215,6 @@ for (const file of smokeFiles) {
 
   console.log(
     `PASS: PineTS executed ${file} on ${context.data.close.length} synthetic ${CHART_TIMEFRAME}-minute bars.`,
-  );
-  drawingSnapshots.set(file, drawingSnapshot(context));
-}
-
-/*
- * TradingView deliverable: the generated indicator imports the generated core
- * library (the single-file source exceeds TradingView's compiled-token limit).
- * Run the pair through PineTS with an import resolver and require every label,
- * line and box to be identical to the canonical single-file run.
- */
-if (!compactOnly) {
-  const library = await readFile(
-    new URL("../pine/liquidity_structure_engine_tradingview_core_library.pine", import.meta.url),
-    "utf8",
-  );
-  const indicator = await readFile(new URL("../pine/liquidity_structure_engine_tradingview.pine", import.meta.url), "utf8");
-  assert.match(indicator, /^import \S+\/LiquidityStructureEngineCore\/1 as core$/m, "indicator must import the core library");
-  const splitPine = new PineTS(provider, SYMBOL, CHART_TIMEFRAME, CHART_BARS);
-  splitPine.setImportResolver((path) => (String(path).endsWith("/LiquidityStructureEngineCore/1") ? library : null));
-  const splitContext = await splitPine.run(indicator);
-  const splitSnapshot = drawingSnapshot(splitContext);
-  const canonicalSnapshot = drawingSnapshots.get("liquidity_structure_engine.pine");
-  assert.ok(canonicalSnapshot.labels.length > 0, "canonical run must draw labels for a meaningful comparison");
-  assert.deepEqual(splitSnapshot, canonicalSnapshot, "TradingView indicator + library must draw exactly what the canonical source draws");
-  console.log(
-    `PASS: TradingView indicator + core library executed through PineTS and matched the canonical run exactly (${splitSnapshot.labels.length} labels, ${splitSnapshot.lines.length} lines, ${splitSnapshot.boxes.length} boxes).`,
   );
 }
 
