@@ -502,3 +502,17 @@ The branch `fix/cross-runtime-pine-compatibility` contains a compatibility layer
 
 Keep all platform gates marked pending until evidence is recorded. A PineTS smoke-test pass must never be relabelled as a Vela or TradingView pass.
 
+
+
+## TradingView indicator + core library split (ADR-042) — automated and owner-run checks
+
+| ID | Check | Where | Status |
+|---|---|---|---|
+| SPL-01 | Outputs are reproducible from the canonical source (`build_vela_compact.py --check`) | CI, `test_tradingview_library_split.py` | Automated |
+| SPL-02 | Indicator minus the alias prefix and injected arguments equals the canonical global code exactly | `test_tradingview_library_split.py` | Automated |
+| SPL-03 | Each library function minus `export` and injected parameters equals its canonical body exactly; types are exported verbatim | `test_tradingview_library_split.py` | Automated |
+| SPL-04 | Injected parameter types match global declarations; no injected global is read with history; history-reading functions stay in the indicator | `test_tradingview_library_split.py` | Automated |
+| SPL-05 | PineTS 0.13.1: indicator + library (import resolver) draws labels, lines and boxes identical to the canonical run | CI `tests/pinets_runtime_smoke.mjs` | Automated |
+| SPL-06 | Lexical-token proxy for each file is below 85% of 100,256 at 3.18 IL per lexical token (calibrated on two native reports) | `test_tradingview_library_split.py` | Automated proxy, not a compiler result |
+| SPL-07 | Publish the library privately, set the username in the import line, compile the library and indicator in the Pine Editor; record the token or error result | TradingView | **Owner-run gate, not yet done** |
+| SPL-08 | On a chart, compare drawings and alerts of the indicator against the canonical expectations; watch for `max_bars_back`, drawing-limit or alert differences specific to library code | TradingView | **Owner-run gate, not yet done** |

@@ -1,11 +1,11 @@
 # Pine compiler and VELA recovery plan
 
-**Status:** investigation / implementation plan. No library extraction is claimed complete.
+**Status:** generated indicator + core library implemented (ADR-042, section below); native TradingView compilation still outstanding.
 
 ## Current verified baseline
 
 - Canonical Pine v6 source: `pine/liquidity_structure_engine.pine`.
-- TradingView export is byte-for-byte identical to canonical source.
+- TradingView deliverable is generated from canonical source as an indicator plus an imported core library (ADR-042). It is no longer a byte copy.
 - VELA export is generated from canonical source by `scripts/build_vela_compact.py`; current export is 187,349 characters, below the 200,000-character source ceiling previously reported for VELA.
 - Latest published-runtime CI passed on PineTS 0.13.1: 209 Python tests, static audit, export reproducibility, canonical and compact PineTS smoke tests over 120 synthetic bars, and Vela PineEngine adapter smoke test with 0 runtime warnings.
 - These tests do not prove TradingView compilation or hosted VELA browser rendering.
@@ -202,3 +202,51 @@ Static verification:
 - Compact VELA export regenerated and round-trip checked; VELA remains outside the current user-facing release focus.
 - Python reference tests and static audit passed in workflow run 50433275469; PineTS/VELA runtime stage is pending/in progress.
 - Native TradingView compile and compiled IL count remain mandatory open gates.
+
+
+## Generated indicator + core library (2026-12-26, ADR-042)
+
+**Why in-script refactoring cannot close the gap:**
+
+- **Proxy calibration.** The two native CE10117 reports match a lexical token count of the source: 134,860 IL against 42,678 lexical tokens (3.16), and 127,953 against 40,243 (3.18).
+- **Required reduction.** Reaching about 95,000 IL needs roughly 30,000 lexical tokens, a 25% cut.
+- **Duplication ceiling.** A normalized duplicate scan finds at most about 6,600 lexical tokens in repeated code, even after mapping bull/bear, high/low, top/bottom and slot digits. Deduplication alone cannot reach the target.
+- **Earlier refactors.** The context-UDT refactors removed about 6,900 IL. They did not change the order of magnitude.
+
+**Documented compiler behaviour used** (TradingView Limitations and Libraries pages):
+
+- Libraries compile separately.
+- Imported library code does not count toward the importing script's 100,256 tokens. The total across imported libraries is capped at 1,000,000.
+- Each library is itself limited to 100,256 tokens.
+- Personal scripts saved in the Pine Editor may import private libraries.
+
+**Implementation:** `scripts/build_tradingview_split.py` is a deterministic, test-guarded syntactic transform of the canonical source:
+
+- all types and 37 of 40 functions move to `LiquidityStructureEngineCore`;
+- every global those functions read becomes an explicit, typed leading parameter;
+- the three functions that read history of a global series stay in the indicator.
+
+**Results:**
+
+| File | Lexical tokens | Proxy IL (×3.18) | Native result |
+|---|---:|---:|---|
+| Canonical single file | 40,243 | 127,973 | CE10117, 127,953 reported |
+| Indicator | 23,515 | ≈74,800 | not yet compiled |
+| Core library | 20,862 | ≈66,300 | not yet compiled |
+| Fallback: indicator with dynamic-history functions also kept | 26,809 | ≈85,300 | not yet compiled |
+
+**Verification performed:**
+
+- Exact structural round-trip tests between the outputs and the canonical source.
+- A PineTS 0.13.1 CI check that the indicator + library pair draws exactly what the canonical source draws: labels, lines and boxes, including coordinates, text, styles and colours.
+- Local stress equivalence on five seeds and on 5/15/60-minute charts.
+- A mutation check proving the comparison detects a one-token change.
+
+**Next native gate:**
+
+1. Publish the library privately.
+2. Set the username in the indicator's `import` line.
+3. Compile both files in the Pine Editor.
+4. Record the result here, whether success or the exact error text.
+
+If TradingView rejects a library-specific construct, extend the generator's keep rule. Do not hand-edit the outputs.

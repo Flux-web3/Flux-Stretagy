@@ -52,13 +52,15 @@ class VelaCompactBuildTests(unittest.TestCase):
         self.assertEqual(OUTPUT.read_text(encoding="utf-8"), compact)
 
 
-    def test_tradingview_script_is_verbatim_canonical_source(self):
-        # TradingView limits compiled tokens, not identifier length: keep it readable.
-        self.assertEqual(
-            TRADINGVIEW_OUTPUT.read_text(encoding="utf-8"),
-            SOURCE.read_text(encoding="utf-8"),
-        )
+    def test_tradingview_deliverables_are_generated_from_canonical_source(self):
+        # TradingView limits compiled tokens (CE10117), not identifier length: the readable
+        # source is split into an indicator plus an imported library (see
+        # tests/test_tradingview_library_split.py for the behaviour-preservation contract).
+        from scripts.build_tradingview_split import LIBRARY_OUTPUT, build
 
+        indicator, library, _ = build(SOURCE.read_text(encoding="utf-8"))
+        self.assertEqual(TRADINGVIEW_OUTPUT.read_text(encoding="utf-8"), indicator)
+        self.assertEqual(LIBRARY_OUTPUT.read_text(encoding="utf-8"), library)
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,18 +4,26 @@ A multi-market TradingView overlay indicator built with Pine Script v6. It analy
 
 **Repository:** [Flux-web3/Flux-Stretagy](https://github.com/Flux-web3/Flux-Stretagy)  
 **Canonical source:** [Readable Pine indicator](pine/liquidity_structure_engine.pine): edit this file only.  
-**TradingView script:** [pine/liquidity_structure_engine_tradingview.pine](pine/liquidity_structure_engine_tradingview.pine), a generated verbatim copy of the canonical source (318,279 characters).  
-**Vela export:** [Compact Pine v6 export](pine/liquidity_structure_engine_vela.pine) — 185,526 characters (14,474 below Vela's reported 200,000-character limit). Use this generated file in Vela; the readable canonical source is too large for that editor. Its internal identifiers are shortened, while user-facing strings and logic are preserved.  
-**Current version:** Branch `ccr-70b24faf-om38p3` reconciles the cross-runtime hardening (ADR-040), the `audit/full-pinescript-review` corrections and two newly found PineTS runtime defects (ADR-041). Static audit, Python tests and offline PineTS 0.13.1 runs pass. **TradingView compilation and Vela chart execution are not yet verified.**
+**TradingView scripts:** [indicator](pine/liquidity_structure_engine_tradingview.pine) + [core library](pine/liquidity_structure_engine_tradingview_core_library.pine), generated from the canonical source (ADR-042). The single file exceeds TradingView's compiled-token limit (CE10117); imported library code does not count toward the indicator's limit.  
+**Vela export:** [Compact Pine v6 export](pine/liquidity_structure_engine_vela.pine) — 174,361 characters (25,639 below Vela's reported 200,000-character limit). Use this generated file in Vela; the readable canonical source is too large for that editor. Its internal identifiers are shortened, while user-facing strings and logic are preserved.  
+**Current version:** Branch `fix/pine-compiler-recovery` (draft PR #10). Static audit, Python tests, PineTS 0.13.1 runs of the canonical, Vela and TradingView indicator+library files, and indicator+library equivalence with the canonical run pass. **Native TradingView compilation and Vela chart execution are not yet verified.**
 
 ## Which file to paste where
 
 | Platform | File | Size | Limit that applies |
 |---|---|---:|---|
-| TradingView Pine Editor | `pine/liquidity_structure_engine_tradingview.pine` | 318,279 chars | Compiled IL tokens (documented 100,256); comments and identifier length do not count |
-| Vela (PineTS) | `pine/liquidity_structure_engine_vela.pine` | 185,526 chars | 200,000 characters (reported); 14,474 headroom |
+| TradingView, step 1: publish privately | `pine/liquidity_structure_engine_tradingview_core_library.pine` | 162,278 chars; 20,862 lexical tokens | 100,256 compiled tokens for the library itself |
+| TradingView, step 2: Pine Editor | `pine/liquidity_structure_engine_tradingview.pine` | 188,086 chars; 23,515 lexical tokens | 100,256 compiled tokens; library code excluded |
+| Vela (PineTS) | `pine/liquidity_structure_engine_vela.pine` | 174,361 chars | 200,000 characters (reported) |
 
-Both files are generated from the canonical source by `python scripts/build_vela_compact.py`; `--check` fails if either is stale. Never edit them by hand. Vela memory note: PineTS uses about 3 MB per chart bar with the default LTF slot, so keep unused LTF slots disabled and load moderate history.
+TradingView steps:
+1. Open the library file in a new Pine Editor tab, save it, and choose **Publish script → Private**. Library publications are always open-source; a private one is not listed publicly.
+2. Open the indicator file. Replace `YOUR_TRADINGVIEW_USERNAME` in its `import` line with your TradingView username, then add it to the chart.
+3. When the canonical source changes, re-publish the library as a new version and bump `/1` in the import line.
+
+The canonical single-file source compiled to 127,953 tokens. The split was estimated from lexical tokens calibrated against two native results (3.16–3.18 IL tokens per lexical token): about 74,800 for the indicator and 66,300 for the library. This is a proxy, not a compiler measurement.
+
+All three files are generated from the canonical source by `python scripts/build_vela_compact.py`; `--check` fails if any is stale. Never edit them by hand. Vela memory note: PineTS uses about 3 MB per chart bar with the default LTF slot, so keep unused LTF slots disabled and load moderate history.
 
 ## Implemented methodology
 
