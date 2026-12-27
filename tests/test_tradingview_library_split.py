@@ -349,6 +349,31 @@ class TradingViewVariantTests(unittest.TestCase):
                 self.assertEqual(run("--variant", "primary", "--check"), 1)
 
 
+class EquivalenceCoverageTests(unittest.TestCase):
+    def test_ci_runs_every_build_and_scenario_without_masking_failures(self):
+        workflow = (SOURCE.parents[1] / ".github/workflows/reference-validation.yml").read_text(encoding="utf-8")
+        commands = re.findall(r"(?m)^        run: (.*)$", workflow)
+        script = "node tests/tradingview_split_equivalence.mjs"
+        for command in (
+            script, f"{script} fallback",
+            *(f"{script.replace('node', 'node --expose-gc --max-old-space-size=3072', 1)} {variant.name} {scenario}" for variant in VARIANTS for scenario in ("scanner", "scanner-paths")),
+            "node tests/pinets_runtime_smoke.mjs",
+            "python scripts/static_audit.py",
+            "python scripts/build_vela_compact.py --check",
+            "python -m unittest discover -s tests -v",
+        ):
+            self.assertEqual(commands.count(command), 1, command)
+        for masking in ("continue-on-error", "||", "set +e", "if:"):
+            self.assertNotIn(masking, workflow)
+
+    def test_scanner_only_runs_on_confirmed_chart_bars(self):
+        # Realtime intrabar behaviour itself can only be observed on TradingView.
+        body = [line for line in ANALYSIS.functions["f_process_entry_scanner"].lines[1:] if line.strip()]
+        self.assertTrue(body[0].startswith("    if barstate.isconfirmed and scannerValid"))
+        outside = [line for line in body[1:] if re.match(r"    \S", line)]
+        self.assertEqual(outside, ["    scannerState.fSequence"])
+
+
 class TradingViewBoundaryTests(unittest.TestCase):
     """Static evidence for audit risks R3 and R4. None of this proves TradingView accepts the code."""
 

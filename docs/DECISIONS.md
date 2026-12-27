@@ -255,6 +255,8 @@ No Option A/Option B predicate, sweep/BOS/momentum sequence, HTF regime/reversal
 
 ## ADR-041 — Branch reconciliation, PineTS runtime defects and two platform deliverables
 
+> The TradingView deliverable described here (a copy of the canonical file) and the sizes quoted here were superseded by ADR-042.
+
 **Date:** 2026-12-07  
 **Status:** Implemented on `ccr-70b24faf-om38p3`. Static audit, 207 Python tests and offline PineTS 0.13.1 runs pass locally. **TradingView compilation and Vela chart execution are not verified.**
 
@@ -285,13 +287,13 @@ A third difference was found while porting: PineTS treats the session end as exc
 ## ADR-042 — TradingView deliverable becomes an indicator plus a generated core library (CE10117)
 
 **Date:** 2026-12-26  
-**Status:** Implemented on `fix/pine-compiler-recovery`. Generated outputs, structural round-trip tests and PineTS 0.13.1 runtime equivalence pass. **Native TradingView compilation is not verified:** the library must first be published (privately is sufficient) from the user's TradingView account.
+**Status:** Implemented on `fix/pine-compiler-recovery`. (A fallback pair, added on 2026-12-27, is described under Consequences.) Generated outputs, structural round-trip tests and PineTS 0.13.1 runtime equivalence pass. **Native TradingView compilation is not verified:** the library must first be published (privately is sufficient) from the user's TradingView account.
 
 **Context:** TradingView rejects the single-file indicator with CE10117: 134,860 compiled tokens (reported at `d320953`), then 127,953 after the in-script context refactors, against a 100,256 limit. A lexical token count of the source tracks those two reports closely: 42,678 and 40,243 lexical tokens, or 3.16 and 3.18 IL tokens per lexical token. This assumes the 127,953 report was taken on the head-equivalent source. A normalized duplicate scan, mapping bull/bear, high/low, top/bottom and slot digits, finds at most about 6,600 of 40,243 lexical tokens in repeated code. In-script deduplication therefore cannot remove the roughly 25% needed without removing features. The official Limitations page documents two relevant facts. Libraries compile separately, and imported library code does not count toward the importing script's 100,256 tokens; the total across all imported libraries is capped at 1,000,000. Personal scripts saved in the Pine Editor may import private libraries.
 
 **Decision:**
 
-1. The canonical single-file source stays authoritative and unchanged. `scripts/build_tradingview_split.py` (called by `scripts/build_vela_compact.py`) deterministically generates two files:
+1. The canonical single-file source stays authoritative and unchanged. `scripts/build_tradingview_split.py` (called by `scripts/build_vela_compact.py`) deterministically generates the main build as two files:
    - `pine/liquidity_structure_engine_tradingview.pine`: the indicator.
    - `pine/liquidity_structure_engine_tradingview_core_library.pine`: library `LiquidityStructureEngineCore`, version 1, imported `as core`.
 2. **What moves:**
@@ -349,4 +351,4 @@ A third difference was found while porting: PineTS treats the session end as exc
 
 **Proposed fix:** add that guard in the canonical source and regenerate. It is one line, but it turns on entry signals and alerts that have never run in any build, so it changes strategy output and needs owner approval and its own review.
 
-**Until then:** `tests/tradingview_split_equivalence.mjs <build> scanner` asserts that the shipped source does not arm. It also applies the guard in memory to both the canonical and split sources and requires identical drawings, alerts and scanner state. Applying the fix will make the first assertion fail on purpose; update the test with it.
+**Until then:** `tests/tradingview_split_equivalence.mjs <build> scanner` asserts that the shipped source does not arm. It also applies the guard in memory to both the canonical and split sources and requires identical drawings, alerts and scanner state. The `scanner-paths` scenario does the same for slots 2 and 3, the scan timeout and forced scalp-only setups. Applying the fix will make the first assertion fail on purpose; update the test with it.

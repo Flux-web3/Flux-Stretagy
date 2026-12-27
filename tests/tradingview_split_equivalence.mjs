@@ -2,9 +2,13 @@
  * PineTS equivalence check for the generated TradingView indicator + core
  * library against the canonical single-file source (ADR-042).
  *
- * Usage: node tests/tradingview_split_equivalence.mjs [primary|fallback] [baseline|scanner] [bullish|bearish]
+ * Usage: node tests/tradingview_split_equivalence.mjs [primary|fallback] [baseline|scanner|scanner-paths] [bullish|bearish]
  *   baseline  90 days of smooth synthetic data on a 60-minute chart, default inputs.
  *   scanner   hand-shaped 15-minute paths that reach the lower-timeframe entry scanner.
+ *   scanner-paths  the same paths with slots 2 and 3 on, a short scan timeout, and scalp-only
+ *             setups. Uses test-only source guards; realtime intrabar updates are not covered.
+ * Run the scanner scenarios with `node --expose-gc`: each script run allocates hundreds of
+ * megabytes, and without an explicit collection one process can exceed 4 GB.
  *
  * It is not TradingView compilation, chart validation or a strategy test.
  */
@@ -352,7 +356,7 @@ if (scenario === "baseline") {
   console.log(
     `PASS: ${variantName} TradingView indicator + core library v${variant.version} matched the canonical run exactly on 120 synthetic 60-minute bars (${actual.labels.length} labels, ${actual.lines.length} lines, ${actual.boxes.length} boxes, ${actual.alerts.length} alerts, scanner state).`,
   );
-} else if (scenario === "scanner") {
+} else if (scenario === "scanner" || scenario === "scanner-paths") {
   // The scanner's first arm test is `candidateParentObId != fLastConfirmedParentObId` while that
   // field is still na. Pine comparisons with na are false, so the shipped scanner never arms
   // (docs/DECISIONS.md ADR-043). To compare the scanner code at all, both sides get the same
@@ -377,7 +381,63 @@ if (scenario === "baseline") {
 
   const sides = [["Bullish", 1], ["Bearish", -1]].filter(([side]) => !onlySide || side.toLowerCase() === onlySide);
   assert.ok(sides.length > 0, `unknown side: ${onlySide}`);
-  for (const [side, direction] of sides) {
+  // Scalp-only setups need an opposing strong HTF regime plus an ordered reversal, which these short
+  // paths do not contain. Forcing the two classification flags (the same text on both sides, in
+  // memory only) reaches the scanner's scalp branch; the HTF qualification itself stays untested.
+  const SCALP_FLAG = /^( *bool (?:bull|bear)CountertrendScalp = )enableHtfRegimeFilter and .*$/gm;
+  const forceScalp = (text) => text.replace(SCALP_FLAG, "$1true");
+  const flags = (text) => (text.match(SCALP_FLAG) || []).length;
+  assert.equal(flags(canonical), 2, "canonical must classify scalps in exactly two places");
+  assert.equal(flags(indicator) + flags(library), 2, "split must classify scalps in exactly two places");
+  const TIMEOUT_BARS = 100;
+  const slotAlerts = (result, slot) =>
+    result.alerts.filter((alert) => String(alert.message).includes(`| entry scanner slot ${slot} timeframe ${slot} |`)).length;
+  // Hide unrelated labels so scanner and trade-plan labels are not evicted by the 280-label cap.
+  const quiet = {
+    "Show swing HH / HL / LH / LL": false,
+    "Show internal HH / HL / LH / LL": false,
+    "Show wick structure-break labels": false,
+    "Show close structure-break labels": false,
+    "Show CHoCH labels": false,
+    "Show block lifecycle labels": false,
+    "Show liquidity reference labels": false,
+  };
+  for (const title of Object.keys({ ...inputs, ...quiet })) assert.ok(canonical.includes(`"${title}"`), `unknown input: ${title}`);
+  const paths = [
+    {
+      name: "slots 1-3",
+      inputs: { "Enable LTF entry scanner 2": true, "Enable LTF entry scanner 3": true },
+      reached: (result) => [1, 2, 3].every((slot) => slotAlerts(result, slot) > 0 && result.scanners[slot - 1].fSequence > 0),
+    },
+    {
+      name: "timeout",
+      inputs: { "Maximum lower-timeframe bars per parent setup": TIMEOUT_BARS },
+      // Age one past the limit, disarmed and without a pattern can only be left by the timeout branch
+      // here: invalidation and expiry disarm at the start of a bar, before the age is increased.
+      reached: ({ scanners: [scanner] }) =>
+        scanner.direction === 0 && scanner.fPatternReady === false && scanner.ltfAge === TIMEOUT_BARS + 1,
+    },
+    {
+      name: "scalp-only",
+      transform: forceScalp,
+      reached: (result) =>
+        result.scanners[0].scalpOnly === true &&
+        result.labels.some((label) => /COUNTERTREND SCALP-ONLY · SL .* · entry /.test(String(label.text))) &&
+        result.alerts.some((alert) => /structure confirmation .*COUNTERTREND SCALP-ONLY .*\| Entry [\d.]+ \| stop /.test(String(alert.message))),
+    },
+  ];
+  for (const [side, direction] of scenario === "scanner-paths" ? sides : []) {
+    for (const { name, inputs: extra = {}, transform = (text) => text, reached } of paths) {
+      const run = { minuteBars: makeScannerMinuteBars(direction), timeframe: "15", chartBars: 5000, inputs: { ...inputs, ...quiet, ...extra } };
+      const prepare = (text) => transform(guard(text));
+      const expected = await runSnapshot(run, prepare(canonical));
+      assert.ok(expected.labels.length < 280, `${side} ${name}: labels were evicted before they could be compared`);
+      assert.ok(reached(expected), `${side} ${name}: the fixture no longer reaches this path`);
+      assertSame(await runSnapshot(run, prepare(indicator), prepare(library), variant.version), expected, `${side} ${name}`);
+      console.log(`PASS: ${variantName} ${side.toLowerCase()} ${name} path matched canonical with test-only guards (${expected.labels.length} labels, ${expected.lines.length} lines, ${expected.alerts.length} alerts).`);
+    }
+  }
+  for (const [side, direction] of scenario === "scanner" ? sides : []) {
     const run = { minuteBars: makeScannerMinuteBars(direction), timeframe: "15", chartBars: 5000, inputs };
     const shipped = await runSnapshot(run, canonical);
     assertSame(await runSnapshot(run, indicator, library, variant.version), shipped, `${side} shipped`);

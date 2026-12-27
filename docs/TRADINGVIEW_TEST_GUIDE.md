@@ -101,9 +101,20 @@ To switch without touching the main build:
 4. Create another **new** script and paste the **fallback indicator** file. On line 5 replace the username, and make the version match the number TradingView showed: `/2`, or `/1` if the main library was never published. Leave line 6 as it is.
 5. Save as `LMS Indicator FALLBACK` and add it to the chart. It shows as `LMS Engine FALLBACK`. Remove the main indicator from the chart, then repeat steps 4 and 5.
 
+The version numbers above assume no other library updates. If TradingView shows a different number, use the number it shows.
+
 If you mix a library from one build with the indicator from the other, you should get a compile error about a missing function (`f_fallback_build_marker` or `f_emit_double_leg_setup`). Fix the version number or the pasted file; do not delete the line.
 
 To go back, put `LMS Indicator MAIN` on the chart again. Nothing needs to be republished.
+
+## Later: live scanner check (blocked for now)
+
+Skip this until the ADR-043 fix is approved and new files are generated. Before that, it cannot show anything. It cannot be replaced by an offline test.
+
+1. Use the regenerated indicator on EURUSD 15-minute with default settings and an **Any alert() function call** alert.
+2. Watch a chart bar in which price returns to an open entry order block. Before that bar closes, no "LTF scan armed" label or confirmation alert should appear.
+3. After it closes, screenshot any "LTF scan armed" label. On later bars, record each confirmation alert's time, scanner slot and parent setup number. Each should come at a bar close, once per slot and setup.
+4. Reload the page and screenshot the same bars. The labels should be unchanged. Lower-timeframe history is limited, so note the date if older ones disappear.
 
 ## What to send back
 

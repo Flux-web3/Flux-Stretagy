@@ -1,8 +1,10 @@
 # Pine compiler and VELA recovery plan
 
-**Status:** generated indicator + core library implemented (ADR-042, section below); native TradingView compilation still outstanding.
+**Status:** generated main and fallback builds (indicator + core library each) implemented (ADR-042, section below); native TradingView compilation still outstanding.
 
-## Current verified baseline
+## Baseline before the library split (historical)
+
+The figures here and in the build-by-build sections were recorded at the time and are out of date. Current sizes are in "Generated indicator + core library" below and in the README.
 
 - Canonical Pine v6 source: `pine/liquidity_structure_engine.pine`.
 - TradingView deliverable is generated from canonical source as an indicator plus an imported core library (ADR-042). It is no longer a byte copy.
@@ -222,7 +224,7 @@ Static verification:
 
 **Implementation:** `scripts/build_tradingview_split.py` is a deterministic, test-guarded syntactic transform of the canonical source:
 
-- all types and 37 of 40 functions move to `LiquidityStructureEngineCore`;
+- all types and 37 of 40 functions (32 in the fallback build) move to `LiquidityStructureEngineCore`;
 - every global those functions read becomes an explicit, typed leading parameter;
 - the three functions that read history of a global series stay in the indicator. This is a conservative rule, not a proven need: all three are called on every bar (ADR-042).
 
@@ -239,7 +241,7 @@ Static verification:
 **Verification performed:**
 
 - Exact structural round-trip tests between the outputs and the canonical source.
-- A PineTS 0.13.1 CI check that the indicator + library pair draws exactly what the canonical source draws: labels, lines and boxes, including coordinates, text, styles and colours.
+- PineTS 0.13.1 checks that each indicator + library pair matches the canonical source on labels, lines, boxes, alerts and scanner state. The main-build drawing check has passed in CI; the later checks have passed locally and run in CI once pushed.
 - Local stress equivalence on five seeds and on 5/15/60-minute charts.
 - A mutation check proving the comparison detects a one-token change.
 

@@ -16,6 +16,7 @@ jobs:
   python-reference-and-static:
     name: Python reference tests and Pine static audit
     runs-on: ubuntu-latest
+    # Measured 2026-12-27 on a 4-core container: about 9 minutes when the steps run one after another.
     timeout-minutes: 20
     steps:
       - name: Check out repository
@@ -37,6 +38,7 @@ jobs:
 
       - name: Run Python reference tests
         run: python -m unittest discover -s tests -v
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -47,6 +49,7 @@ jobs:
 
       - name: Verify installed Vela runtime versions
         run: npm ls --depth=0 pinets @luxalgo/vela-pinets @luxalgo/vela
+
       - name: Run canonical Pine source through PineTS and Vela PineEngine
         run: node tests/pinets_runtime_smoke.mjs
 
@@ -57,7 +60,13 @@ jobs:
         run: node tests/tradingview_split_equivalence.mjs fallback
 
       - name: Verify the lower-timeframe entry scanner fixtures (primary)
-        run: node tests/tradingview_split_equivalence.mjs primary scanner
+        run: node --expose-gc --max-old-space-size=3072 tests/tradingview_split_equivalence.mjs primary scanner
 
       - name: Verify the lower-timeframe entry scanner fixtures (fallback)
-        run: node tests/tradingview_split_equivalence.mjs fallback scanner
+        run: node --expose-gc --max-old-space-size=3072 tests/tradingview_split_equivalence.mjs fallback scanner
+
+      - name: Verify scanner slots, timeout and scalp-only paths (primary)
+        run: node --expose-gc --max-old-space-size=3072 tests/tradingview_split_equivalence.mjs primary scanner-paths
+
+      - name: Verify scanner slots, timeout and scalp-only paths (fallback)
+        run: node --expose-gc --max-old-space-size=3072 tests/tradingview_split_equivalence.mjs fallback scanner-paths

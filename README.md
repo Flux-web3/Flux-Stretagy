@@ -95,15 +95,16 @@ No entry, exit, risk, timeframe, liquidity, structure, FVG, breaker, mitigation 
 
 The refactored source uses 14 `request.security()` and 6 `request.security_lower_tf()` call sites (20 total). Three HTF bias and three HTF context requests return UDT objects rather than large tuples. Three six-field entry streams plus three seven-field projection streams use 39 tuple fields. The plot-count proxy remains at 64 because all 64 `alertcondition()` calls remain and there are no other plot-producing calls. Actual execution-time, history and object behaviour still require TradingView chart testing.
 
-**Vela character-limit status:** The readable canonical source is 318,279 characters, so it must not be pasted into Vela. The generated compact export is 185,526 characters, 14,474 characters below the reported 200,000-character limit. `scripts/build_vela_compact.py` generates the export from the readable source; it preserves strings and Pine built-in namespace members (for example, `ta.atr()` and `input.price()`) and checks a reverse-mapping round trip. The shortened identifiers make the export unsuitable for manual editing. The source-side size and round-trip checks pass; saving/running the export in Vela is still a separate platform check.
+**Vela character-limit status:** The readable canonical source is 318,994 characters, so it must not be pasted into Vela. The generated compact export is 174,361 characters, 25,639 characters below the reported 200,000-character limit. `scripts/build_vela_compact.py` generates the export from the readable source; it preserves strings and Pine built-in namespace members (for example, `ta.atr()` and `input.price()`) and checks a reverse-mapping round trip. The shortened identifiers make the export unsuitable for manual editing. The source-side size and round-trip checks pass; saving/running the export in Vela is still a separate platform check.
 
 ## Documentation
 
 - [Product specification](docs/PRODUCT_SPEC.md) — behaviour, requirements, defaults and status.
 - [Architecture](docs/ARCHITECTURE.md) — data flow, per-slot isolation, lifecycles and resource constraints.
 - [Architecture decisions](docs/DECISIONS.md) — methodology and implementation decisions.
+- [TradingView test guide](docs/TRADINGVIEW_TEST_GUIDE.md) — manual steps, publishing, risks R1–R4 and what to report.
 - [Test plan](docs/TEST_PLAN.md) — Python reference scenarios and outstanding TradingView validation gates.
 
 ## Release boundary
 
-The source branch has not yet been compiled in TradingView, and the Vela export has not yet been run in the Vela app; both are owner-run release gates. A green repository CI run will mean only that Python reference tests and static source checks passed at that commit; it will not establish Pine compiler acceptance, chart-runtime correctness, alert delivery or proof of non-repainting behaviour.
+Neither the main nor the fallback build has been compiled in TradingView (the single canonical file was rejected with CE10117), and the Vela export has not yet been run in the Vela app; both are owner-run release gates. A green repository CI run will mean only that Python reference tests and static source checks passed at that commit; it will not establish Pine compiler acceptance, chart-runtime correctness, alert delivery or proof of non-repainting behaviour.
