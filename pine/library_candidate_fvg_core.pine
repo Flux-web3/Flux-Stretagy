@@ -1,0 +1,105 @@
+//@version=6
+// @description Core source-timeframe FVG candidate processing for the liquidity structure engine.
+library("LiquidityFvgCore", overlay = false)
+
+// This is an extraction prototype. It is intentionally not imported by the production
+// indicator until native TradingView compilation and publication/privacy are confirmed.
+export processCandidates(array<int> sourceTimes, array<int> sourceCloseTimes, array<float> sourceHighs, array<float> sourceLows, array<int> lastProcessedTime, array<int> priorTimes, array<int> priorCloseTimes, array<float> priorHighs, array<float> priorLows, array<int> candidateDirections, array<float> candidateTops, array<float> candidateBottoms, array<float> candidateMidpoints, array<int> candidateStartTimes, array<int> candidateConfirmedTimes, array<bool> candidateMitigated, int maxCandidates) =>
+    int processedCount = 0
+    int lastTime = array.get(lastProcessedTime, 0)
+    int priorCount = array.size(priorTimes)
+    int currentCount = array.size(sourceTimes)
+    array<int> processedTimes = array.new<int>()
+    array<float> processedHighs = array.new<float>()
+    array<float> processedLows = array.new<float>()
+    if currentCount > 0
+        for sourceIndex = 0 to currentCount - 1
+            int sourceTime = array.get(sourceTimes, sourceIndex)
+            int sourceCloseTime = array.get(sourceCloseTimes, sourceIndex)
+            float sourceHigh = array.get(sourceHighs, sourceIndex)
+            float sourceLow = array.get(sourceLows, sourceIndex)
+            bool unseen = not na(sourceTime) and (na(lastTime) or sourceTime > lastTime)
+            if unseen and not na(sourceCloseTime)
+                if priorCount >= 2
+                    int firstCandleTime = array.get(priorTimes, priorCount - 2)
+                    float firstCandleHigh = array.get(priorHighs, priorCount - 2)
+                    float firstCandleLow = array.get(priorLows, priorCount - 2)
+                    bool bullishGap = sourceLow > firstCandleHigh
+                    bool bearishGap = firstCandleLow > sourceHigh
+                    if bullishGap or bearishGap
+                        int candidateDirection = bullishGap ? 1 : -1
+                        float candidateTop = bullishGap ? sourceLow : firstCandleLow
+                        float candidateBottom = bullishGap ? firstCandleHigh : sourceHigh
+                        array.push(candidateDirections, candidateDirection)
+                        array.push(candidateTops, candidateTop)
+                        array.push(candidateBottoms, candidateBottom)
+                        array.push(candidateMidpoints, (candidateTop + candidateBottom) / 2.0)
+                        array.push(candidateStartTimes, firstCandleTime)
+                        array.push(candidateConfirmedTimes, sourceCloseTime)
+                        array.push(candidateMitigated, false)
+                        int _velaTrimCount04 = math.max(array.size(candidateDirections) - (maxCandidates), 0)
+                        if _velaTrimCount04 > 0
+                            for _velaTrimIndex04 = 0 to _velaTrimCount04 - 1
+                                array.shift(candidateDirections)
+                                array.shift(candidateTops)
+                                array.shift(candidateBottoms)
+                                array.shift(candidateMidpoints)
+                                array.shift(candidateStartTimes)
+                                array.shift(candidateConfirmedTimes)
+                                array.shift(candidateMitigated)
+                array.push(priorTimes, sourceTime)
+                array.push(priorCloseTimes, sourceCloseTime)
+                array.push(priorHighs, sourceHigh)
+                array.push(priorLows, sourceLow)
+                int _velaTrimCount05 = math.max(array.size(priorTimes) - (2), 0)
+                if _velaTrimCount05 > 0
+                    for _velaTrimIndex05 = 0 to _velaTrimCount05 - 1
+                        array.shift(priorTimes)
+                        array.shift(priorCloseTimes)
+                        array.shift(priorHighs)
+                        array.shift(priorLows)
+                priorCount := array.size(priorTimes)
+                array.push(processedTimes, sourceTime)
+                array.push(processedHighs, sourceHigh)
+                array.push(processedLows, sourceLow)
+                lastTime := sourceTime
+                processedCount += 1
+    // Build suffix extremes once. Each retained candidate then needs only a
+    // lower-bound search for its first eligible post-confirmation source candle.
+    // This changes mitigation work from O(intrabars × candidates) to
+    // O(intrabars + candidates × log(intrabars)) without changing touch semantics.
+    if processedCount > 0 and array.size(candidateDirections) > 0
+        array<float> suffixMinLows = array.new<float>(processedCount, na)
+        array<float> suffixMaxHighs = array.new<float>(processedCount, na)
+        float runningMinLow = na
+        float runningMaxHigh = na
+        for suffixIndex = processedCount - 1 to 0
+            float suffixLow = array.get(processedLows, suffixIndex)
+            float suffixHigh = array.get(processedHighs, suffixIndex)
+            runningMinLow := na(runningMinLow) ? suffixLow : math.min(runningMinLow, suffixLow)
+            runningMaxHigh := na(runningMaxHigh) ? suffixHigh : math.max(runningMaxHigh, suffixHigh)
+            array.set(suffixMinLows, suffixIndex, runningMinLow)
+            array.set(suffixMaxHighs, suffixIndex, runningMaxHigh)
+        for candidateIndex = 0 to array.size(candidateDirections) - 1
+            if not array.get(candidateMitigated, candidateIndex)
+                int candidateDirection = array.get(candidateDirections, candidateIndex)
+                int candidateConfirmedTime = array.get(candidateConfirmedTimes, candidateIndex)
+                float candidateMidpoint = array.get(candidateMidpoints, candidateIndex)
+                int searchLow = 0
+                int searchHigh = processedCount
+                int _velaSearchSteps06 = int(math.ceil(math.log(math.max(processedCount, 1)) / math.log(2.0))) + 1
+                if _velaSearchSteps06 > 0
+                    for _velaSearchIndex06 = 0 to _velaSearchSteps06 - 1
+                        if searchLow < searchHigh
+                            int searchMid = int(math.floor((searchLow + searchHigh) / 2.0))
+                            if array.get(processedTimes, searchMid) < candidateConfirmedTime
+                                searchLow := searchMid + 1
+                            else
+                                searchHigh := searchMid
+                if searchLow < processedCount
+                    bool midpointReached = candidateDirection == 1 ? array.get(suffixMinLows, searchLow) <= candidateMidpoint : array.get(suffixMaxHighs, searchLow) >= candidateMidpoint
+                    if midpointReached
+                        array.set(candidateMitigated, candidateIndex, true)
+    array.set(lastProcessedTime, 0, lastTime)
+    processedCount
+

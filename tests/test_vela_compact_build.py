@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import contextlib
+import io
+import sys
 import unittest
+from unittest import mock
 
-from scripts.build_vela_compact import MAX_CHARS, OUTPUT, SOURCE, TRADINGVIEW_OUTPUT, minify
+from scripts.build_vela_compact import MAX_CHARS, OUTPUT, PINE_RESERVED, SOURCE, TRADINGVIEW_OUTPUT, build_mapping, minify
 
 
 class VelaCompactBuildTests(unittest.TestCase):
@@ -38,6 +42,13 @@ class VelaCompactBuildTests(unittest.TestCase):
         self.assertIn("input.price(0.0,", compact)
         self.assertNotIn("sample.atr", compact)
 
+    def test_aliases_use_two_characters_without_reserved_word_collisions(self):
+        mapping = build_mapping(SOURCE.read_text(encoding="utf-8"))
+        self.assertTrue(mapping)
+        self.assertTrue(all(len(alias) == 2 for alias in mapping.values()))
+        self.assertFalse(set(mapping.values()) & PINE_RESERVED)
+        self.assertEqual(len(set(mapping.values())), len(mapping))
+
     def test_current_committed_export_is_reproducible_and_within_limit(self):
         source = SOURCE.read_text(encoding="utf-8")
         compact = minify(source)
@@ -45,12 +56,25 @@ class VelaCompactBuildTests(unittest.TestCase):
         self.assertEqual(OUTPUT.read_text(encoding="utf-8"), compact)
 
 
-    def test_tradingview_script_is_verbatim_canonical_source(self):
-        # TradingView limits compiled tokens, not identifier length: keep it readable.
-        self.assertEqual(
-            TRADINGVIEW_OUTPUT.read_text(encoding="utf-8"),
-            SOURCE.read_text(encoding="utf-8"),
-        )
+    def test_tradingview_deliverables_are_generated_from_canonical_source(self):
+        # TradingView limits compiled tokens (CE10117), not identifier length: the readable
+        # source is split into an indicator plus an imported library (see
+        # tests/test_tradingview_library_split.py for the behaviour-preservation contract).
+        from scripts.build_tradingview_split import LIBRARY_OUTPUT, build
+
+        indicator, library, _ = build(SOURCE.read_text(encoding="utf-8"))
+        self.assertEqual(TRADINGVIEW_OUTPUT.read_text(encoding="utf-8"), indicator)
+        self.assertEqual(LIBRARY_OUTPUT.read_text(encoding="utf-8"), library)
+
+    def test_combined_check_covers_vela_primary_and_fallback_files(self):
+        from scripts import build_vela_compact as builder
+
+        reported = {}
+        with mock.patch.object(builder, "stale_outputs", side_effect=lambda outputs: reported.update(outputs) or ["x is stale"]), \
+                mock.patch.object(sys, "argv", ["build_vela_compact.py", "--check"]), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(builder.main(), 1)
+        self.assertEqual(len(reported), 5)
+        self.assertEqual(sum("fallback" in path.name for path in reported), 2)
 
 
 if __name__ == "__main__":

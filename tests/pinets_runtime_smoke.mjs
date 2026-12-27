@@ -8,11 +8,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { BaseProvider, PineTS } from "pinets";
+import { PineEngine } from "@luxalgo/vela-pinets";
 
 const SYMBOL = "EURUSD";
 const CHART_TIMEFRAME = "60";
 const HISTORY_DAYS = 90;
-const CHART_BARS = 60;
+const CHART_BARS = 120;
 const START_TIME = Date.UTC(2026, 7, 1, 0, 0, 0);
 const MINUTE_MS = 60_000;
 
@@ -192,10 +193,16 @@ class SyntheticForexProvider extends BaseProvider {
 // The readable canonical source (TradingView deliverable) and the minified Vela
 // export are both executed: Vela runs the export, not the readable source.
 const provider = new SyntheticForexProvider();
-for (const file of [
-  "liquidity_structure_engine.pine",
-  "liquidity_structure_engine_vela.pine",
-]) {
+const compactOnly = process.argv.includes("--compact-only");
+const smokeFiles = compactOnly
+  ? ["liquidity_structure_engine_vela.pine"]
+  : ["liquidity_structure_engine.pine", "liquidity_structure_engine_vela.pine"];
+
+if (compactOnly) {
+  console.log("MODE: compact VELA export only (PineTS 0.14.0 source-size ceiling).");
+}
+
+for (const file of smokeFiles) {
   const source = await readFile(new URL(`../pine/${file}`, import.meta.url), "utf8");
   assert.ok(source.startsWith("//@version=6\n"), `${file} must target Pine v6`);
 
@@ -210,6 +217,129 @@ for (const file of [
     `PASS: PineTS executed ${file} on ${context.data.close.length} synthetic ${CHART_TIMEFRAME}-minute bars.`,
   );
 }
+
+/*
+ * Exercise the exact in-process engine adapter used by Vela, not only PineTS
+ * directly. This catches failures in prepare/execute/model mapping that a
+ * PineTS-only smoke test cannot see.
+ */
+const chartBars = provider.marketData.get(CHART_TIMEFRAME)
+  .slice(-CHART_BARS)
+  .map((bar) => ({
+    time: bar.openTime,
+    open: bar.open,
+    high: bar.high,
+    low: bar.low,
+    close: bar.close,
+    volume: bar.volume,
+  }));
+const engine = new PineEngine();
+const symbolInfo = await provider.getSymbolInfo(SYMBOL);
+const prepared = await engine.prepare(
+  await readFile(new URL("../pine/liquidity_structure_engine_vela.pine", import.meta.url), "utf8"),
+  "vela-runtime-smoke",
+);
+assert.equal(prepared.language, "pine");
+assert.equal(prepared.meta.overlay, true);
+
+const fetchSeries = async (_symbol, timeframe, range) => {
+  let rows = provider.marketData.get(timeframe) ?? [];
+  if (range?.from !== undefined) rows = rows.filter((bar) => bar.openTime >= range.from);
+  if (range?.to !== undefined) rows = rows.filter((bar) => bar.openTime <= range.to);
+  if (Number.isFinite(range?.limit) && range.limit > 0) rows = rows.slice(-range.limit);
+  return rows.map((bar) => ({
+    time: bar.openTime,
+    open: bar.open,
+    high: bar.high,
+    low: bar.low,
+    close: bar.close,
+    volume: bar.volume,
+  }));
+};
+
+let velaModel = null;
+let velaWarnings = [];
+const engineRun = new Promise((resolve, reject) => {
+  engine.execute(
+    {
+      prepared,
+      market: {
+        symbol: SYMBOL,
+        timeframe: CHART_TIMEFRAME,
+        symbolInfo,
+      },
+      bars: chartBars,
+      fetchSeries,
+      mode: "static",
+      historyState: "complete",
+    },
+    {
+      onModel: (model) => { velaModel = model; },
+      onWarning: (warning) => { velaWarnings.push(warning); },
+      onError: reject,
+      onDone: resolve,
+    },
+  );
+});
+await engineRun;
+assert.ok(velaModel, "Vela PineEngine must emit an IndicatorModel");
+assert.equal(velaModel.overlay, true, "Vela model must preserve overlay declaration");
+assert.ok(Array.isArray(velaModel.series), "Vela model must expose series");
+assert.equal(velaWarnings.length, 0, "Vela PineEngine must not emit runtime warnings");
 console.log(
-  "LIMIT: This is a PineTS runtime smoke test only; TradingView and Vela chart validation remain separate release gates.",
+  `PASS: Vela PineEngine executed the compact export on ${chartBars.length} synthetic ${CHART_TIMEFRAME}-minute bars; model contains ${velaModel.series.length} series, ${velaModel.boxes?.length ?? 0} boxes, ${velaModel.lines?.length ?? 0} lines and ${velaModel.labels?.length ?? 0} labels; zero runtime warnings.`,
+);
+// Small, independently loadable diagnostics help distinguish a general VELA
+// editor/runtime problem from array handling or browser-side drawing rendering.
+const diagnosticFiles = [
+  "vela_diagnostic_baseline.pine",
+  "vela_diagnostic_array.pine",
+  "vela_diagnostic_drawings.pine",
+];
+for (const file of diagnosticFiles) {
+  const source = await readFile(new URL(`../pine/${file}`, import.meta.url), "utf8");
+  const pine = new PineTS(provider, SYMBOL, CHART_TIMEFRAME, CHART_BARS);
+  const context = await pine.run(source);
+  assert.ok(context?.data?.close?.length > 0, `${file} must execute on synthetic bars`);
+  console.log(`PASS: PineTS diagnostic ${file} executed on ${context.data.close.length} bars.`);
+}
+
+// Run the drawing-only probe through the exact VELA PineEngine adapter as well.
+// Native VELA browser rendering is still required to test the chart renderer.
+const drawingProbeSource = await readFile(
+  new URL("../pine/vela_diagnostic_drawings.pine", import.meta.url),
+  "utf8",
+);
+const drawingProbePrepared = await engine.prepare(drawingProbeSource, "vela-diagnostic-drawings");
+let drawingProbeModel = null;
+let drawingProbeWarnings = [];
+await new Promise((resolve, reject) => {
+  engine.execute(
+    {
+      prepared: drawingProbePrepared,
+      market: { symbol: SYMBOL, timeframe: CHART_TIMEFRAME, symbolInfo },
+      bars: chartBars,
+      fetchSeries,
+      mode: "static",
+      historyState: "complete",
+    },
+    {
+      onModel: (model) => { drawingProbeModel = model; },
+      onWarning: (warning) => { drawingProbeWarnings.push(warning); },
+      onError: reject,
+      onDone: resolve,
+    },
+  );
+});
+assert.ok(drawingProbeModel, "VELA drawing probe must emit a model");
+assert.ok((drawingProbeModel.lines?.length ?? 0) > 0, "VELA drawing probe must emit a line");
+assert.ok((drawingProbeModel.labels?.length ?? 0) > 0, "VELA drawing probe must emit a label");
+assert.ok((drawingProbeModel.boxes?.length ?? 0) > 0, "VELA drawing probe must emit a box");
+assert.equal(drawingProbeWarnings.length, 0, "VELA drawing probe must not emit warnings");
+console.log(
+  `PASS: VELA drawing probe emitted ${drawingProbeModel.lines.length} lines, ${drawingProbeModel.labels.length} labels and ${drawingProbeModel.boxes.length} boxes with zero runtime warnings.`,
+);
+
+console.log(
+  "LIMIT: This exercises the Vela PineEngine adapter in Node; native TradingView compilation and Vela browser/chart rendering remain separate release gates.",
 );

@@ -9,9 +9,9 @@ The cases below are validation scenarios, not completed TradingView or Vela plat
 1. **Repository static audit:** `python scripts/static_audit.py` checks strings/delimiters, resource budgets and the PineTS compatibility invariants: no `while`, 161 matched lazy array initializers, three lazy scanner states, integer LTF timestamp tuples and top-level HTF bias requests. It is not a Pine parser or compiler.
 2. **Compact Vela export:** `python scripts/build_vela_compact.py --check` verifies that the committed size-limited export is reproducible from the readable canonical source, under 200,000 characters, and passes the builder's identifier round-trip check. Regression tests cover collisions with built-in namespace members (such as `ta.atr()` and `input.price()`) and one-line function declarations. This is a lexical transformation check, not a Pine compiler.
 3. **Python reference tests:** `python -m unittest discover -s tests -v` exercises independent models for mitigation, association, Option A/Option B qualification contracts and LTF projection-slot invariants. A passing model does not prove the Pine helper is equivalent.
-4. **GitHub Actions:** the `Reference validation` workflow runs Python syntax checks, the static audit, compact-export reproducibility check, all reference tests and the PineTS runtime smoke test. The smoke test executes the canonical source on deterministic synthetic EURUSD data through PineTS 0.13.1, the runtime family used by Vela-PineTS. A green workflow is not Vela UI validation or TradingView compilation.
+4. **GitHub Actions:** the `Reference validation` workflow runs Python syntax checks, the static audit, the reproducibility check for all five generated files, all reference tests, the PineTS runtime smoke test and the main/fallback equivalence scenarios (SPL-05, SPL-13 to SPL-15). The smoke test executes the canonical source on deterministic synthetic EURUSD data through PineTS 0.13.1, the runtime family used by Vela-PineTS. A green workflow is not Vela UI validation or TradingView compilation.
 5. **Independent Pine debugging:** Foresight may be used for Pine v5/v6 compilation, variable inspection and historical stepping after compatibility and matching intrabar data are verified. Record unsupported functions, data substitutions and discrepancies. Its runtime is not TradingView.
-6. **TradingView Free:** compile the complete source in Pine Editor, add it to ordinary charts, inspect completed historical output by scrolling across available history, and check runtime errors/resource behaviour. Premium Bar Replay is not required.
+6. **TradingView Free:** compile the generated main build by following `docs/TRADINGVIEW_TEST_GUIDE.md` (the single canonical file exceeds the token limit), add it to ordinary charts, inspect completed historical output by scrolling across available history, and check runtime errors/resource behaviour. Premium Bar Replay is not required.
 7. **Realtime/reload:** observe confirmed bars and alerts, record event timestamps/IDs, then compare the chart after reload. Account for TradingView's intrabar history allowance and provider-feed revisions.
 
 The source-order regression test in `tests/test_declaration_order.py` checks that each of the 12 shared first-leg parent-OB arrays used by `f_process_entry_scanner()` is declared before the function. This specifically guards a Pine compile-time declaration-order requirement; it is not a replacement for compiling the complete script in Pine Editor.
@@ -186,7 +186,7 @@ The independent reference contract in `tests/test_parent_setup_paths.py` exercis
 - T-04: Per-timeframe visibility controls are independent.
 - T-05: Each enabled LTF entry-scanner timeframe must be strictly lower than the chart timeframe; equal/higher input is rejected for that slot and visibly reported. Each enabled scanner timeframe must also be unique among enabled entry slots.
 - T-06: Each enabled LTF entry scanner processes its own available request.security_lower_tf() intrabars in timestamp order and uses an independent source-time cursor; no scanner consumes another slot's cursor or state.
-- T-07: Each LTF scanner arms only after the selected parent entry OB is reached; its scan stops when that parent OB is invalidated, expires or disappears from bounded storage.
+- T-07 (**currently fails, ADR-043: no scanner ever arms**; T-08 to T-54 scanner cases are blocked by it): Each LTF scanner arms only after the selected parent entry OB is reached; its scan stops when that parent OB is invalidated, expires or disappears from bounded storage.
 - T-08: LTF confirmation requires a fresh short-term pivot sweep before or on the first pivot of a valid four-pivot two-leg sequence, first-leg LTF momentum and a short-term pivot-structure BOS in either LTF directional leg; BOS only in the intervening pullback is insufficient. LTF uses its own short-term pivot stream; it is not a separate swing/internal structure engine.
 - T-09: Select the latest untouched matching LTF FVG boundary only when its stop distance is strictly positive and within both the LTF ATR threshold and hard stop cap; otherwise use the parent OB boundary when its stop distance is strictly positive and meets both limits.
 - T-10: If neither LTF FVG nor parent OB boundary meets the stop-distance threshold, report the sequence but do not display an entry price.
@@ -493,7 +493,7 @@ The branch `fix/cross-runtime-pine-compatibility` contains a compatibility layer
 
 ### Mandatory platform acceptance after CI
 
-1. In TradingView Pine Editor, paste the readable canonical source from `pine/liquidity_structure_engine.pine`, compile it and retain the full error/warning output. Add it to ordinary charts on representative FX, crypto and non-Forex symbols.
+1. In TradingView, follow `docs/TRADINGVIEW_TEST_GUIDE.md`. Do not paste `pine/liquidity_structure_engine.pine`; it fails with CE10117. Retain the full error/warning output. Then add the indicator to ordinary charts on representative FX, crypto and non-Forex symbols.
 2. In Vela, use only `pine/liquidity_structure_engine_vela.pine`, not the larger readable canonical file. Save/run it with the PineTS engine installed. Confirm settings render, drawings appear, and the run produces no runtime error.
 3. Exercise defaults and changes: HTF bias slots; HTF liquidity/structure/FVG context; three LTF scanners; three parent-leg FVG projections; Option A only, Option B only and both; countertrend permission; stop cap, p2 buffer and final-target R band; visibility toggles; custom sessions and liquidity.
 4. Check bars with no lower-timeframe intrabars, short history, weekend/session gaps, disabled slots, invalid/duplicate timeframes, and all six LTF streams.
@@ -502,3 +502,26 @@ The branch `fix/cross-runtime-pine-compatibility` contains a compatibility layer
 
 Keep all platform gates marked pending until evidence is recorded. A PineTS smoke-test pass must never be relabelled as a Vela or TradingView pass.
 
+
+
+## TradingView indicator + core library split (ADR-042) — automated and owner-run checks
+
+| ID | Check | Where | Status |
+|---|---|---|---|
+| SPL-01 | Outputs are reproducible from the canonical source (`build_vela_compact.py --check`) | CI, `test_tradingview_library_split.py` | Automated |
+| SPL-02 | Indicator minus the alias prefix and injected arguments equals the canonical global code exactly | `test_tradingview_library_split.py` | Automated |
+| SPL-03 | Each library function minus `export` and injected parameters equals its canonical body exactly; types are exported verbatim | `test_tradingview_library_split.py` | Automated |
+| SPL-04 | Injected parameter types match global declarations; no injected global is read with history; history-reading functions stay in the indicator | `test_tradingview_library_split.py` | Automated |
+| SPL-05 | PineTS 0.13.1: indicator + library (import resolver) matches the canonical run on labels, lines, boxes, alerts and scanner state | CI `tests/tradingview_split_equivalence.mjs` (separate process) | Automated |
+| SPL-06 | Lexical-token proxy for each file is below 85% of 100,256 at 3.18 IL per lexical token (calibrated on two native reports) | `test_tradingview_library_split.py` | Automated proxy, not a compiler result |
+| SPL-09 | Main (library v1) and fallback (library v2) are deterministic, match the committed files and each rebuild the canonical source byte for byte | `test_tradingview_library_split.py` | Automated |
+| SPL-10 | Import versions and file names are distinct; swapped, stale, missing or personalised outputs are reported; mismatched indicator/library pairs lack a required export | `test_tradingview_library_split.py` | Automated |
+| SPL-11 | R3: every `core.` call passes the declared number of arguments (largest signature: 106) | `test_tradingview_library_split.py` | Automated static check; does not show TradingView accepts 106 |
+| SPL-12 | R4: the types returned through `request.security()` have only fundamental fields | `test_tradingview_library_split.py` | Automated static check; does not show TradingView accepts imported functions there |
+| SPL-13 | PineTS: fallback matches canonical on drawings, alerts and scanner state | CI `tradingview_split_equivalence.mjs fallback` | Automated |
+| SPL-14 | PineTS: bullish and bearish entry-scanner fixtures match canonical for both builds. The shipped scanner never arms (ADR-043); arming and confirmation are compared with a test-only guard on both sides | CI `tradingview_split_equivalence.mjs <build> scanner` | Automated |
+| SPL-15 | PineTS: scanner slots 1–3 together, scan timeout and scalp-only trade plans match canonical for both builds, bullish and bearish, with test-only guards on both sides | CI `tradingview_split_equivalence.mjs <build> scanner-paths` | Automated |
+| SPL-07 | Compile the library unpublished, then follow `docs/TRADINGVIEW_TEST_GUIDE.md` steps 2 and 3; record the token or error result | TradingView | **Owner-run gate, not yet done** |
+| SPL-08 | Guide steps 4 and 5: on a chart, compare drawings and alerts of the indicator against the canonical expectations; watch for `max_bars_back`, drawing-limit or alert differences specific to library code | TradingView | **Owner-run gate, not yet done** |
+
+**Entry-scanner coverage that remains untested:** the genuine higher-timeframe qualification of a scalp-only setup (SPL-15 forces the flag), disarming because the parent block is invalidated or expires, and realtime behaviour. The scanner is written to act only on confirmed chart bars, which is checked statically; whether it behaves that way live needs the last section of the test guide. The scanner has never been run on real market data or on TradingView.

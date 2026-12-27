@@ -4,18 +4,28 @@ A multi-market TradingView overlay indicator built with Pine Script v6. It analy
 
 **Repository:** [Flux-web3/Flux-Stretagy](https://github.com/Flux-web3/Flux-Stretagy)  
 **Canonical source:** [Readable Pine indicator](pine/liquidity_structure_engine.pine): edit this file only.  
-**TradingView script:** [pine/liquidity_structure_engine_tradingview.pine](pine/liquidity_structure_engine_tradingview.pine), a generated verbatim copy of the canonical source (318,279 characters).  
-**Vela export:** [Compact Pine v6 export](pine/liquidity_structure_engine_vela.pine) — 185,526 characters (14,474 below Vela's reported 200,000-character limit). Use this generated file in Vela; the readable canonical source is too large for that editor. Its internal identifiers are shortened, while user-facing strings and logic are preserved.  
-**Current version:** Branch `ccr-70b24faf-om38p3` reconciles the cross-runtime hardening (ADR-040), the `audit/full-pinescript-review` corrections and two newly found PineTS runtime defects (ADR-041). Static audit, Python tests and offline PineTS 0.13.1 runs pass. **TradingView compilation and Vela chart execution are not yet verified.**
+**TradingView scripts:** [indicator](pine/liquidity_structure_engine_tradingview.pine) + [core library](pine/liquidity_structure_engine_tradingview_core_library.pine), generated from the canonical source (ADR-042). The single file exceeds TradingView's compiled-token limit (CE10117); imported library code does not count toward the indicator's limit.  
+**Vela export:** [Compact Pine v6 export](pine/liquidity_structure_engine_vela.pine) — 174,361 characters (25,639 below Vela's reported 200,000-character limit). Use this generated file in Vela; the readable canonical source is too large for that editor. Its internal identifiers are shortened, while user-facing strings and logic are preserved.  
+**Current version:** Branch `fix/pine-compiler-recovery` (draft PR #10). Static audit, Python tests, PineTS 0.13.1 runs of the canonical, Vela and TradingView indicator+library files, and indicator+library equivalence with the canonical run pass. **Native TradingView compilation and Vela chart execution are not yet verified.**
 
 ## Which file to paste where
 
 | Platform | File | Size | Limit that applies |
 |---|---|---:|---|
-| TradingView Pine Editor | `pine/liquidity_structure_engine_tradingview.pine` | 318,279 chars | Compiled IL tokens (documented 100,256); comments and identifier length do not count |
-| Vela (PineTS) | `pine/liquidity_structure_engine_vela.pine` | 185,526 chars | 200,000 characters (reported); 14,474 headroom |
+| TradingView, step 1: compile, then publish privately | `pine/liquidity_structure_engine_tradingview_core_library.pine` | 162,278 chars; 20,862 lexical tokens | 100,256 compiled tokens for the library itself |
+| TradingView, step 2: Pine Editor | `pine/liquidity_structure_engine_tradingview.pine` | 188,086 chars; 23,515 lexical tokens | 100,256 compiled tokens; library code excluded |
+| Vela (PineTS) | `pine/liquidity_structure_engine_vela.pine` | 174,361 chars | 200,000 characters (reported) |
 
-Both files are generated from the canonical source by `python scripts/build_vela_compact.py`; `--check` fails if either is stale. Never edit them by hand. Vela memory note: PineTS uses about 3 MB per chart bar with the default LTF slot, so keep unused LTF slots disabled and load moderate history.
+TradingView steps:
+1. Follow the [TradingView test guide](docs/TRADINGVIEW_TEST_GUIDE.md). It starts by compiling the library **unpublished**, then covers private publishing, the indicator, risk checks and what to report.
+2. Use the fallback pair (`..._tradingview_fallback_core_library.pine` and `..._tradingview_fallback.pine`, library version 2) only when the guide says so.
+3. When the canonical source changes, TradingView gives the re-published library the next number. The import line must match that number. Version 2 is reserved for the fallback.
+
+**Known defect:** the lower-timeframe entry scanner never arms in the current source, so its confirmations and alerts do not appear. The fix changes strategy output and awaits an owner decision ([ADR-043](docs/DECISIONS.md)).
+
+The canonical single-file source compiled to 127,953 tokens. The split was estimated from lexical tokens calibrated against two native results (3.16–3.18 IL tokens per lexical token): about 74,800 for the indicator and 66,300 for the library. This is a proxy, not a compiler measurement.
+
+These files and the fallback pair are generated from the canonical source by `python scripts/build_vela_compact.py`; `--check` fails if any is stale. Never edit them by hand. Vela memory note: PineTS uses about 3 MB per chart bar with the default LTF slot, so keep unused LTF slots disabled and load moderate history.
 
 ## Implemented methodology
 
@@ -85,15 +95,16 @@ No entry, exit, risk, timeframe, liquidity, structure, FVG, breaker, mitigation 
 
 The refactored source uses 14 `request.security()` and 6 `request.security_lower_tf()` call sites (20 total). Three HTF bias and three HTF context requests return UDT objects rather than large tuples. Three six-field entry streams plus three seven-field projection streams use 39 tuple fields. The plot-count proxy remains at 64 because all 64 `alertcondition()` calls remain and there are no other plot-producing calls. Actual execution-time, history and object behaviour still require TradingView chart testing.
 
-**Vela character-limit status:** The readable canonical source is 318,279 characters, so it must not be pasted into Vela. The generated compact export is 185,526 characters, 14,474 characters below the reported 200,000-character limit. `scripts/build_vela_compact.py` generates the export from the readable source; it preserves strings and Pine built-in namespace members (for example, `ta.atr()` and `input.price()`) and checks a reverse-mapping round trip. The shortened identifiers make the export unsuitable for manual editing. The source-side size and round-trip checks pass; saving/running the export in Vela is still a separate platform check.
+**Vela character-limit status:** The readable canonical source is 318,994 characters, so it must not be pasted into Vela. The generated compact export is 174,361 characters, 25,639 characters below the reported 200,000-character limit. `scripts/build_vela_compact.py` generates the export from the readable source; it preserves strings and Pine built-in namespace members (for example, `ta.atr()` and `input.price()`) and checks a reverse-mapping round trip. The shortened identifiers make the export unsuitable for manual editing. The source-side size and round-trip checks pass; saving/running the export in Vela is still a separate platform check.
 
 ## Documentation
 
 - [Product specification](docs/PRODUCT_SPEC.md) — behaviour, requirements, defaults and status.
 - [Architecture](docs/ARCHITECTURE.md) — data flow, per-slot isolation, lifecycles and resource constraints.
 - [Architecture decisions](docs/DECISIONS.md) — methodology and implementation decisions.
+- [TradingView test guide](docs/TRADINGVIEW_TEST_GUIDE.md) — manual steps, publishing, risks R1–R4 and what to report.
 - [Test plan](docs/TEST_PLAN.md) — Python reference scenarios and outstanding TradingView validation gates.
 
 ## Release boundary
 
-The source branch has not yet been compiled in TradingView, and the Vela export has not yet been run in the Vela app; both are owner-run release gates. A green repository CI run will mean only that Python reference tests and static source checks passed at that commit; it will not establish Pine compiler acceptance, chart-runtime correctness, alert delivery or proof of non-repainting behaviour.
+Neither the main nor the fallback build has been compiled in TradingView (the single canonical file was rejected with CE10117), and the Vela export has not yet been run in the Vela app; both are owner-run release gates. A green repository CI run will mean only that Python reference tests and static source checks passed at that commit; it will not establish Pine compiler acceptance, chart-runtime correctness, alert delivery or proof of non-repainting behaviour.

@@ -1,0 +1,87 @@
+//@version=6
+// @description Entry-scanner calculations and first-leg zone creation.
+library("LiquidityEntryCore", overlay = true)
+
+// Extraction prototype only. Production imports remain unchanged until native
+// library compilation, parity checks, and request/context behavior are verified.
+export scanFirstLeg(int firstBar, int lastBar, int patternDirection, int parentSetupId, array<box> zones, array<int> zoneIds, array<int> parentSetupIds, array<int> nextZoneIdState, array<int> createdBars, array<float> mids, array<int> directions, int maxZones, int maxScanBars, int maxAgeBars, bool drawZones, color bullZoneColor, color bearZoneColor) =>
+    int created = 0
+    int scanStart = math.max(math.max(firstBar + 2, lastBar - maxScanBars + 1), bar_index - 4997)
+    if scanStart <= lastBar and (patternDirection == 1 or patternDirection == -1)
+        for candleBar = scanStart to lastBar
+            int offset = bar_index - candleBar
+            float gapTop = patternDirection == 1 ? low[offset] : low[offset + 2]
+            float gapBottom = patternDirection == 1 ? high[offset + 2] : high[offset]
+            bool directionalGap = gapTop > gapBottom
+            bool withinAgeWindow = offset <= maxAgeBars
+            if directionalGap and withinAgeWindow
+                float midpoint = (gapTop + gapBottom) / 2.0
+                bool alreadyMitigated = false
+                if offset > 0
+                    for checkOffset = 0 to offset - 1
+                        bool midpointTouched = patternDirection == 1 ? low[checkOffset] <= midpoint : high[checkOffset] >= midpoint
+                        if midpointTouched
+                            alreadyMitigated := true
+                if not alreadyMitigated
+                    created += 1
+                    color patternColor = patternDirection == 1 ? bullZoneColor : bearZoneColor
+                    color patternFill = drawZones ? color.new(patternColor, 86) : color.new(patternColor, 100)
+                    color patternBorder = drawZones ? color.new(patternColor, 35) : color.new(patternColor, 100)
+                    box zone = box.new(left=candleBar - 2, top=gapTop, right=bar_index, bottom=gapBottom, xloc=xloc.bar_index, extend=extend.right, bgcolor=patternFill, border_color=patternBorder)
+                    int zoneId = array.get(nextZoneIdState, 0)
+                    array.set(nextZoneIdState, 0, zoneId + 1)
+                    array.push(zones, zone)
+                    array.push(zoneIds, zoneId)
+                    array.push(parentSetupIds, parentSetupId)
+                    array.push(createdBars, bar_index)
+                    array.push(mids, midpoint)
+                    array.push(directions, patternDirection)
+                    int trimCount = math.max(array.size(zones) - maxZones, 0)
+                    if trimCount > 0
+                        for trimIndex = 0 to trimCount - 1
+                            box.delete(array.shift(zones))
+                            array.shift(zoneIds)
+                            array.shift(parentSetupIds)
+                            array.shift(createdBars)
+                            array.shift(mids)
+                            array.shift(directions)
+    created
+
+export analyzeFirstLeg(int firstBar, int lastBar, int direction, int maxScanBars, float atrMultiple, float minBodyShare) =>
+    bool hasDirectionalFvg = false
+    bool hasDirectionalDisplacement = false
+    int scanStart = math.max(math.max(firstBar, lastBar - maxScanBars + 1), bar_index - 4997)
+    int impulseStartBar = na
+    if scanStart <= lastBar
+        for candleBar = scanStart to lastBar
+            int offset = bar_index - candleBar
+            float candleBody = math.abs(close[offset] - open[offset])
+            float candleRange = math.max(high[offset] - low[offset], syminfo.mintick)
+            float candleAtr = atrSeries[offset]
+            bool directionalCandle = direction == 1 ? close[offset] > open[offset] : close[offset] < open[offset]
+            bool displacement = directionalCandle and not na(candleAtr) and candleBody >= candleAtr * atrMultiple and candleBody / candleRange >= minBodyShare
+            bool directionalGap = false
+            if candleBar >= firstBar + 2
+                directionalGap := direction == 1 ? low[offset] > high[offset + 2] : low[offset + 2] > high[offset]
+            if displacement
+                hasDirectionalDisplacement := true
+            if directionalGap
+                hasDirectionalFvg := true
+            if na(impulseStartBar) and displacement
+                impulseStartBar := candleBar
+            if na(impulseStartBar) and directionalGap
+                impulseStartBar := candleBar - 2
+    int originBar = na
+    float originTop = na
+    float originBottom = na
+    if not na(impulseStartBar)
+        int originSearchStart = math.max(math.max(firstBar - 1, impulseStartBar - 20), bar_index - 4997)
+        if originSearchStart < impulseStartBar
+            for candidateBar = originSearchStart to impulseStartBar - 1
+                int candidateOffset = bar_index - candidateBar
+                bool opposingCandle = direction == 1 ? close[candidateOffset] < open[candidateOffset] : close[candidateOffset] > open[candidateOffset]
+                if opposingCandle
+                    originBar := candidateBar
+                    originTop := high[candidateOffset]
+                    originBottom := low[candidateOffset]
+    [hasDirectionalFvg, hasDirectionalDisplacement, originBar, originTop, originBottom]

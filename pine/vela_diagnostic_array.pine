@@ -1,0 +1,6 @@
+//@version=6
+indicator("VELA Diagnostic 02 - Array Size", overlay = true)
+var array<int> probeValues = array.new<int>()
+array.push(probeValues, bar_index)
+int probeCount = array.size(probeValues)
+plot(probeCount, "Array size")

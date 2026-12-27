@@ -16,7 +16,8 @@ jobs:
   python-reference-and-static:
     name: Python reference tests and Pine static audit
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Measured 2026-12-27 on a 4-core container: about 9 minutes when the steps run one after another.
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -32,18 +33,40 @@ jobs:
       - name: Run Pine source static audit
         run: python scripts/static_audit.py
 
-      - name: Verify compact Vela export
+      - name: Verify generated TradingView (primary and fallback) and Vela files
         run: python scripts/build_vela_compact.py --check
 
       - name: Run Python reference tests
         run: python -m unittest discover -s tests -v
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Install PineTS runtime used by the Vela addon
-        run: npm install --no-save --no-package-lock pinets@0.13.1
+      - name: Install published PineTS runtime and Vela addon
+        run: npm install --no-save --no-package-lock pinets@0.13.1 @luxalgo/vela-pinets@0.3.6 @luxalgo/vela@0.11.4
 
-      - name: Run canonical Pine source through PineTS
+      - name: Verify installed Vela runtime versions
+        run: npm ls --depth=0 pinets @luxalgo/vela-pinets @luxalgo/vela
+
+      - name: Run canonical Pine source through PineTS and Vela PineEngine
         run: node tests/pinets_runtime_smoke.mjs
+
+      - name: Verify TradingView indicator + core library match the canonical run in PineTS
+        run: node tests/tradingview_split_equivalence.mjs
+
+      - name: Verify the fallback indicator + library version 2 match the canonical run in PineTS
+        run: node tests/tradingview_split_equivalence.mjs fallback
+
+      - name: Verify the lower-timeframe entry scanner fixtures (primary)
+        run: node --expose-gc --max-old-space-size=3072 tests/tradingview_split_equivalence.mjs primary scanner
+
+      - name: Verify the lower-timeframe entry scanner fixtures (fallback)
+        run: node --expose-gc --max-old-space-size=3072 tests/tradingview_split_equivalence.mjs fallback scanner
+
+      - name: Verify scanner slots, timeout and scalp-only paths (primary)
+        run: node --expose-gc --max-old-space-size=3072 tests/tradingview_split_equivalence.mjs primary scanner-paths
+
+      - name: Verify scanner slots, timeout and scalp-only paths (fallback)
+        run: node --expose-gc --max-old-space-size=3072 tests/tradingview_split_equivalence.mjs fallback scanner-paths

@@ -84,25 +84,30 @@ class LtfFvgEntryFreshnessTests(unittest.TestCase):
         scanner_end = source.index("string htfBias1RequestTimeframe", scanner_start)
         scanner = source[scanner_start:scanner_end]
 
-        bullish_prune = scanner.index("// Retire stale entry-side FVG boundaries")
+        stale_pruning = scanner.index("f_evict_stale_fvg_candidates(")
+        boundary_retirement = scanner.index("// Retire entry-side FVG candidates at their direction-specific boundary")
         new_fvg_detection = scanner.index("// First-leg LTF momentum can be a directional FVG or displacement")
         pattern_selection = scanner.index("if ltfBullReady or ltfBearReady")
-        self.assertLess(bullish_prune, new_fvg_detection)
+        self.assertLess(stale_pruning, boundary_retirement)
+        self.assertLess(boundary_retirement, new_fvg_detection)
         self.assertLess(new_fvg_detection, pattern_selection)
 
-        for array_name in (
-            "scannerState.fBullFvgSequences",
-            "scannerState.fBullFvgTops",
-            "scannerState.fBullFvgBottoms",
-            "scannerState.fBearFvgSequences",
-            "scannerState.fBearFvgTops",
-            "scannerState.fBearFvgBottoms",
-        ):
-            self.assertIn(f"array.remove({array_name},", scanner)
-        self.assertIn("scannerState.fSequence > bullishCandidateSequence", scanner)
-        self.assertIn("scannerState.fSequence > bearishCandidateSequence", scanner)
-        self.assertIn("intrabarLow <= bullishCandidateEntryBoundary", scanner)
-        self.assertIn("intrabarHigh >= bearishCandidateEntryBoundary", scanner)
+        self.assertIn(
+            "f_retire_entry_fvg_candidates(1, scannerState.fSequence, intrabarLow, intrabarHigh, scannerState.fBullFvgSequences, scannerState.fBullFvgTops, scannerState.fBullFvgBottoms)",
+            scanner,
+        )
+        self.assertIn(
+            "f_retire_entry_fvg_candidates(-1, scannerState.fSequence, intrabarLow, intrabarHigh, scannerState.fBearFvgSequences, scannerState.fBearFvgTops, scannerState.fBearFvgBottoms)",
+            scanner,
+        )
+        helper = source.split("f_retire_entry_fvg_candidates(", 1)[1].split(
+            "\nf_process_entry_scanner(", 1
+        )[0]
+        self.assertIn("currentSequence > candidateSequence", helper)
+        self.assertIn("currentLow <= candidateEntryBoundary", helper)
+        self.assertIn("currentHigh >= candidateEntryBoundary", helper)
+        for field in ("sequences", "tops", "bottoms"):
+            self.assertIn(f"array.remove({field}, candidateIndex)", helper)
         self.assertIn("float selectedEntryPrice = fvgBoundaryRiskAcceptable ? fvgBoundaryEntry : parentObRiskAcceptable ? parentObBoundaryEntry : na", scanner)
         self.assertIn("stopDistanceFromFvg > 0", scanner)
         self.assertIn("stopDistanceFromOb > 0", scanner)

@@ -255,6 +255,8 @@ No Option A/Option B predicate, sweep/BOS/momentum sequence, HTF regime/reversal
 
 ## ADR-041 — Branch reconciliation, PineTS runtime defects and two platform deliverables
 
+> The TradingView deliverable described here (a copy of the canonical file) and the sizes quoted here were superseded by ADR-042.
+
 **Date:** 2026-12-07  
 **Status:** Implemented on `ccr-70b24faf-om38p3`. Static audit, 207 Python tests and offline PineTS 0.13.1 runs pass locally. **TradingView compilation and Vela chart execution are not verified.**
 
@@ -281,3 +283,72 @@ A third difference was found while porting: PineTS treats the session end as exc
 
 **Consequences and risks:** A setup can now be rejected because its first pivot's anchor sweep later invalidated, where the old code could silently fall back to an older sweep; this follows the audited rule. Session extremes on charts whose bars straddle session boundaries now exclude the straddling candle (previously included). PineTS memory grows by about 3 MB per chart bar, mostly from lower-timeframe requests: 3,000 15-minute bars exhausted 8 GB in a local Node run. On Vela, keep unused LTF slots disabled and load moderate history. The TradingView token count, the reported removal of the 550-local-scope limit (645 block-introducing constructs counted), execution time and object budgets remain unverified until compiled in the Pine Editor.
 
+
+## ADR-042 — TradingView deliverable becomes an indicator plus a generated core library (CE10117)
+
+**Date:** 2026-12-26  
+**Status:** Implemented on `fix/pine-compiler-recovery`. (A fallback pair, added on 2026-12-27, is described under Consequences.) Generated outputs, structural round-trip tests and PineTS 0.13.1 runtime equivalence pass. **Native TradingView compilation is not verified:** the library must first be published (privately is sufficient) from the user's TradingView account.
+
+**Context:** TradingView rejects the single-file indicator with CE10117: 134,860 compiled tokens (reported at `d320953`), then 127,953 after the in-script context refactors, against a 100,256 limit. A lexical token count of the source tracks those two reports closely: 42,678 and 40,243 lexical tokens, or 3.16 and 3.18 IL tokens per lexical token. This assumes the 127,953 report was taken on the head-equivalent source. A normalized duplicate scan, mapping bull/bear, high/low, top/bottom and slot digits, finds at most about 6,600 of 40,243 lexical tokens in repeated code. In-script deduplication therefore cannot remove the roughly 25% needed without removing features. The official Limitations page documents two relevant facts. Libraries compile separately, and imported library code does not count toward the importing script's 100,256 tokens; the total across all imported libraries is capped at 1,000,000. Personal scripts saved in the Pine Editor may import private libraries.
+
+**Decision:**
+
+1. The canonical single-file source stays authoritative and unchanged. `scripts/build_tradingview_split.py` (called by `scripts/build_vela_compact.py`) deterministically generates the main build as two files:
+   - `pine/liquidity_structure_engine_tradingview.pine`: the indicator.
+   - `pine/liquidity_structure_engine_tradingview_core_library.pine`: library `LiquidityStructureEngineCore`, version 1, imported `as core`.
+2. **What moves:**
+   - Every UDT moves, as `export type`.
+   - A function moves unless it calls `input.*` or `request.*`, or reads the history (`x[n]`) of a non-built-in global. The Pine manual documents that each parameter has its own history per call, and that this history is inconsistent if the call is not evaluated on every closing tick. The rule avoids that case.
+   - The rule is conservative, not proven necessary. All three functions it retains are called on every bar, where the documented parameter history is consistent. Moving them is untested, not known to be wrong. (An earlier version of this ADR implied that moving them would change results.)
+   - A function also stays if it calls a function that stays, because a library cannot call back into the indicator.
+   - Result: 37 of 40 functions move. `f_analyze_first_leg`, `f_process_equal_liquidity_pools` and `f_process_double_leg` stay, because they read `engineAtr14[offset]` or `barsSince…ParentBos[offset]`.
+3. **Globals become explicit leading parameters.** Each global that a moved function, or anything it calls, reads becomes a leading parameter with the global's declared type. Every call site passes the global itself.
+   - Arrays, drawings and UDT objects are the same references, so their mutations are unchanged.
+   - Scalars are passed by value. This is equivalent because Pine functions cannot assign globals.
+   - Leading placement keeps existing argument order intact.
+4. **`f_add_label` is kept in both places.** It is called 49 times from the indicator, and each call would carry six injected arguments, which costs more than its body. So it stays as an identical indicator copy for indicator calls, and the library keeps its own copy for library callers. Both use the same `managedLabels` array.
+5. **Nothing else changes.** Inputs, `var` state, `request.*` calls, alerts, alert conditions, outputs and every global statement stay in the indicator, in their original order.
+
+**Evidence:**
+
+- Structural tests in `tests/test_tradingview_library_split.py`:
+  - Stripping `core.` and the injected leading arguments from the indicator reproduces the canonical global code exactly.
+  - Every library function, with `export` and its injected parameters removed, equals its canonical body exactly.
+  - Injected types match the declarations.
+  - No injected global is ever read with history.
+  - The library contains no `input.*`, `request.*` or outputs.
+- PineTS 0.13.1 runtime: a dedicated CI step (`tests/tradingview_split_equivalence.mjs`, in its own process because a third full run in the smoke process exceeded the runner heap) runs the indicator with an import resolver for the library. It requires every label, line and box (coordinates, text, style and colours) to equal the canonical run. Additional local stress runs (multiple seeds, 5/15/60-minute charts, up to 900 bars, 280 labels) were identical. A deliberate one-token library mutation was detected.
+- Lexical tokens: canonical 40,243; indicator 23,515; library 20,862. At the calibrated 3.18 ratio that is about 74,800 and 66,300 IL tokens, each under 100,256. **This is a proxy, not a compiler measurement.**
+
+**Consequences and risks:**
+
+1. **Publishing step.** The user must publish the library and replace `YOUR_TRADINGVIEW_USERNAME` in the import line.
+   - Library publications are always open-source.
+   - A *private* publication is not listed publicly and stays editable.
+   - A public open-source script could not import a private library. This does not affect a personal indicator.
+2. **Library-specific compiler rules are unverified by native compile.** These rules cannot be checked offline:
+   - parameter qualifier inference;
+   - very long parameter lists (106 on `f_emit_double_leg_setup`, 75 of them injected; no limit is documented);
+   - drawing and alert behaviour inside library functions, including whether the indicator's `max_*_count` limits apply to them;
+   - imported functions called inside `request.security()` that return imported types. Returning objects with fundamental fields is documented; doing so through an import is not;
+   - whether the indicator's `max_bars_back=5000` covers dynamic built-in history offsets (`high[offset]`) read inside library functions.
+
+   If TradingView raises any of these, extend the generator's "stay in indicator" rule rather than hand-editing outputs. Keeping the five functions with dynamic built-in history offsets in the indicator was measured as well: `f_scan_first_leg`, `f_process_pending_mitigation_targets`, `f_second_leg_extreme_protected`, `f_emit_double_leg_setup` and `f_confirmed_htf_context`. That is now the committed **fallback build** (`..._tradingview_fallback.pine` and `..._tradingview_fallback_core_library.pine`): 26,818 lexical tokens for the indicator, a proxy of about 85,300 IL.
+   - It uses the same library title and imports version 2, so publishing it as an update leaves version 1 and the main indicator untouched. TradingView assigns the number; the import must match what it shows.
+   - Its library exports `f_fallback_build_marker`, which only the fallback indicator calls. Pairing either indicator with the other library therefore leaves a missing function, which should fail to compile rather than run silently.
+   - Owner steps are in `docs/TRADINGVIEW_TEST_GUIDE.md`.
+3. **Vela is unaffected.** It continues to use the self-contained minified export from the canonical source.
+
+
+## ADR-043 — The lower-timeframe entry scanner never arms (defect found, fix not applied)
+
+**Date:** 2026-12-27  
+**Status:** **Open, needs an owner decision.** No strategy code was changed.
+
+**Finding:** `f_process_entry_scanner` arms only when `candidateParentObId != scannerState.fLastConfirmedParentObId`. That field starts as `na` and is set only after a confirmation, which needs an armed scanner. The Pine manual states that `==`, `!=` and every other comparison return false when an operand is a variable holding `na`. The condition can therefore never become true, so no slot ever arms, and lower-timeframe confirmation labels, trade-plan levels and alerts never appear.
+
+**Evidence:** The documented operator rule (Type system page, "na value"), and PineTS 0.13.1, which behaves the same way. On two synthetic paths (bullish and bearish) where price retests an open entry order block, the shipped source arms zero times. Adding only `na(scannerState.fLastConfirmedParentObId) or` before the comparison makes the same paths arm and confirm. It has not been observed on a TradingView chart, because the script has not compiled there. `origin/main` contains the same line; the library split did not introduce it.
+
+**Proposed fix:** add that guard in the canonical source and regenerate. It is one line, but it turns on entry signals and alerts that have never run in any build, so it changes strategy output and needs owner approval and its own review.
+
+**Until then:** `tests/tradingview_split_equivalence.mjs <build> scanner` asserts that the shipped source does not arm. It also applies the guard in memory to both the canonical and split sources and requires identical drawings, alerts and scanner state. The `scanner-paths` scenario does the same for slots 2 and 3, the scan timeout and forced scalp-only setups. Applying the fix will make the first assertion fail on purpose; update the test with it.

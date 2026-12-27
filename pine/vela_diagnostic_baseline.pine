@@ -1,0 +1,3 @@
+//@version=6
+indicator("VELA Diagnostic 01 - Baseline", overlay = true)
+plot(close, "Baseline close")
