@@ -16,7 +16,7 @@ jobs:
   python-reference-and-static:
     name: Python reference tests and Pine static audit
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -32,7 +32,7 @@ jobs:
       - name: Run Pine source static audit
         run: python scripts/static_audit.py
 
-      - name: Verify compact Vela export
+      - name: Verify generated TradingView (primary and fallback) and Vela files
         run: python scripts/build_vela_compact.py --check
 
       - name: Run Python reference tests
@@ -52,3 +52,12 @@ jobs:
 
       - name: Verify TradingView indicator + core library match the canonical run in PineTS
         run: node tests/tradingview_split_equivalence.mjs
+
+      - name: Verify the fallback indicator + library version 2 match the canonical run in PineTS
+        run: node tests/tradingview_split_equivalence.mjs fallback
+
+      - name: Verify the lower-timeframe entry scanner fixtures (primary)
+        run: node tests/tradingview_split_equivalence.mjs primary scanner
+
+      - name: Verify the lower-timeframe entry scanner fixtures (fallback)
+        run: node tests/tradingview_split_equivalence.mjs fallback scanner

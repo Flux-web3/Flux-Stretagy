@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import contextlib
+import io
+import sys
 import unittest
+from unittest import mock
 
 from scripts.build_vela_compact import MAX_CHARS, OUTPUT, PINE_RESERVED, SOURCE, TRADINGVIEW_OUTPUT, build_mapping, minify
 
@@ -61,6 +65,17 @@ class VelaCompactBuildTests(unittest.TestCase):
         indicator, library, _ = build(SOURCE.read_text(encoding="utf-8"))
         self.assertEqual(TRADINGVIEW_OUTPUT.read_text(encoding="utf-8"), indicator)
         self.assertEqual(LIBRARY_OUTPUT.read_text(encoding="utf-8"), library)
+
+    def test_combined_check_covers_vela_primary_and_fallback_files(self):
+        from scripts import build_vela_compact as builder
+
+        reported = {}
+        with mock.patch.object(builder, "stale_outputs", side_effect=lambda outputs: reported.update(outputs) or ["x is stale"]), \
+                mock.patch.object(sys, "argv", ["build_vela_compact.py", "--check"]), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(builder.main(), 1)
+        self.assertEqual(len(reported), 5)
+        self.assertEqual(sum("fallback" in path.name for path in reported), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

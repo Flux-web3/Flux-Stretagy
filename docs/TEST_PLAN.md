@@ -512,7 +512,15 @@ Keep all platform gates marked pending until evidence is recorded. A PineTS smok
 | SPL-02 | Indicator minus the alias prefix and injected arguments equals the canonical global code exactly | `test_tradingview_library_split.py` | Automated |
 | SPL-03 | Each library function minus `export` and injected parameters equals its canonical body exactly; types are exported verbatim | `test_tradingview_library_split.py` | Automated |
 | SPL-04 | Injected parameter types match global declarations; no injected global is read with history; history-reading functions stay in the indicator | `test_tradingview_library_split.py` | Automated |
-| SPL-05 | PineTS 0.13.1: indicator + library (import resolver) draws labels, lines and boxes identical to the canonical run | CI `tests/tradingview_split_equivalence.mjs` (separate process) | Automated |
+| SPL-05 | PineTS 0.13.1: indicator + library (import resolver) matches the canonical run on labels, lines, boxes, alerts and scanner state | CI `tests/tradingview_split_equivalence.mjs` (separate process) | Automated |
 | SPL-06 | Lexical-token proxy for each file is below 85% of 100,256 at 3.18 IL per lexical token (calibrated on two native reports) | `test_tradingview_library_split.py` | Automated proxy, not a compiler result |
-| SPL-07 | Publish the library privately, set the username in the import line, compile the library and indicator in the Pine Editor; record the token or error result | TradingView | **Owner-run gate, not yet done** |
-| SPL-08 | On a chart, compare drawings and alerts of the indicator against the canonical expectations; watch for `max_bars_back`, drawing-limit or alert differences specific to library code | TradingView | **Owner-run gate, not yet done** |
+| SPL-09 | Main (library v1) and fallback (library v2) are deterministic, match the committed files and each rebuild the canonical source byte for byte | `test_tradingview_library_split.py` | Automated |
+| SPL-10 | Import versions and file names are distinct; swapped, stale, missing or personalised outputs are reported; mismatched indicator/library pairs lack a required export | `test_tradingview_library_split.py` | Automated |
+| SPL-11 | R3: every `core.` call passes the declared number of arguments (largest signature: 106) | `test_tradingview_library_split.py` | Automated static check; does not show TradingView accepts 106 |
+| SPL-12 | R4: the types returned through `request.security()` have only fundamental fields | `test_tradingview_library_split.py` | Automated static check; does not show TradingView accepts imported functions there |
+| SPL-13 | PineTS: fallback matches canonical on drawings, alerts and scanner state | CI `tradingview_split_equivalence.mjs fallback` | Automated |
+| SPL-14 | PineTS: bullish and bearish entry-scanner fixtures match canonical for both builds. The shipped scanner never arms (ADR-043); arming and confirmation are compared with a test-only guard on both sides | CI `tradingview_split_equivalence.mjs <build> scanner` | Automated |
+| SPL-07 | Compile the library unpublished, then follow `docs/TRADINGVIEW_TEST_GUIDE.md` steps 2 and 3; record the token or error result | TradingView | **Owner-run gate, not yet done** |
+| SPL-08 | Guide steps 4 and 5: on a chart, compare drawings and alerts of the indicator against the canonical expectations; watch for `max_bars_back`, drawing-limit or alert differences specific to library code | TradingView | **Owner-run gate, not yet done** |
+
+**Entry-scanner coverage that remains untested:** scanner slots 2 and 3, countertrend scalp-only entries, scanner timeout, and realtime intrabar updates. The scanner has never been run on real market data or on TradingView.

@@ -224,7 +224,7 @@ Static verification:
 
 - all types and 37 of 40 functions move to `LiquidityStructureEngineCore`;
 - every global those functions read becomes an explicit, typed leading parameter;
-- the three functions that read history of a global series stay in the indicator.
+- the three functions that read history of a global series stay in the indicator. This is a conservative rule, not a proven need: all three are called on every bar (ADR-042).
 
 **Results:**
 
@@ -233,7 +233,8 @@ Static verification:
 | Canonical single file | 40,243 | 127,973 | CE10117, 127,953 reported |
 | Indicator | 23,515 | ≈74,800 | not yet compiled |
 | Core library | 20,862 | ≈66,300 | not yet compiled |
-| Fallback: indicator with dynamic-history functions also kept | 26,809 | ≈85,300 | not yet compiled |
+| Fallback indicator (library version 2) | 26,818 | ≈85,300 | not yet compiled |
+| Fallback core library | 16,568 | ≈52,700 | not yet compiled |
 
 **Verification performed:**
 
@@ -244,9 +245,6 @@ Static verification:
 
 **Next native gate:**
 
-1. Publish the library privately.
-2. Set the username in the indicator's `import` line.
-3. Compile both files in the Pine Editor.
-4. Record the result here, whether success or the exact error text.
+Follow `docs/TRADINGVIEW_TEST_GUIDE.md`. It starts with an unpublished compile of the main library. Record the result here, whether success or the exact error text.
 
-If TradingView rejects a library-specific construct, extend the generator's keep rule. Do not hand-edit the outputs.
+If TradingView rejects a library-specific construct, use the fallback where the guide says it helps; otherwise extend the generator's keep rule. Do not hand-edit the outputs.

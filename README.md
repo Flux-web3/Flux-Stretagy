@@ -12,18 +12,20 @@ A multi-market TradingView overlay indicator built with Pine Script v6. It analy
 
 | Platform | File | Size | Limit that applies |
 |---|---|---:|---|
-| TradingView, step 1: publish privately | `pine/liquidity_structure_engine_tradingview_core_library.pine` | 162,278 chars; 20,862 lexical tokens | 100,256 compiled tokens for the library itself |
+| TradingView, step 1: compile, then publish privately | `pine/liquidity_structure_engine_tradingview_core_library.pine` | 162,278 chars; 20,862 lexical tokens | 100,256 compiled tokens for the library itself |
 | TradingView, step 2: Pine Editor | `pine/liquidity_structure_engine_tradingview.pine` | 188,086 chars; 23,515 lexical tokens | 100,256 compiled tokens; library code excluded |
 | Vela (PineTS) | `pine/liquidity_structure_engine_vela.pine` | 174,361 chars | 200,000 characters (reported) |
 
 TradingView steps:
-1. Open the library file in a new Pine Editor tab, save it, and choose **Publish script → Private**. Library publications are always open-source; a private one is not listed publicly.
-2. Open the indicator file. Replace `YOUR_TRADINGVIEW_USERNAME` in its `import` line with your TradingView username, then add it to the chart.
-3. When the canonical source changes, re-publish the library as a new version and bump `/1` in the import line.
+1. Follow the [TradingView test guide](docs/TRADINGVIEW_TEST_GUIDE.md). It starts by compiling the library **unpublished**, then covers private publishing, the indicator, risk checks and what to report.
+2. Use the fallback pair (`..._tradingview_fallback_core_library.pine` and `..._tradingview_fallback.pine`, library version 2) only when the guide says so.
+3. When the canonical source changes, TradingView gives the re-published library the next number. The import line must match that number. Version 2 is reserved for the fallback.
+
+**Known defect:** the lower-timeframe entry scanner never arms in the current source, so its confirmations and alerts do not appear. The fix changes strategy output and awaits an owner decision ([ADR-043](docs/DECISIONS.md)).
 
 The canonical single-file source compiled to 127,953 tokens. The split was estimated from lexical tokens calibrated against two native results (3.16–3.18 IL tokens per lexical token): about 74,800 for the indicator and 66,300 for the library. This is a proxy, not a compiler measurement.
 
-All three files are generated from the canonical source by `python scripts/build_vela_compact.py`; `--check` fails if any is stale. Never edit them by hand. Vela memory note: PineTS uses about 3 MB per chart bar with the default LTF slot, so keep unused LTF slots disabled and load moderate history.
+These files and the fallback pair are generated from the canonical source by `python scripts/build_vela_compact.py`; `--check` fails if any is stale. Never edit them by hand. Vela memory note: PineTS uses about 3 MB per chart bar with the default LTF slot, so keep unused LTF slots disabled and load moderate history.
 
 ## Implemented methodology
 

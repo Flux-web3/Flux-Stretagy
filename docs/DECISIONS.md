@@ -296,7 +296,8 @@ A third difference was found while porting: PineTS treats the session end as exc
    - `pine/liquidity_structure_engine_tradingview_core_library.pine`: library `LiquidityStructureEngineCore`, version 1, imported `as core`.
 2. **What moves:**
    - Every UDT moves, as `export type`.
-   - A function moves unless it calls `input.*` or `request.*`, or reads the history (`x[n]`) of a non-built-in global. A parameter's history is per call, so it would differ when the function is called conditionally.
+   - A function moves unless it calls `input.*` or `request.*`, or reads the history (`x[n]`) of a non-built-in global. The Pine manual documents that each parameter has its own history per call, and that this history is inconsistent if the call is not evaluated on every closing tick. The rule avoids that case.
+   - The rule is conservative, not proven necessary. All three functions it retains are called on every bar, where the documented parameter history is consistent. Moving them is untested, not known to be wrong. (An earlier version of this ADR implied that moving them would change results.)
    - A function also stays if it calls a function that stays, because a library cannot call back into the indicator.
    - Result: 37 of 40 functions move. `f_analyze_first_leg`, `f_process_equal_liquidity_pools` and `f_process_double_leg` stay, because they read `engineAtr14[offset]` or `barsSince…ParentBos[offset]`.
 3. **Globals become explicit leading parameters.** Each global that a moved function, or anything it calls, reads becomes a leading parameter with the global's declared type. Every call site passes the global itself.
@@ -325,9 +326,27 @@ A third difference was found while porting: PineTS treats the session end as exc
    - A public open-source script could not import a private library. This does not affect a personal indicator.
 2. **Library-specific compiler rules are unverified by native compile.** These rules cannot be checked offline:
    - parameter qualifier inference;
-   - very long parameter lists (up to 75 on `f_emit_double_leg_setup`);
-   - drawing and alert behaviour inside library functions;
+   - very long parameter lists (106 on `f_emit_double_leg_setup`, 75 of them injected; no limit is documented);
+   - drawing and alert behaviour inside library functions, including whether the indicator's `max_*_count` limits apply to them;
+   - imported functions called inside `request.security()` that return imported types. Returning objects with fundamental fields is documented; doing so through an import is not;
    - whether the indicator's `max_bars_back=5000` covers dynamic built-in history offsets (`high[offset]`) read inside library functions.
 
-   If TradingView raises any of these, extend the generator's "stay in indicator" rule rather than hand-editing outputs. Keeping the five functions with dynamic built-in history offsets in the indicator was measured as well: `f_scan_first_leg`, `f_process_pending_mitigation_targets`, `f_second_leg_extreme_protected`, `f_emit_double_leg_setup` and `f_confirmed_htf_context`. That variant is 26,809 lexical tokens, a proxy of about 85,300 IL, so it is still under the limit; `build(source, keep=...)` supports it.
+   If TradingView raises any of these, extend the generator's "stay in indicator" rule rather than hand-editing outputs. Keeping the five functions with dynamic built-in history offsets in the indicator was measured as well: `f_scan_first_leg`, `f_process_pending_mitigation_targets`, `f_second_leg_extreme_protected`, `f_emit_double_leg_setup` and `f_confirmed_htf_context`. That is now the committed **fallback build** (`..._tradingview_fallback.pine` and `..._tradingview_fallback_core_library.pine`): 26,818 lexical tokens for the indicator, a proxy of about 85,300 IL.
+   - It uses the same library title and imports version 2, so publishing it as an update leaves version 1 and the main indicator untouched. TradingView assigns the number; the import must match what it shows.
+   - Its library exports `f_fallback_build_marker`, which only the fallback indicator calls. Pairing either indicator with the other library therefore leaves a missing function, which should fail to compile rather than run silently.
+   - Owner steps are in `docs/TRADINGVIEW_TEST_GUIDE.md`.
 3. **Vela is unaffected.** It continues to use the self-contained minified export from the canonical source.
+
+
+## ADR-043 — The lower-timeframe entry scanner never arms (defect found, fix not applied)
+
+**Date:** 2026-12-27  
+**Status:** **Open, needs an owner decision.** No strategy code was changed.
+
+**Finding:** `f_process_entry_scanner` arms only when `candidateParentObId != scannerState.fLastConfirmedParentObId`. That field starts as `na` and is set only after a confirmation, which needs an armed scanner. The Pine manual states that `==`, `!=` and every other comparison return false when an operand is a variable holding `na`. The condition can therefore never become true, so no slot ever arms, and lower-timeframe confirmation labels, trade-plan levels and alerts never appear.
+
+**Evidence:** The documented operator rule (Type system page, "na value"), and PineTS 0.13.1, which behaves the same way. On two synthetic paths (bullish and bearish) where price retests an open entry order block, the shipped source arms zero times. Adding only `na(scannerState.fLastConfirmedParentObId) or` before the comparison makes the same paths arm and confirm. It has not been observed on a TradingView chart, because the script has not compiled there. `origin/main` contains the same line; the library split did not introduce it.
+
+**Proposed fix:** add that guard in the canonical source and regenerate. It is one line, but it turns on entry signals and alerts that have never run in any build, so it changes strategy output and needs owner approval and its own review.
+
+**Until then:** `tests/tradingview_split_equivalence.mjs <build> scanner` asserts that the shipped source does not arm. It also applies the guard in memory to both the canonical and split sources and requires identical drawings, alerts and scanner state. Applying the fix will make the first assertion fail on purpose; update the test with it.

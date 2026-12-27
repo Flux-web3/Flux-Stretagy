@@ -2,16 +2,18 @@
  * PineTS equivalence check for the generated TradingView indicator + core
  * library against the canonical single-file source (ADR-042).
  *
+ * Usage: node tests/tradingview_split_equivalence.mjs [primary|fallback] [baseline|scanner] [bullish|bearish]
+ *   baseline  90 days of smooth synthetic data on a 60-minute chart, default inputs.
+ *   scanner   hand-shaped 15-minute paths that reach the lower-timeframe entry scanner.
+ *
  * It is not TradingView compilation, chart validation or a strategy test.
  */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { BaseProvider, PineTS } from "pinets";
+import { BaseProvider, Indicator, PineTS } from "pinets";
 
 const SYMBOL = "EURUSD";
-const CHART_TIMEFRAME = "60";
 const HISTORY_DAYS = 90;
-const CHART_BARS = 120;
 const START_TIME = Date.UTC(2026, 7, 1, 0, 0, 0);
 const MINUTE_MS = 60_000;
 
@@ -82,6 +84,81 @@ function makeMinuteBars() {
   return bars;
 }
 
+// Deterministic one-minute path for the scanner scenario (time unit: 15-minute bars, price unit:
+// pips). Each motif ranges, sweeps the range, gaps away with displacement, pulls back shallowly,
+// breaks structure without returning to the origin block, and only then retests that block with a
+// small sweep and reversal inside one-minute data. `direction` mirrors the path.
+function makeScannerMinuteBars(direction) {
+  const PIP = 0.0001;
+  let state = 4 * 7919 + 17;
+  const random = () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+  const jitter = () => 0.85 + 0.3 * random();
+  const points = [[0, 0]];
+  const gaps = new Set();
+  let elapsed = 0;
+  let base = 0;
+  const go = (chartBars, pips) => {
+    elapsed += chartBars;
+    points.push([elapsed * 15, base + direction * pips]);
+  };
+  go(40, 0);
+  for (let motif = 0; motif < 2; motif += 1) {
+    for (let cycle = 0; cycle < 4; cycle += 1) {
+      go(6, 12 * jitter());
+      go(6, -12 * jitter());
+    }
+    go(5, 8);
+    go(2, -10);
+    go(1, -17);
+    points.push([elapsed * 15, base - direction]);
+    gaps.add(elapsed * 15);
+    go(4, 34 * jitter());
+    go(5, 16 * jitter());
+    go(5, 50 * jitter());
+    for (const [chartBars, pips] of [[6, 28], [6, -12], [1, -5], [1, -12.5], [2, 1], [1, -4], [2, 9], [1, 4], [8, 30]]) {
+      go(chartBars, pips);
+    }
+    go(12, 70 * jitter());
+    go(8, 40);
+    base += direction * 40;
+  }
+  go(20, 0);
+  const count = elapsed * 15;
+  const bars = new Array(count);
+  let segment = 0;
+  let noise = 0;
+  let previousClose = 1.1;
+  for (let index = 0; index < count; index += 1) {
+    while (segment < points.length - 2 && points[segment + 1][0] <= index) segment += 1;
+    const [startIndex, startPips] = points[segment];
+    const [endIndex, endPips] = points[segment + 1];
+    const fraction = (index - startIndex) / (endIndex - startIndex);
+    noise = 0.85 * noise + (random() - 0.5) * 1.6;
+    const close = 1.1 + PIP * (startPips + (endPips - startPips) * fraction + noise + 1.8 * Math.sin(index / 2.6));
+    const open = gaps.has(index) ? close : previousClose;
+    previousClose = close;
+    const openTime = START_TIME + index * MINUTE_MS;
+    bars[index] = {
+      openTime,
+      open,
+      high: Math.max(open, close) + PIP * (0.15 + 0.35 * random()),
+      low: Math.min(open, close) - PIP * (0.15 + 0.35 * random()),
+      close,
+      volume: 100 + (index % 71),
+      closeTime: openTime + MINUTE_MS,
+      quoteAssetVolume: 0,
+      numberOfTrades: 10,
+      takerBuyBaseAssetVolume: 45,
+      takerBuyQuoteAssetVolume: 0,
+      ignore: 0,
+    };
+  }
+  return bars;
+}
+
 function aggregateBars(minuteBars, timeframe) {
   if (timeframe === "1") return minuteBars;
   const buckets = new Map();
@@ -118,9 +195,8 @@ function aggregateBars(minuteBars, timeframe) {
 }
 
 class SyntheticForexProvider extends BaseProvider {
-  constructor() {
+  constructor(minuteBars) {
     super({ requiresApiKey: false, providerName: "SyntheticForex" });
-    const minuteBars = makeMinuteBars();
     this.marketData = new Map();
     for (const timeframe of [
       "1", "2", "3", "5", "15", "30", "60", "120", "180", "240", "D", "W", "M",
@@ -191,10 +267,24 @@ class SyntheticForexProvider extends BaseProvider {
 // TradingView deliverable: the generated indicator imports the generated core
 // library (the single-file source exceeds TradingView's compiled-token limit,
 // CE10117). Run the canonical source and the indicator + library pair through
-// PineTS 0.13.1 and require identical labels, lines and boxes. This runs in its
-// own process: a third full-strategy run inside the smoke process exceeded the
-// GitHub runner's V8 heap. It is not TradingView compilation.
-function drawingSnapshot(context) {
+// PineTS 0.13.1 and require identical labels, lines, boxes, alerts and scanner
+// state. This runs in its own process: a third full-strategy run inside the
+// smoke process exceeded the GitHub runner's V8 heap. It is not TradingView
+// compilation.
+const VARIANTS = {
+  primary: {
+    version: 1,
+    indicator: "liquidity_structure_engine_tradingview.pine",
+    library: "liquidity_structure_engine_tradingview_core_library.pine",
+  },
+  fallback: {
+    version: 2,
+    indicator: "liquidity_structure_engine_tradingview_fallback.pine",
+    library: "liquidity_structure_engine_tradingview_fallback_core_library.pine",
+  },
+};
+
+function snapshot(context) {
   const fields = ["x", "y", "x1", "y1", "x2", "y2", "left", "top", "right", "bottom", "text", "extend", "style", "textcolor", "color", "bgcolor", "border_color"];
   const pick = (key) =>
     (context.plots?.[key]?.data?.[0]?.value || []).map((item) => {
@@ -202,34 +292,107 @@ function drawingSnapshot(context) {
       for (const field of fields) if (item && item[field] !== undefined) row[field] = item[field];
       return row;
     });
-  return { labels: pick("__labels__"), lines: pick("__lines__"), boxes: pick("__boxes__") };
+  const last = (series) => {
+    const data = series?.data ?? series;
+    return Array.isArray(data) ? data[data.length - 1] : data;
+  };
+  const scanners = [1, 2, 3].map((slot) => {
+    const scanner = last(context.var[`glb1_entryScanner${slot}`]);
+    assert.ok(scanner && "fLastProcessedTime" in scanner, `scanner ${slot} state must be observable`);
+    return Object.fromEntries(
+      Object.entries(scanner)
+        .filter(([key]) => !key.startsWith("_") && key !== "context")
+        .map(([key, value]) => [key, value?.array ? [...value.array] : value]),
+    );
+  });
+  const alerts = context.alerts.map(({ type, message, title, freq, bar_index: bar }) => ({ type, message, title, freq, bar }));
+  return { labels: pick("__labels__"), lines: pick("__lines__"), boxes: pick("__boxes__"), alerts, scanners };
 }
 
-async function runSnapshot(source, library) {
-  const pine = new PineTS(new SyntheticForexProvider(), SYMBOL, CHART_TIMEFRAME, CHART_BARS);
+async function runSnapshot({ minuteBars, timeframe, chartBars, inputs = {} }, source, library, version) {
+  const pine = new PineTS(new SyntheticForexProvider(minuteBars), SYMBOL, timeframe, chartBars);
+  pine.setAlertMode("all");
   if (library) {
-    pine.setImportResolver((path) => (String(path).endsWith("/LiquidityStructureEngineCore/1") ? library : null));
+    // Only the exact version resolves, so a build importing the wrong version fails here.
+    pine.setImportResolver((path) => (String(path).endsWith(`/LiquidityStructureEngineCore/${version}`) ? library : null));
   }
-  const context = await pine.run(source);
+  const context = await pine.run(new Indicator(source, inputs));
   assert.ok(context?.data?.close?.length > 0, "chart bars must be processed");
-  return drawingSnapshot(context);
+  const result = snapshot(context);
+  globalThis.gc?.();
+  return result;
 }
 
-const canonical = await readFile(new URL("../pine/liquidity_structure_engine.pine", import.meta.url), "utf8");
-const indicator = await readFile(new URL("../pine/liquidity_structure_engine_tradingview.pine", import.meta.url), "utf8");
-const library = await readFile(
-  new URL("../pine/liquidity_structure_engine_tradingview_core_library.pine", import.meta.url),
-  "utf8",
+const [variantName = "primary", scenario = "baseline", onlySide = ""] = process.argv.slice(2);
+const variant = VARIANTS[variantName];
+assert.ok(variant, `unknown variant: ${variantName}`);
+const readPine = (name) => readFile(new URL(`../pine/${name}`, import.meta.url), "utf8");
+const canonical = await readPine("liquidity_structure_engine.pine");
+const indicator = await readPine(variant.indicator);
+const library = await readPine(variant.library);
+assert.match(
+  indicator,
+  new RegExp(`^import \\S+/LiquidityStructureEngineCore/${variant.version} as core$`, "m"),
+  `${variantName} indicator must import core library version ${variant.version}`,
 );
-assert.match(indicator, /^import \S+\/LiquidityStructureEngineCore\/1 as core$/m, "indicator must import the core library");
 assert.match(library, /^library\("LiquidityStructureEngineCore", overlay=true\)$/m, "library declaration must match the import");
 
-const canonicalSnapshot = await runSnapshot(canonical, null);
-globalThis.gc?.();
-const splitSnapshot = await runSnapshot(indicator, library);
-assert.ok(canonicalSnapshot.labels.length > 0, "canonical run must draw labels for a meaningful comparison");
-assert.deepEqual(splitSnapshot, canonicalSnapshot, "TradingView indicator + library must draw exactly what the canonical source draws");
-console.log(
-  `PASS: TradingView indicator + core library matched the canonical run exactly on ${CHART_BARS} synthetic ${CHART_TIMEFRAME}-minute bars (${splitSnapshot.labels.length} labels, ${splitSnapshot.lines.length} lines, ${splitSnapshot.boxes.length} boxes; coordinates, text, styles and colours).`,
-);
+function assertSame(actual, expected, label) {
+  for (const key of Object.keys(expected)) {
+    assert.deepEqual(actual[key], expected[key], `${label}: ${key} differ between the split build and the canonical source`);
+  }
+}
+
+if (scenario === "baseline") {
+  const run = { minuteBars: makeMinuteBars(), timeframe: "60", chartBars: 120 };
+  const expected = await runSnapshot(run, canonical);
+  const actual = await runSnapshot(run, indicator, library, variant.version);
+  assert.ok(expected.labels.length > 0 && expected.alerts.length > 0, "canonical run must draw and alert for a meaningful comparison");
+  assertSame(actual, expected, "baseline");
+  console.log(
+    `PASS: ${variantName} TradingView indicator + core library v${variant.version} matched the canonical run exactly on 120 synthetic 60-minute bars (${actual.labels.length} labels, ${actual.lines.length} lines, ${actual.boxes.length} boxes, ${actual.alerts.length} alerts, scanner state).`,
+  );
+} else if (scenario === "scanner") {
+  // The scanner's first arm test is `candidateParentObId != fLastConfirmedParentObId` while that
+  // field is still na. Pine comparisons with na are false, so the shipped scanner never arms
+  // (docs/DECISIONS.md ADR-043). To compare the scanner code at all, both sides get the same
+  // one-line na guard IN MEMORY ONLY. Shipped files are not changed.
+  const ARM_TEST = "candidateParentObId != scannerState.fLastConfirmedParentObId";
+  const GUARDED = `(na(scannerState.fLastConfirmedParentObId) or ${ARM_TEST})`;
+  const occurrences = (text) => text.split(ARM_TEST).length - 1;
+  assert.equal(occurrences(canonical), 1, "canonical arm test must exist exactly once");
+  assert.equal(occurrences(indicator) + occurrences(library), 1, "split arm test must exist exactly once");
+  const guard = (text) => text.replace(ARM_TEST, GUARDED);
+  const inputs = {
+    "Maximum managed labels": 280,
+    "Intermediate-term pivot length": 5,
+    "Long-term pivot length": 10,
+    "Apply strong HTF bias filter": false,
+    "First-leg displacement body ATR multiple": 0.25,
+    "First-leg minimum body / range": 0.1,
+  };
+  const armed = (result) => result.labels.filter((label) => String(label.text).startsWith("LTF scan armed")).length;
+  const confirmations = (result, side) =>
+    result.alerts.filter((alert) => String(alert.message).startsWith(`${side} lower-timeframe structure confirmation`)).length;
+
+  const sides = [["Bullish", 1], ["Bearish", -1]].filter(([side]) => !onlySide || side.toLowerCase() === onlySide);
+  assert.ok(sides.length > 0, `unknown side: ${onlySide}`);
+  for (const [side, direction] of sides) {
+    const run = { minuteBars: makeScannerMinuteBars(direction), timeframe: "15", chartBars: 5000, inputs };
+    const shipped = await runSnapshot(run, canonical);
+    assertSame(await runSnapshot(run, indicator, library, variant.version), shipped, `${side} shipped`);
+    assert.equal(armed(shipped) + confirmations(shipped, side), 0, "shipped scanner unexpectedly armed: ADR-043 is out of date");
+
+    const expected = await runSnapshot(run, guard(canonical));
+    const actual = await runSnapshot(run, guard(indicator), guard(library), variant.version);
+    assert.ok(armed(expected) > 0, `${side} fixture must arm the scanner`);
+    assert.ok(confirmations(expected, side) > 0, `${side} fixture must confirm a lower-timeframe pattern`);
+    assertSame(actual, expected, `${side} guarded`);
+    console.log(
+      `PASS: ${variantName} ${side.toLowerCase()} scanner fixture matched canonical: shipped source never arms; with the test-only na guard, ${armed(actual)} arm label(s) and ${confirmations(actual, side)} confirmation alert(s) (${actual.labels.length} labels, ${actual.alerts.length} alerts).`,
+    );
+  }
+} else {
+  assert.fail(`unknown scenario: ${scenario}`);
+}
 console.log("LIMIT: PineTS equivalence only; native TradingView compilation of the library and indicator remains a release gate.");

@@ -10,8 +10,7 @@ What it does (deterministic, from the canonical source only):
 * every user-defined type moves to the library as ``export type``;
 * a function moves to the library when it is closed over parameters or over global values that
   can be passed explicitly, does not call ``input.*`` or ``request.*``, does not read the
-  *history* of a non-built-in global (a parameter's history is per-call and would differ), and
-  every user function it calls also moves;
+  *history* of a non-built-in global, and every user function it calls also moves;
 * each global value a moved function (or anything it calls) reads becomes an explicit leading
   parameter with an explicit type. Arrays and drawings remain the same references, so mutations
   are unchanged; scalars are passed by value, which is identical because Pine functions cannot
@@ -19,7 +18,27 @@ What it does (deterministic, from the canonical source only):
 * the indicator keeps every input, ``var`` declaration, ``request.*`` call, global statement and
   output, and calls the moved functions through the import alias.
 
+Why functions that read a non-built-in global's history stay: Pine documents that every function
+parameter has its own history buffer per call, and that the buffer becomes inconsistent when the
+call is *not* evaluated on every closing tick. A blanket "stay" rule avoids that case. It is
+conservative, not proven necessary: the three functions it retains today (f_analyze_first_leg,
+f_process_equal_liquidity_pools, f_process_double_leg) are all called on every bar, where the
+documented parameter history is consistent. Moving them is untested, not known to be wrong.
+
+Two builds are generated, both publishable under the same library title:
+* ``primary``: library version 1;
+* ``fallback``: library version 2. It also keeps the five functions that read built-in history at
+  dynamic offsets in the indicator. Use it only if TradingView rejects the primary build. Its
+  library exports a marker the fallback indicator calls, so the fallback indicator cannot
+  compile against the primary library; the primary indicator needs functions the fallback
+  library does not export, so the reverse mix-up cannot compile either.
+
+TradingView assigns library version numbers itself (each update increments the number). The import
+line must match the number TradingView shows; see docs/TRADINGVIEW_TEST_GUIDE.md.
+
 The library must be published (privately is sufficient) before the indicator can import it.
+
+CLI: no flag reports sizes; ``--check`` verifies committed files; ``--write`` regenerates them.
 """
 
 from __future__ import annotations
@@ -33,9 +52,40 @@ SOURCE = ROOT / "pine" / "liquidity_structure_engine.pine"
 INDICATOR_OUTPUT = ROOT / "pine" / "liquidity_structure_engine_tradingview.pine"
 LIBRARY_OUTPUT = ROOT / "pine" / "liquidity_structure_engine_tradingview_core_library.pine"
 LIBRARY_NAME = "LiquidityStructureEngineCore"
-LIBRARY_VERSION = 1
 LIBRARY_ALIAS = "core"
 USERNAME_PLACEHOLDER = "YOUR_TRADINGVIEW_USERNAME"
+FALLBACK_MARKER = "f_fallback_build_marker"
+
+
+@dataclass(frozen=True)
+class Variant:
+    name: str
+    library_version: int
+    indicator_output: Path
+    library_output: Path
+    keep: tuple[str, ...] = ()
+    shorttitle_suffix: str = ""
+    marker: str = ""  # exported by the library and called by the indicator of this variant only
+
+
+PRIMARY = Variant("primary", 1, INDICATOR_OUTPUT, LIBRARY_OUTPUT)
+FALLBACK = Variant(
+    "fallback",
+    2,
+    ROOT / "pine" / "liquidity_structure_engine_tradingview_fallback.pine",
+    ROOT / "pine" / "liquidity_structure_engine_tradingview_fallback_core_library.pine",
+    # Functions that read built-in history (high[offset], time[offset], ...) at dynamic offsets.
+    keep=(
+        "f_scan_first_leg",
+        "f_process_pending_mitigation_targets",
+        "f_second_leg_extreme_protected",
+        "f_emit_double_leg_setup",
+        "f_confirmed_htf_context",
+    ),
+    shorttitle_suffix=" FALLBACK",
+    marker=FALLBACK_MARKER,
+)
+VARIANTS = (PRIMARY, FALLBACK)
 
 TOKEN_RE = re.compile(
     r"""(?P<ws>[ \t\r\n]+)|(?P<comment>//[^\n]*)|(?P<string>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')"""
@@ -219,6 +269,9 @@ def analyse(source: str, keep: tuple[str, ...] = ()) -> Analysis:
     types = [unit.name for unit in units if unit.kind == "type"]
     global_types = global_declarations(units)
     global_names = set(global_types)
+    unknown = sorted(set(keep) - set(functions))
+    if unknown:
+        raise ValueError("Functions to keep do not exist in the canonical source: " + ", ".join(unknown))
 
     free_globals: dict[str, set[str]] = {}
     callees: dict[str, set[str]] = {}
@@ -344,8 +397,8 @@ def library_signature(unit: Unit, analysis: Analysis) -> str:
     return f"{unit.name}({params}) =>{match.group(3)}"
 
 
-def build(source: str, username: str = USERNAME_PLACEHOLDER, keep: tuple[str, ...] = ()) -> tuple[str, str, Analysis]:
-    analysis = analyse(source, keep)
+def build(source: str, variant: Variant = PRIMARY) -> tuple[str, str, Analysis]:
+    analysis = analyse(source, variant.keep)
     moved = set(analysis.moved)
     called_from_indicator: set[str] = set()
 
@@ -366,15 +419,26 @@ def build(source: str, username: str = USERNAME_PLACEHOLDER, keep: tuple[str, ..
     header, _, rest = indicator.partition("\n")
     if header.strip() != "//@version=6":
         raise ValueError("Canonical source must start with //@version=6")
-    import_line = f"import {username}/{LIBRARY_NAME}/{LIBRARY_VERSION} as {LIBRARY_ALIAS}"
+    import_line = f"import {USERNAME_PLACEHOLDER}/{LIBRARY_NAME}/{variant.library_version} as {LIBRARY_ALIAS}"
     declaration, _, remainder = rest.partition("\n")
     if not declaration.startswith("indicator("):
         raise ValueError("The indicator() declaration must directly follow //@version=6")
+    if variant.shorttitle_suffix:
+        declaration, replaced = re.subn(
+            r'(shorttitle="[^"]*)"', lambda match: f'{match.group(1)}{variant.shorttitle_suffix}"', declaration
+        )
+        if replaced != 1:
+            raise ValueError("The indicator() declaration must have exactly one shorttitle")
+    if variant.marker:
+        if re.search(rf"\b{variant.marker}\b", source):
+            raise ValueError(f"{variant.marker} is reserved for the generator")
+        import_line += f"\nint fallbackBuildMarker = {LIBRARY_ALIAS}.{variant.marker}({variant.library_version})"
+    build_note = "" if variant is PRIMARY else f" {variant.name.upper()} BUILD, library version {variant.library_version}:"
     # Official Pine examples place import statements right after the declaration statement.
     indicator = "\n".join([
         header,
         "// GENERATED by scripts/build_tradingview_split.py from pine/liquidity_structure_engine.pine. Do not edit.",
-        f"// Publish pine/{LIBRARY_OUTPUT.name} (privately is enough) and replace {USERNAME_PLACEHOLDER} below.",
+        f"//{build_note} Publish pine/{variant.library_output.name} (privately is enough) and replace {USERNAME_PLACEHOLDER} below.",
         declaration,
         import_line,
         remainder,
@@ -384,11 +448,13 @@ def build(source: str, username: str = USERNAME_PLACEHOLDER, keep: tuple[str, ..
         "//@version=6",
         "// GENERATED by scripts/build_tradingview_split.py from pine/liquidity_structure_engine.pine. Do not edit.",
         "// Core functions and types of the Liquidity & Market Structure Engine. Imported by",
-        f"// pine/{INDICATOR_OUTPUT.name}; it draws nothing on its own.",
+        f"// pine/{variant.indicator_output.name}; it draws nothing on its own.{build_note.rstrip(chr(58))}",
         f"// @description Core state machines of the Liquidity & Market Structure Engine (private import for the indicator).",
         f'library("{LIBRARY_NAME}", overlay=true)',
         "",
     ]
+    if variant.marker:
+        library_lines += [f"export {variant.marker}(int build) => build", ""]
     for unit in library_units:
         text = "\n".join(unit.lines)
         if unit.kind == "type":
@@ -411,18 +477,68 @@ def lexical_token_count(text: str) -> int:
     return len(code_tokens(text))
 
 
-if __name__ == "__main__":
+def expected_outputs(source: str, variants: tuple[Variant, ...] = VARIANTS) -> dict[Path, str]:
+    outputs: dict[Path, str] = {}
+    for variant in variants:
+        indicator, library, _ = build(source, variant)
+        for path, text in ((variant.indicator_output, indicator), (variant.library_output, library)):
+            if path in outputs:
+                raise ValueError(f"Two variants write the same file: {path.name}")
+            outputs[path] = text
+    return outputs
+
+
+def stale_outputs(expected: dict[Path, str]) -> list[str]:
+    """Describe every missing or differing file; naming a primary/fallback mix-up explicitly."""
+    problems = []
+    for path, text in expected.items():
+        if not path.is_file():
+            problems.append(f"{path.name} is missing")
+            continue
+        actual = path.read_text(encoding="utf-8")
+        if actual == text:
+            continue
+        twin = next((other.name for other, other_text in expected.items() if other != path and other_text == actual), None)
+        problems.append(f"{path.name} contains the generated text of {twin}" if twin else f"{path.name} is stale")
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
     import argparse
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--username", default=USERNAME_PLACEHOLDER)
-    parser.add_argument("--keep", default="", help="comma-separated functions to keep in the indicator (diagnostic)")
-    arguments = parser.parse_args()
-    canonical = SOURCE.read_text(encoding="utf-8")
-    keep_names = tuple(name.strip() for name in arguments.keep.split(",") if name.strip())
-    indicator_text, library_text, result = build(canonical, arguments.username, keep_names)
-    print(f"moved {len(result.moved)} functions, kept {len(result.kept)}, indicator copies {result.duplicated}")
-    for name, reason in result.kept.items():
-        print(f"  kept {name}: {reason}")
-    print("report only; committed outputs are written by scripts/build_vela_compact.py")
-    print("lexical tokens canonical", lexical_token_count(canonical), "indicator", lexical_token_count(indicator_text), "library", lexical_token_count(library_text))
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--variant", choices=[variant.name for variant in VARIANTS] + ["all"], default="all")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="exit 1 if a committed output differs from a fresh build")
+    mode.add_argument("--write", action="store_true", help="regenerate the selected outputs")
+    arguments = parser.parse_args(argv)
+    selected = tuple(variant for variant in VARIANTS if arguments.variant in (variant.name, "all"))
+    source = SOURCE.read_text(encoding="utf-8")
+
+    if arguments.check:
+        problems = stale_outputs(expected_outputs(source, selected))
+        for problem in problems:
+            print(f"ERROR: {problem}; run python scripts/build_tradingview_split.py --write")
+        if not problems:
+            print(f"OK: TradingView outputs are current ({', '.join(variant.name for variant in selected)}).")
+        return 1 if problems else 0
+    if arguments.write:
+        for path, text in expected_outputs(source, selected).items():
+            path.write_text(text, encoding="utf-8")
+            print(f"Wrote {path.relative_to(ROOT)} ({len(text):,} characters).")
+        return 0
+
+    print("canonical lexical tokens", lexical_token_count(source))
+    for variant in selected:
+        indicator, library, result = build(source, variant)
+        print(f"{variant.name}: library version {variant.library_version}; moved {len(result.moved)}, kept {len(result.kept)}, "
+              f"indicator copies {result.duplicated}; lexical tokens indicator {lexical_token_count(indicator)}, "
+              f"library {lexical_token_count(library)}")
+        for name, reason in result.kept.items():
+            print(f"  kept {name}: {reason}")
+    print("Lexical tokens are source tokens, not TradingView's compiled IL count.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
