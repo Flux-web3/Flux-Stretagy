@@ -228,3 +228,34 @@ Read [11_SESSION_AND_MULTI_TIMEFRAME_DIVERGENCE_RESEARCH_DESIGN.md](11_SESSION_A
 **Status:** research direction recorded; not yet price-tested. The user explicitly said to leave the Claude task prompt for later and will request it when ready for the next Claude account. Do not generate/send that prompt now. Do not start a new backtest in this handoff update. Continue to preserve the existing 51 visual strategy questions; the new RD-01 to RD-20 research-design questions are separate and must not replace or renumber them.
 
 The user confirmed that the previously proposed broader research direction remains correct apart from the divergence correction above. Do not treat this correction as reopening unrelated strategy decisions.
+
+
+## 11. User's RD-01 to RD-20 answers — 1 January 2027
+
+The user has answered all 20 research-design questions. The full answer register and interpretation are in [section 19 of the research design](11_SESSION_AND_MULTI_TIMEFRAME_DIVERGENCE_RESEARCH_DESIGN.md).
+
+Key instructions:
+- RD-01: "Every possible divergence" — the initial six types are not exhaustive.
+- RD-02 C: both HTF and LTF.
+- RD-03 D: all chronologically possible HTF divergence timing cases.
+- RD-04 literal answer "R" does not map to the A–E options; preserve it. Nonetheless, test all valid LTF sequences where feasible under the user's standing broad-testing instruction; do not silently relabel R as E.
+- RD-05 G: all combinations and sequences.
+- RD-06 D: observation, optional confluence and mandatory-filter models separately.
+- RD-07 C: both candidate/reference directions.
+- RD-08 C: research additional defensible pairs.
+- RD-09 C+D: equivalent swings, own liquidity zones, and session levels as separate exploratory comparisons.
+- RD-10 C+D: both sweep asymmetries and neutral controls.
+- RD-11 D: test conflict-as-own-category, HTF-priority and LTF-priority models.
+- RD-12 E: test expiry alternatives.
+- RD-13 "Proposed": accept one reference pair at a time first, then multi-reference variants.
+- RD-14 C: compare standard FX and instrument-specific sessions where valid.
+- RD-15 C+D: entry-session reporting plus session labels for every stage.
+- RD-16 D: all supported overlaps/transitions.
+- RD-17 A: initial indices are US indices only.
+- RD-18 C: instrument-level and grouped results.
+- RD-19 C: exact LTF and still-lower timeframe.
+- RD-20 C: include descriptive no-trade divergence cases, but never create a trade without a valid candidate strategy setup.
+
+Standing instruction: test every reasonable combination. Do not repeatedly ask the user to select among alternatives that can be compared experimentally. Use pre-registered variants, all-results reporting, untouched validation and multiple-testing safeguards. Ask only for genuinely necessary strategy-rule clarifications.
+
+No new test was run and no code, PineScript, EA, broker or trading action was authorised by these answers.
