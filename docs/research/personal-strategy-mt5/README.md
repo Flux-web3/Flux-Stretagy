@@ -24,6 +24,7 @@ Documentation and evidence for one question: **does the user's personal PineScri
 | 9 | [Chronology and superseded conclusions](09_CHRONOLOGY_AND_SUPERSEDED.md) | Order of events; statements that no longer hold |
 | 10 | [Limitations, readiness and next phase](10_LIMITATIONS_READINESS_NEXT_PHASE.md) | What the evidence cannot show, and the staged plan |
 | 11 | [Artifact manifest](ARTIFACT_MANIFEST.md) | Every artifact, published or not, with hashes |
+| 12 | [Session-based and multi-timeframe divergence research design](11_SESSION_AND_MULTI_TIMEFRAME_DIVERGENCE_RESEARCH_DESIGN.md) | Session and overlap testing; HTF and LTF divergence; event-order matrix; cross-pair mapping; 20 new research-design questions |
 
 ## Evidence
 
