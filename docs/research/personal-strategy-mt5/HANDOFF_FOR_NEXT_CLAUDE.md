@@ -200,3 +200,31 @@ Work only from this archive, not from the earlier account's history.
 - Ten of the 51 questions have no fitting picture yet. The register marks them.
 - The user's seven raw screenshots are not published, because they show an account name. Hashes are in the [image register](05_CHART_INDEX.md).
 - Nobody outside this research has checked it.
+
+
+## 10. New research direction recorded on 1 January 2027
+
+The user has requested a future extensive updated research programme covering:
+- Session-by-session performance: Asian, Frankfurt, London, New York and meaningful overlaps/transitions.
+- Forex majors, Forex minors/crosses, gold and indices.
+- Cross-pair/cross-instrument divergence.
+- Broad testing of divergence on **both HTF and LTF**, independently and together, with many event-order combinations.
+
+**Important correction to the earlier proposed design:** do not frame divergence only as a lower-timeframe filter. Compare no divergence, HTF-only divergence, LTF-only divergence, and both HTF+LTF divergence. Split the combined cases by whether they are concordant or conflicting and by when each event occurs.
+
+The user's practical reference workflow is: identify a higher-timeframe setup on GBPUSD, then inspect EURUSD on the lower timeframe for divergence/confluence before taking the GBPUSD lower-timeframe entry. This is a core example, not the only allowed test instance. Reverse candidate/reference roles separately and investigate other defensible pair relationships.
+
+The dedicated research design contains:
+- A factorial comparison matrix.
+- At least 19 separately described divergence event sequences.
+- Candidate divergence definitions.
+- Candidate/reference pair mapping and synchronisation safeguards.
+- Session/event attribution.
+- Asset-universe requirements.
+- Metrics, multiple-testing safeguards and 20 new research-design questions.
+
+Read [11_SESSION_AND_MULTI_TIMEFRAME_DIVERGENCE_RESEARCH_DESIGN.md](11_SESSION_AND_MULTI_TIMEFRAME_DIVERGENCE_RESEARCH_DESIGN.md) before preparing the next research programme.
+
+**Status:** research direction recorded; not yet price-tested. The user explicitly said to leave the Claude task prompt for later and will request it when ready for the next Claude account. Do not generate/send that prompt now. Do not start a new backtest in this handoff update. Continue to preserve the existing 51 visual strategy questions; the new RD-01 to RD-20 research-design questions are separate and must not replace or renumber them.
+
+The user confirmed that the previously proposed broader research direction remains correct apart from the divergence correction above. Do not treat this correction as reopening unrelated strategy decisions.
