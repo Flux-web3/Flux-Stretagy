@@ -1,0 +1,12 @@
+*.30_1.p.*
+offset 0 signals 1262 identical lists 1087 logged levels 18574 missing 57 extra 135
+*.30_5.p.*
+offset 0 signals 716 identical lists 629 logged levels 9775 missing 27 extra 72
+*.60_1.p.*
+offset 0 signals 1169 identical lists 967 logged levels 18121 missing 77 extra 242
+*.60_5.p.*
+offset 0 signals 482 identical lists 402 logged levels 7327 missing 27 extra 56
+*.240_*.pD.*
+offset 0 signals 249 identical lists 65 logged levels 3771 missing 344 extra 56
+XAUUSD.15_1.p.*
+offset 0 signals 175 identical lists 164 logged levels 2578 missing 4 extra 9

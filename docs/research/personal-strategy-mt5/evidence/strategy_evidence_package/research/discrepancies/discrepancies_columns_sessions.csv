@@ -1,0 +1,8 @@
+part,table,row,field,expected (second program),observed (study),resolution
+sessions,fx doc set new,Outside all,95% low,-0.8547891911190062,-0.7905425832200603,
+sessions,gold doc origin,London only,95% low,-1.0134706281104113,-0.8038269889111819,
+sessions,gold doc direction -1,London-New York,95% low,-1.020527692968487,-0.8805680247048866,
+sessions,gold doc direction -1,London-New York,95% high,0.29142339590366734,0.18741194476526254,
+sessions,gold 3R fill,Asia only,99.2% high,0.9918057112368681,1.1839316883225948,
+sessions,gold 3R confirm,Asia only,95% high,2.2911725329115433,2.139653078685612,
+sessions,gold 3R origin,London only,99.2% high,1.6615831154270388,1.981512768338302,

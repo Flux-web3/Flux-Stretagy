@@ -1,0 +1,83 @@
+{'complete': 817}
+== main: python3 final.py main
+main done
+== gold: python3 final.py gold
+gold done
+== tf: python3 final.py tf
+tf done
+== export: python3 export.py
+done
+== sessions: python3 ses.py run
+done
+== gaps: python3 gapsp.py
+done
+== spread: python3 spread.py
+done
+== manifest_check: python3 reconcile.py full
+manifest lines 817 distinct 817
+expected files 817 found 817 missing 0 unexpected 0 left-over error or temp files []
+readable files 817 events outside the run window 0 files with events out of time order 0
+series 89
+events inside windows {'ARM': 11726, 'RES': 19719, 'LTFREJ': 23427, 'SIG': 5284, 'PLAN': 1861, 'SMALLBREAK': 15779, 'LEG2': 22743, 'ZONE': 44238, 'WICKONLY': 18277, 'DEEP': 6811, 'STOPBREACH': 6414, 'HTFREJ': 2604, 'TIMEOUT': 28}
+PROBLEMS 0
+fx_primary doc trades 400 re-simulated differences 0 summary fields that differ []
+fx_primary 3R trades 823 re-simulated differences 0 summary fields that differ []
+gold doc trades 34 re-simulated differences 0 summary fields that differ []
+gold 3R trades 73 re-simulated differences 0 summary fields that differ []
+PROBLEMS IN TOTAL 0
+== trades_check: python3 recon2.py
+timing                 comparisons     5010 differences 0
+Pine plan              comparisons      973 differences 0
+duplicates             comparisons     1330 differences 0
+missing or extra       comparisons     1330 differences 0
+trade                  comparisons    11970 differences 0
+executable price       comparisons     1330 differences 0
+stop at placement      comparisons     2660 differences 0
+stop trigger           comparisons     1114 differences 0
+session                comparisons     1330 differences 0
+exclusion              comparisons     1330 differences 0
+counts                 comparisons       26 differences 0
+data gap               comparisons     1223 differences 0
+zone origin and session comparisons     7581 differences 0
+trade sessions         comparisons     1330 differences 0
+spread event           comparisons     7767 differences 0
+TOTAL 46304 differences 0
+== tables_main: python3 recon3.py main
+main comparisons 240 differences 0 Counter()
+== tables_exposed: python3 recon3.py exposed
+exposed comparisons 32 differences 0 Counter()
+== tables_gold: python3 recon3.py gold
+gold comparisons 64 differences 0 Counter()
+== tables_tf: python3 recon3.py tf
+tf comparisons 58 differences 0 Counter()
+== faults: python3 faults.py
+1 | duplicates | trade appears once
+1 | trade | net R
+1 | missing or extra | trade exists in both
+1 | session | window at fill
+1 | trade | fill time
+1 | trade | stop price
+1 | trade | fill price
+1 | executable price | fill price inside the ask (long) or bid (short) range of that minute
+1 | data gap | held across a gap, confirmed within 14 days after one
+1 | zone origin and session | origin time, confirmation time and their windows
+1 | trade sessions | windows of origin, confirmation, signal and fill
+1 | spread event | status and minute of the stop
+== r10: python3 test_10r.py
+10R/20R limit checks passed: 36000
+== sim: python3 test_sim.py
+simulator checks passed: 15
+== sess: python3 sess.py
+session checks passed: 21
+== rules: python3 tests.py check
+scenario runs 307 assertions 559 failed 0
+== older: python3 acheck.py check
+documented scenarios 35 assertions 54 failed 0
+== parity: python3 tparity.py
+parity runs 249 different 0
+pine/research.pine: OK
+pine/research_f.pine: OK
+pine/research_s.pine: OK
+pine/x_fvgok.pine: OK
+source 3b0efa9b5e01
+ALL STEPS RAN

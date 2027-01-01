@@ -1,0 +1,33 @@
+"""Mutants of the research copy: each breaks exactly one rule."""
+from mk import *
+b=build(); V={}
+def two(s,f):
+    for y in('bull','bear'): s=f(s,y)
+    return s
+V['x_noconsume']=two(b,lambda s,y:one(s,f'if {y}ObTouched and {y}ObDeparted','if false'))
+V['x_gapnoconsume']=two(b,lambda s,y:one(s,f'else if {y}GapDeparted and ','else if false and '))
+V['x_nodepart']=two(b,lambda s,y:one(s,f'if {y}ObTouched and {y}ObDeparted',f'if {y}ObTouched'))
+V['x_wicktwoleg']=two(b,lambda s,y:one(s,f'{y}LegTwoShare > 0 and {y}LegTwoShare >= researchLegTwoShare - 0.000001',f'{y}WickSequence'))
+V['x_anybreak']=two(b,lambda s,y:one(s,f'{y}LegTwoShare > 0 and {y}LegTwoShare >= researchLegTwoShare - 0.000001',f'{y}LegTwoShare > 0'))
+V['x_legonedisp']=two(b,lambda s,y:one(s,f'not {y}FirstLegHasFvg and {y}TwoOfThree',f'not {y}FirstLegMomentumOk and {y}TwoOfThree'))
+V['x_onlyone']=two(b,lambda s,y:one(s,f'not {y}FirstLegHasFvg and {y}TwoOfThree',f'not {y}FirstLegHasFvg'))
+V['x_not12']=two(b,lambda s,y:one(s,f': {y}OnlyLegTwoBroke or (legOneDeep and {y}PriorBrokenLegOne)',f': {y}OnlyLegTwoBroke'))
+V['x_not13']=two(b,lambda s,y:one(s,f': {y}OnlyLegTwoBroke or (legOneDeep and {y}PriorBrokenLegOne)',f': legOneDeep and ({y}PriorBrokenLegOne or {y}PriorBrokenLegTwo)'))
+V['x_fvgok']=two(b,lambda s,y:one(s,f'not {y}FirstLegHasFvg and {y}TwoOfThree',f'{y}TwoOfThree'))
+V['x_bosonly']=two(b,lambda s,y:one(s,f'({y}BreakInEitherLeg or {y}PriorBrokenLegOne or {y}PriorBrokenLegTwo)',f'{y}BreakInEitherLeg'))
+V['x_no75']=one(b,'bool legOneAlive = legOneRetrace < researchLegOneMaxRetrace - 0.000001','bool legOneAlive = true')
+V['x_noprotect']=two(b,lambda s,y:one(s,f' and {y}SecondLegProtected\n','\n'))
+V['x_ltfanybreak']=one(one(b,' and legClose >= legBullNeeded - syminfo.mintick * 0.001',''),' and legClose <= legBearNeeded + syminfo.mintick * 0.001','')
+V['x_wickgrab']=one(b,'                    if grabAccepted\n','                    if false\n',2).replace('        if breakAccepted\n            f_push','        if false\n            f_push')
+V['x_littlebreak']=one(b,'                    bool grabAccepted = ','                    bool grabAccepted = true or ',2)
+V['x_deepcancel']=one(one(b,'array.set(bullishParentAnchorSweepBottoms, anchorIndex, low)\n                int newAnchorState = ','array.set(bullishParentAnchorSweepBottoms, anchorIndex, low)\n                int newAnchorState = low < anchorBottom ? 2 : '),'array.set(bearishParentAnchorSweepTops, anchorIndex, high)\n                int newAnchorState = ','array.set(bearishParentAnchorSweepTops, anchorIndex, high)\n                int newAnchorState = high > anchorTop ? 2 : ')
+V['x_ltfwick']=re.sub(r'if legClose [<>] p1Price and legClose .*','if true',b)
+V['x_nomonitor']=one(b,'bool scanStopBreached = scannerState.direction != 0 and','bool scanStopBreached = false and')
+V['x_nolate']=one(b,'                                    brokenBeforePublication := true','                                    brokenBeforePublication := false')
+V['x_bufsign']=one(b,'float stopBufferPrice = researchStopBufferUnits * researchPip','float stopBufferPrice = -researchStopBufferUnits * researchPip')
+V['x_gapstart']=one(b,'                                selectedEntryPrice := metaGapEnd','                                selectedEntryPrice := metaGapStart')
+V['x_nopref']=one(b,'obUsable ? metaObNear : scannerSlot == 2 ? gapReference : na','scannerSlot == 2 ? gapReference : na')
+V['x_noguard']=one(b,'(na(scannerState.fLastConfirmedParentObId) or candidateParentObId != scannerState.fLastConfirmedParentObId)','candidateParentObId != scannerState.fLastConfirmedParentObId')
+V['x_htfbypass']=one(one(b,'bool htfBiasConfigurationValid = not enableHtfRegimeFilter or htfBiasIsHigher','bool htfBiasConfigurationValid = true'),'(htfBiasIsHigher and (htfStrongDirection == 0 or','(true or (htfStrongDirection == 0 or',2)
+for n,s in V.items(): open(f'pine/{n}.pine','w').write(fast(s))
+print(len(V))

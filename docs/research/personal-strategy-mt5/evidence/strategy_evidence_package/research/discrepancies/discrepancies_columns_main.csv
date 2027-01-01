@@ -1,0 +1,3 @@
+part,table,row,field,expected (second program),observed (study),resolution
+main,pair3R,EURUSD,95% low,-1.1245824780772138,-0.9433117546752958,
+main,pair3R,USDJPY,95% low,-0.8512586615560722,-0.9193272951924466,

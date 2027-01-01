@@ -1,0 +1,2 @@
+part,table,row,field,expected (second program),observed (study),resolution
+tf,timeframes,"('30_5', 'p')doc",random +3R,24.78260869565217,19.63768115942029,

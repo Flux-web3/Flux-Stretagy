@@ -1,0 +1,3 @@
+area,run,trade,field,expected (second program),observed (study),resolution
+Pine plan,EURUSD,"(1702279800000, 1702279500000, -1)","entry, stop, 3R and final target","[(1.07712, 1.07743, 1.07619, 1.07239)]","[(1.07712, 1.07743, 1.07619, 1.07402)]",
+Pine plan,USDCHF,"(1754366400000, 1754365800000, -1)","entry, stop, 3R and final target","[(0.80914, 0.80978, 0.8072199999999997, 0.80269)]","[(0.80914, 0.80978, 0.80722, 0.80274)]",

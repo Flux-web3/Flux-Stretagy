@@ -1,0 +1,27 @@
+{
+ "name": "final_results_2",
+ "taken": "2026-12-31 17:10:13 UTC",
+ "run_manifest_sha256": "56458e4dbf4bc6e30229dda8a2a42e628f84ba8866085b156b0f3186d3e0a02a",
+ "files": {
+  "res_main.json": "4d38fbdfcbc6db1b712ad77afb61b13c4ea602963799c469a8fce069b233c1fc",
+  "res_tf.json": "e7e26e5a8e2070834247f8ba6c334eea53bc9797fb4f84826a3c8cbfc87f91ed",
+  "res_gold.json": "1db28daeb46b151100225ebe6c90e280d18d20e8d80261899e962f32d9125303",
+  "res_ses.json": "ec597424655805308fdcd96586cc907ddcbb06e308c53e42ba17b3aaea0f2c37",
+  "res_gap.json": "9915008ea2aa7351f7981a22ede12730d8ba46c7de012f352e30ccf6ef53168d",
+  "res_spread.json": "6e28b58f2412e2daa74b0c0b495818ee61a4a071701c43ffb7ce3e79d3f25ad7",
+  "res_data.json": "19525d5e8dc1f404ce060555f434f330c56cf7fc747306315572e75c5606e212",
+  "res_cov.json": "18080ac29d1281e0a1215f8195a1c3d6e6905193c13ff49a2a97173e1aa760fa",
+  "res_t1.json": "20ca33513cd2190b8799ad59aebf14fb036941390650da169e44158507cdc56e",
+  "spread_events.json": "2f88718c43564b53d697dfb668bf3b2aa63f0b01dda11f1fa6060149f059fc16",
+  "ses_items.json": "ca3b922003a49d26b9f1ace3cd9eb9ce699c7dc399ce4566ec74d499d87fdb33",
+  "trades_fx_primary_3R.csv": "20e759314334eae34d129925cc051b0112ac2decd632fcc1761acc0c2cfd7285",
+  "trades_fx_primary_doc.csv": "37542d91fd79f2ce9885329b390f5f64016db6483e8075b12317a31d0ee3a0ff",
+  "trades_gold_3R.csv": "9f64ede69c88695779a5476ecea3df376ea56d6e53b4e53d7c141f367a4a96bd",
+  "trades_gold_doc.csv": "0acf70244ddba1c92087ad969b7aa8fca26e3c679a21b8e049b76bbf3073f90d",
+  "funnel_fx_primary_3R.json": "a1e68c1e1f9a1d561415015815aa165119d2d027c0da817738c8645cbfd47b5e",
+  "funnel_fx_primary_doc.json": "5eb9083dcca981098b30aee179b84474fac88276c078e9b5700ff3232d66dab0",
+  "funnel_gold_3R.json": "126be1491cf8f570661513da769b1b2b2794bbb2bbaf929145640d4ce51b6bb5",
+  "funnel_gold_doc.json": "c7f7d209083bcd4d2fe29709ea89c21d8e07f385e15b121f837236e12fd8b4a7",
+  "manifest_817.csv": "56458e4dbf4bc6e30229dda8a2a42e628f84ba8866085b156b0f3186d3e0a02a"
+ }
+}
