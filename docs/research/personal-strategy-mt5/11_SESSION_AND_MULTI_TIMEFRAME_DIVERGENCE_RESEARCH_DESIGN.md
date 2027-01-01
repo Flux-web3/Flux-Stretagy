@@ -402,3 +402,54 @@ No new historical price test has been authorised or run by this note. No EA or c
 - [Frozen experiment results](07_EXPERIMENT_RESULTS.md)
 - [Chronology and superseded conclusions](09_CHRONOLOGY_AND_SUPERSEDED.md)
 - [Limitations and readiness](10_LIMITATIONS_READINESS_NEXT_PHASE.md)
+
+
+## 19. User answers and research-scope decisions — 1 January 2027
+
+The user supplied explicit answers to RD-01 through RD-20. Preserve the original wording/selection, and distinguish an accepted proposal from an unresolved or ambiguous token. The user's standing instruction is: **test every reasonable combination; do not keep asking the user to choose between alternatives when the alternatives can be compared experimentally.** Ask only where a genuine strategy-rule definition or essential data decision cannot be researched safely.
+
+| ID | User's answer | Recorded interpretation / action |
+|---|---|---|
+| RD-01 | "Every possible divergence." | Expand the divergence taxonomy beyond the initial illustrative list. Research all technically defensible divergence types discoverable from strategy concepts and market structure; document definitions, chronology, counterexamples and availability before entry. Do not claim the initial six categories are exhaustive. |
+| RD-02 | C | Both HTF and LTF, independently and together. Confirmed. |
+| RD-03 | D | Test all chronologically possible HTF divergence timing relationships to HTF setup. |
+| RD-04 | "R" | Preserve this literal answer. The listed options were A–E, so "R" does not map unambiguously. Do not silently convert it to E. Since the user also instructed broad combination testing, include all valid LTF event sequences as experimental variants where feasible; retain the raw answer as an unresolved label-mapping issue, not a blocker to exploratory coverage. |
+| RD-05 | G | Test all listed combinations and sequence variants. |
+| RD-06 | D | Test divergence as observation/stratification, optional confluence and mandatory-filter model separately. Mandatory filtering is only an experimental model, not a live rule. |
+| RD-07 | C | Test both candidate/reference directions separately. |
+| RD-08 | C | Research additional defensible candidate/reference relationships and predeclare the pair universe; do not use future outcomes to select pairs. |
+| RD-09 | C and D | Compare each instrument's own equivalent swings and its own established liquidity zones; also include session-level comparisons as a separate exploratory category, not an assumed strategy rule. |
+| RD-10 | C and D | Test both sweep asymmetries separately and retain neutral/no-divergence controls. |
+| RD-11 | D | Test all interpretations of HTF/LTF disagreement separately: conflict as its own category, HTF priority and LTF priority. Keep the non-priority observational result visible. |
+| RD-12 | E | Test expiry alternatives as sensitivity variants: no expiry with age recorded, bar-count windows, elapsed-time windows and structural invalidation. Thresholds remain assumptions unless user-defined. |
+| RD-13 | "Proposed" | Accept the proposal: test one reference instrument at a time first, then test multi-reference combinations after single-pair results. Later variants include agreement, any-one-pair and majority approaches where defensible. |
+| RD-14 | C | Compare standard FX session windows and instrument/exchange-specific sessions where each is valid; retain raw timestamps and DST handling. |
+| RD-15 | C and D | Explicitly report entry-session performance, while recording the session for every stage (HTF setup, liquidity events, LTF setup/confirmation, entry, fill and exit). Both instructions apply. |
+| RD-16 | D | Include all supported overlaps and transitions, not only the two major overlaps. |
+| RD-17 | A | Initial index scope is US indices only. Do not silently expand the initial index universe to Europe or Asia. Other regions may be a separately proposed future extension after data audit, not part of the user's current confirmed scope. |
+| RD-18 | C | Report each instrument and also grouped aggregates; never hide instrument-level outcomes in pooled statistics. |
+| RD-19 | C | Test divergence on the exact entry timeframe and on a still-lower timeframe separately, subject to synchronised data. |
+| RD-20 | C | Include both descriptive non-trade follow-through and cases where divergence appears but no valid candidate setup forms. No trade is created without the candidate strategy setup. |
+
+### Standing instruction for experimental breadth
+
+The user clarified that most questions were already answered by accepting the proposed experimental approach. Do not repeatedly seek permission to run every reasonable variant. The next research programme should:
+- Enumerate all defensible variants before results are inspected.
+- Test all feasible combinations with adequate data and computational/statistical controls.
+- Use staged factorial or fractional-factorial designs only where the full Cartesian product is infeasible, documenting why and ensuring important interactions remain testable.
+- Keep the baseline and each variant separately identifiable.
+- Distinguish strategy rules, observational stratification, optional confluence and mandatory-filter experiments.
+- Avoid data-mining: pre-register variants, reserve untouched validation data, report all cells and apply multiple-testing controls.
+- Do not use impossible or look-ahead sequences; mark them structurally impossible with evidence.
+- Do not ask the user to choose an arbitrary threshold where sensitivity testing is appropriate. Label unconfirmed values as assumptions and test a defensible range.
+- Ask the user only for decisions that cannot be derived from source/chart evidence or tested as alternatives without changing the intended strategy.
+
+### Scope correction: divergence and indices
+
+"Every possible divergence" supersedes the initial six-item illustrative taxonomy as the exhaustive boundary. Those six remain starting categories, not the complete universe.
+
+RD-17 answer A means the initial index research universe is US indices. Europe and Asia indices are not included in the confirmed initial scope.
+
+### Documentation assurance
+
+The prior recommendations and corrections in this conversation remain documented in the research-design page and handoff. This section records the user's answers and updates the interpretation. It does not modify the original 51 chart-linked strategy questions or close them. No new backtest, code change, canonical PineScript edit, EA implementation, broker connection, trading, PR or merge is authorised by these answers alone.
