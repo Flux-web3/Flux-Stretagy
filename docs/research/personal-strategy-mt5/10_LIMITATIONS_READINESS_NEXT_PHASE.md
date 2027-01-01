@@ -4,7 +4,7 @@
 
 | Area | State |
 |---|---|
-| Rule specification | **Incomplete.** R1 to R6 and topics 7 to 11 are open |
+| Rule specification | **Incomplete.** 51 single questions are open, each with its chart: [decision register](03_DECISIONS_AND_OPEN_QUESTIONS.md) |
 | Source | **Defective, unfixed.** Gives no entry |
 | TradingView compile | **Unverified** |
 | Price evidence, older rules | **Negative on Forex, inconclusive on gold** |
@@ -32,7 +32,7 @@
 
 | Step | What | Prices? | User's approval |
 |---|---|---|---|
-| **1** | **Settle R1 to R6, then topics 7 to 11 and the definition of "left the zone"** | No | The answers |
+| **1** | **[Visual decision session](HANDOFF_FOR_NEXT_CLAUDE.md#visual-decision-session): R1a to R6f, then Q7a to Q16c** | No | The answers |
 | 2 | Exact written rules, with accept and refuse drawings for both sides | No | Yes |
 | 3 | A new research copy with these rules, 52-week levels, full history and level memory. The original stays unchanged | No | Yes, separately |
 | 4 | Rule tests on invented candles: the 22 cases in V4, and wrong copies that must fail | No | – |

@@ -162,7 +162,7 @@ The canonical script uses no buffer and refuses stops above 8 pips (8 ticks outs
 
 | Rule | Status |
 |---|---|
-| Take partial profit when price reaches 1:3 (3R) | USER-CONFIRMED in words. Its letter in chart D6 does not match; see [D6](03_DECISIONS_AND_OPEN_QUESTIONS.md#d6-target) |
+| Take partial profit when price reaches 1:3 (3R) | USER-CONFIRMED in words. Its letter in chart D6 does not match; see [D6](03_DECISIONS_AND_OPEN_QUESTIONS.md#r6-targets) |
 | How much to close at 3R | OPEN (R6). **No document or source gives a size. "Half" was only a test ASSUMPTION** |
 | Final target is liquidity, chosen by how strong it is. Not automatically the nearest. Equal highs are a target, not always the final one | USER-CONFIRMED |
 | What makes liquidity strong; one target or stages; a target below 10R; choosing among several | OPEN (R6) |

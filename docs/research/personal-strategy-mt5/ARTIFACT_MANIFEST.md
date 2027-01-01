@@ -3,6 +3,7 @@
 What exists, where it came from, whether it is published, and what is missing. Checked on 1 January 2027.
 
 - Original folders lay under `/tmp/claude-0/s/455726357394/scratchpad/` (written `S/` below). **That folder is temporary. Assume it is gone.**
+- Every picture with its version, kind, meaning, questions, hash and direct address: [images.csv](manifest/images.csv), readable as the [image register](05_CHART_INDEX.md).
 - Hash of every published evidence file: [evidence_files.sha256](manifest/evidence_files.sha256). Check with `cd evidence && sha256sum -c ../manifest/evidence_files.sha256`.
 - Inspected: all of them. Every file was searched for e-mail addresses, keys and account data, and nothing was found. Charts were looked at when they were made.
 - Notion column: page titles in the [Notion hub](HANDOFF_FOR_NEXT_CLAUDE.md#notion-pages).
@@ -31,7 +32,7 @@ What exists, where it came from, whether it is published, and what is missing. C
 | [manifest_817.csv](evidence/strategy_evidence_package/research/results/manifest_817.csv) | `56458e4dbf4bc6e30229dda8a2a42e628f84ba8866085b156b0f3186d3e0a02a` |
 | [raw_events.zip](evidence/strategy_evidence_package/research/raw_events.zip), 817 event logs | `e4d62eb419d5d54a1551db6fb4bb42ffa8152c7d900c8e33dc6e810420826c1a` |
 
-**About publicity.** The repository is public. Charts 15A to 15F are the user's own TradingView pictures; they show prices and position tools, but no name, account number or position size. The event logs hold the script's messages and counts, no candles. The charts with recorded prices show short excerpts. The full price files are not published.
+**About publicity.** The repository is public. Charts 15A to 15F are the user's own TradingView pictures; they show prices and position tools, but no name, account number or position size. One crop of the same kind is in `question_images/`; the line with the TradingView account name was cut off. The uncropped pictures are not published. The event logs hold the script's messages and counts, no candles. The charts with recorded prices show short excerpts. The full price files are not published.
 
 ## 2. Canonical source
 

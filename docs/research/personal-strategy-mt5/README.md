@@ -15,9 +15,9 @@ Documentation and evidence for one question: **does the user's personal PineScri
 | – | [HANDOFF_FOR_NEXT_CLAUDE.md](HANDOFF_FOR_NEXT_CLAUDE.md) | Master handoff: state, findings, what not to repeat, next task, startup steps |
 | 1 | [Source and baseline](01_SOURCE_AND_BASELINE.md) | Canonical file, commit, hash, pull requests, what the script does and does not do |
 | 2 | [Strategy specification](02_STRATEGY_SPECIFICATION.md) | The whole strategy, stage by stage, with status of every rule |
-| 3 | [Decisions and open questions](03_DECISIONS_AND_OPEN_QUESTIONS.md) | Confirmed decisions, D1 to D6 and R15A with the exact charts, full open register |
+| 3 | [Decisions and open questions](03_DECISIONS_AND_OPEN_QUESTIONS.md) | Confirmed decisions, and 51 open questions, each above the chart that shows it |
 | 4 | [Liquidity research, versions 1 to 4](04_LIQUIDITY_V1_TO_V4.md) | What each version said, what was withdrawn and why |
-| 5 | [Chart index](05_CHART_INDEX.md) | Every chart, by kind: drawn, recorded price, user's screenshot |
+| 5 | [Image register](05_CHART_INDEX.md) | Every picture: what it shows, rule, question, kind, hash. Full list in [images.csv](manifest/images.csv) |
 | 6 | [Experiment methodology](06_EXPERIMENT_METHODOLOGY.md) | The 817-part test: data, costs, execution, statistics, reconciliation, reproduction |
 | 7 | [Experiment results](07_EXPERIMENT_RESULTS.md) | Complete result and sensitivity tables |
 | 8 | [Defects and repair status](08_DEFECTS_AND_REPAIRS.md) | Every source defect, what was repaired where, what is verified |

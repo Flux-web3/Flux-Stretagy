@@ -8,7 +8,7 @@ Written on 1 January 2027. **You do not need the earlier conversation or any tem
 2. The answer so far is **NO-GO**. No EA exists and none is authorised.
 3. The unchanged script **cannot produce an entry**, because of two defects. A repaired research copy was tested on 11 Forex pairs and gold: Forex lost money, gold is inconclusive.
 4. Afterwards the user clarified how liquidity works. This is **version 4**. It has never been run on prices.
-5. **Your first task is to settle six open questions with the user (R1 to R6), one at a time, with the charts.** Nothing else is authorised.
+5. **Your first task is a [visual decision session](#visual-decision-session):** show one chart, ask one question, write the answer down, go on. Nothing else is authorised.
 
 ## 1. What this project is, and is not
 
@@ -30,6 +30,7 @@ Written on 1 January 2027. **You do not need the earlier conversation or any tem
 | Notion | [Hub page](https://app.notion.com/p/4481ae148ede813d89abf39e21c8e83a). All pages: [list below](#notion-pages) |
 | Evidence | [`evidence/`](evidence/README.md), unchanged originals |
 | Hashes and missing items | [ARTIFACT_MANIFEST.md](ARTIFACT_MANIFEST.md) |
+| Every picture, with hash and direct address | [Image register](05_CHART_INDEX.md), [images.csv](manifest/images.csv) |
 
 ### Notion pages
 
@@ -111,18 +112,53 @@ More: [chronology](09_CHRONOLOGY_AND_SUPERSEDED.md).
 
 ## 6. Outstanding decisions
 
-Charts, full wording and consequences: [document 3, Part B](03_DECISIONS_AND_OPEN_QUESTIONS.md#part-b-the-six-chart-decisions-version-4). **The main answers are given. Do not ask D1 to D6 again. Ask only the "Ask" column.**
+The [decision register](03_DECISIONS_AND_OPEN_QUESTIONS.md) holds **51 single questions**, each with its chart directly below it, the place to look, the possible readings, and the user's own earlier words. R1 to R6 in the older documents are split there into parts such as R1a and R1b.
 
-| ID | Chart | The user said | Competing readings | Ask |
-|---|---|---|---|---|
-| **R1** | [D1](evidence/liquidity_investigation_v4/charts/D1_which_range_must_break.png) | "I select point A on the chart. Use the 50-candle swing structure on the same timeframe" | Point a **is** the 20-candle low (0.841745). The 50-candle low (0.837695) breaks at c (wick) and d (close, four days later). With 20, D2 is established; with 50 it is not | Which did you mean? If 50: wick or close, and does D2 still count? |
-| **R2** | [D2](evidence/liquidity_investigation_v4/charts/D2_how_are_the_visits_counted.png) | "2, 3, 3, while 5 is the sweep" | Visit 2 = double, 3 = triple, 4 = still the same triple, 5 = sweep | Is that reading right? |
-| **R3** | [D3](evidence/liquidity_investigation_v4/charts/D3_line_zone_or_average.png) | "Everything must be cleared" | 20:45 went 0.05 pips too far, yet counts as a visit. Maybe prices within 0.10 ATR are the same position. Not confirmed | Is that how you see it? If not, what makes the difference? |
-| **R4** | [D4](evidence/liquidity_investigation_v4/charts/D4_which_setups_must_wait_for_a_triple.png) | "…should not proceed while the relevant triple liquidity remains untaken" | Every triple on the stop side; or only some, by age, distance or other evidence | What makes a triple relevant? |
-| **R5** | [D5](evidence/liquidity_investigation_v4/charts/D5_when_has_the_level_been_taken.png) | "A, B and C" | The full sequences are accepted. Shorter ones are unknown | Would B count after candle 1? C after candle 2 or 3? |
-| **R6** | [D6](evidence/liquidity_investigation_v4/charts/D6_which_target_would_you_choose.png) | "A is for partial profit-taking when price reaches 1:3 … B represents equal highs … depending on how strong the liquidity is" | A is printed at **2.0R**. 3R is the green line without a letter. B is at 4.2R | Partial at 3R or at A? How much? What is strong? One target or stages? Below 10R? |
-| 7–11 | – | – | Session levels, level age, level memory, stop buffer, session clock | [Register](03_DECISIONS_AND_OPEN_QUESTIONS.md#part-c-open-decision-register) |
-| – | [R04](evidence/strategy_evidence_package/charts/R04_the_zone_is_used_up_by_the_first_return_even_before_confirma.png) | The first return uses the zone up, once price has left it | When has price "left"? One clear candle was only assumed | Show an example and ask |
+### Visual decision session
+
+**Never give the user a list of questions without their charts.** For each question, in this order:
+
+1. Present **one** open question, in the order of the register. Start with R1a.
+2. Show the original chart or charts **in the same message**. Not only a link.
+3. Say exactly what the chart shows: panel, letter, candle, price. **Do not hint at an answer.**
+4. Explain the possible readings. Give each the same weight.
+5. Say why the answer matters.
+6. Ask the user to decide. Then stop and wait.
+7. Record the answer in the user's own words, in the [answers log](03_DECISIONS_AND_OPEN_QUESTIONS.md#answers-log).
+8. Update the question's status in the register **and** on [Notion page 03](https://app.notion.com/p/4481ae148ede8168b58bc98c7ff1f648).
+9. Only then go to the next question.
+
+| Also | |
+|---|---|
+| Independent questions | Never join them into one questionnaire |
+| Answers | Never bend them to fit the existing code or a better backtest |
+| A conflict with a chart label, the script or an earlier rule | Show the exact conflict and ask |
+| Answered questions | Do not ask again. Reopen only if new evidence truly contradicts the decision |
+| “New picture needed” | Say so openly. Show the nearest chart. Ask the user for an example, or offer a new drawing **labelled as invented**. Never present a drawing as historical evidence |
+| Depending questions | R1b applies to either answer of R1a. Skip R1c if R1a is “20” |
+| What the finished test used | It is an assumption, not a suggestion. Say so if you mention it |
+
+**How to show a chart.** Each picture is in the repository. Its direct address is the column `raw_url` in [images.csv](manifest/images.csv), for example `![D1](https://raw.githubusercontent.com/Flux-web3/Flux-Stretagy/claude/festive-pasteur-fh54a7/docs/research/personal-strategy-mt5/evidence/liquidity_investigation_v4/charts/D1_which_range_must_break.png)`. If your chat does not show pictures from an address, send the file itself, or ask the user to open the question on Notion page 03. Look at the chart yourself before you describe it.
+
+**First message, as a model**
+
+> **Question R1a.** Which low must break: the 20-candle low at point a, or the 50-candle low at points c and d?
+>
+> *(chart D1, then chart D2)*
+>
+> Point a is at 0.841745. Points c and d are at 0.837695. You chose the letter A, and you wrote “50-candle swing”. In the chart these are two different lows. With 20 candles, the level in D2 is ready before its sweep. With 50 candles it is not. This decides when an equal level counts at all. Which one do you mean?
+
+### The first questions
+
+| ID | Charts | What to settle |
+|---|---|---|
+| R1a to R1c | [D1](evidence/liquidity_investigation_v4/charts/D1_which_range_must_break.png), [D2](evidence/liquidity_investigation_v4/charts/D2_how_are_the_visits_counted.png) | 20 or 50 candles; wick or close; does D2 still count |
+| R2a | [D2](evidence/liquidity_investigation_v4/charts/D2_how_are_the_visits_counted.png) | What “2, 3, 3” means |
+| R3a to R3c | [D3](evidence/liquidity_investigation_v4/charts/D3_line_zone_or_average.png), D2 | Edge of the zone; how far past; how equal |
+| R4a, R4b | [D4](evidence/liquidity_investigation_v4/charts/D4_which_setups_must_wait_for_a_triple.png) | Which triple is relevant; a triple that becomes ready later |
+| R5a to R5f | [D5](evidence/liquidity_investigation_v4/charts/D5_when_has_the_level_been_taken.png), [R01](evidence/strategy_evidence_package/charts/R01_taking_the_low_four_valid_ways_and_what_is_not_enough.png) | Which candle completes the taking |
+| R6a to R6f | [D6](evidence/liquidity_investigation_v4/charts/D6_which_target_would_you_choose.png) | 3R or A; size; strength; steps; below 10R; several targets |
+| Q7 to Q16 | See the register | Sessions, age, memory, buffer, clock, leaving the zone, and the test's assumptions |
 
 **R15A** ([chart](evidence/liquidity_investigation_v4/charts/L1_r15a_under_version_4.png)): the previous day's low counts as taken. That it started the setup is **reconstructed**, not logged. The equal lows were not established under 20 or 50 candles, so the triple rule does not apply.
 
@@ -132,7 +168,7 @@ Charts, full wording and consequences: [document 3, Part B](03_DECISIONS_AND_OPE
 
 | Step | What | Started? |
 |---|---|---|
-| **1** | **Settle R1 to R6, then 7 to 11 and "left the zone"** | **No. This is your task** |
+| **1** | **Visual decision session: R1a to R6f, then Q7a to Q16c** | **No. This is your task** |
 | 2 | Exact written rules with accept and refuse drawings | No |
 | 3 | New research copy | No. Needs separate approval |
 | 4 | Rule tests on invented candles (22 cases listed in V4) | No |
@@ -150,7 +186,7 @@ Details: [document 10](10_LIMITATIONS_READINESS_NEXT_PHASE.md). **Never settle a
 5. Read the frozen experiment: [method](06_EXPERIMENT_METHODOLOGY.md), [results](07_EXPERIMENT_RESULTS.md).
 6. Check that the GitHub and Notion links above open.
 7. Give the user a short status report that says what is confirmed, what is negative, what is open.
-8. Continue only with the next authorised task: step 1 above. Ask **R1 first**, because R4 and the meaning of D2 depend on it.
+8. Continue only with the next authorised task: step 1 above. Use the [visual decision session](#visual-decision-session) and ask **R1a first**, because R4 and the meaning of D2 depend on it.
 
 Work only from this archive, not from the earlier account's history.
 
@@ -161,4 +197,6 @@ Work only from this archive, not from the earlier account's history.
 - Raw prices are not included; their terms were not verified. Sources and hashes are listed.
 - One 129 MB table and the package of the first study are not included. See the [manifest](ARTIFACT_MANIFEST.md).
 - Evidence files are originals and contain superseded sentences. See [document 9](09_CHRONOLOGY_AND_SUPERSEDED.md).
+- Ten of the 51 questions have no fitting picture yet. The register marks them.
+- The user's seven raw screenshots are not published, because they show an account name. Hashes are in the [image register](05_CHART_INDEX.md).
 - Nobody outside this research has checked it.
